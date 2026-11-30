@@ -1,0 +1,8 @@
+{
+  "_commentaire": "Fichier de configuration des photos du site Je Mentor (jementore.fr). Vous pouvez remplacer les chemins ou mettre n'importe quelle URL d'image.",
+  "hero_home": "/images/hero-mentoring.jpg",
+  "benevoles_home": "/images/collaborative-learning.jpg",
+  "familles_home": "/images/online-tutoring.jpg",
+  "communaute_about": "/images/mentors-community.jpg",
+  "reussite_programmes": "/images/student-success.jpg"
+}

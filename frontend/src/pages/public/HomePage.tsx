@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
+import { useSiteImages } from '../../config/siteImages';
 import { KeyMetric, PublicMission, Article, Testimonial, FAQItem, Partner } from '../../types';
 import {
   BookOpen,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
+  const siteImages = useSiteImages();
   const [metrics, setMetrics] = useState<KeyMetric[]>([]);
   const [missions, setMissions] = useState<PublicMission[]>([]);
   const [articles, setArticles] = useState<Article[]>([]);
@@ -122,7 +124,7 @@ export const HomePage: React.FC = () => {
           <div className="pt-10 max-w-4xl mx-auto">
             <div className="relative rounded-3xl overflow-hidden border border-purple-500/30 shadow-2xl shadow-purple-950/80 group">
               <img
-                src="/images/hero-mentoring.jpg"
+                src={siteImages.hero_home}
                 alt="Séance de mentorat et accompagnement scolaire bénévole"
                 className="w-full h-auto max-h-[460px] object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
               />
@@ -369,7 +371,7 @@ export const HomePage: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-12 items-center">
                     <div className="md:col-span-7 h-56 sm:h-64 overflow-hidden">
                       <img
-                        src="/images/collaborative-learning.jpg"
+                        src={siteImages.benevoles_home}
                         alt="Mentorat collaboratif en action"
                         className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
                       />
@@ -507,7 +509,7 @@ export const HomePage: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-12 items-center">
                     <div className="md:col-span-7 h-56 sm:h-64 overflow-hidden">
                       <img
-                        src="/images/online-tutoring.jpg"
+                        src={siteImages.familles_home}
                         alt="Tutorat scolaire à distance et en présentiel"
                         className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
                       />

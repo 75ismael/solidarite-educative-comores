@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
+import { useSiteImages } from '../../config/siteImages';
 import { Partner, Milestone } from '../../types';
 import { BookOpen, ShieldCheck, Heart, MapPin, Users, Target, CheckCircle2, Award, Building2, ExternalLink, ChevronRight, History } from 'lucide-react';
 
 export const AboutPage: React.FC = () => {
+  const siteImages = useSiteImages();
   const [partners, setPartners] = useState<Partner[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
 
@@ -93,7 +95,7 @@ export const AboutPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
         <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
           <img
-            src="/images/mentors-community.jpg"
+            src={siteImages.communaute_about}
             alt="Communauté des mentors Je Mentor"
             className="w-full h-80 object-cover object-center group-hover:scale-105 transition-transform duration-500"
           />
@@ -108,7 +110,7 @@ export const AboutPage: React.FC = () => {
 
         <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
           <img
-            src="/images/student-success.jpg"
+            src={siteImages.reussite_programmes}
             alt="Réussite et confiance des élèves Je Mentor"
             className="w-full h-80 object-cover object-top group-hover:scale-105 transition-transform duration-500"
           />
