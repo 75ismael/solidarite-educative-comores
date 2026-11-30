@@ -117,6 +117,30 @@ export const HomePage: React.FC = () => {
               Faire un don
             </Link>
           </div>
+
+          {/* Vitrine Visuelle Hero : Mentorat en action */}
+          <div className="pt-10 max-w-4xl mx-auto">
+            <div className="relative rounded-3xl overflow-hidden border border-purple-500/30 shadow-2xl shadow-purple-950/80 group">
+              <img
+                src="/images/hero-mentoring.jpg"
+                alt="Séance de mentorat et accompagnement scolaire bénévole"
+                className="w-full h-auto max-h-[460px] object-cover object-center group-hover:scale-[1.02] transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0B0817] via-transparent to-transparent opacity-60"></div>
+
+              {/* Badges flottants vitrine */}
+              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="bg-[#140F2D]/90 backdrop-blur-md px-4 py-2 rounded-full border border-purple-500/30 text-purple-200 font-semibold flex items-center gap-2 shadow-lg">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  Accompagnement individualisé &amp; bienveillant
+                </div>
+                <div className="bg-[#140F2D]/90 backdrop-blur-md px-4 py-2 rounded-full border border-purple-500/30 text-white font-semibold flex items-center gap-1.5 shadow-lg">
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  100% gratuit &bull; Présentiel &amp; Visio
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -340,6 +364,30 @@ export const HomePage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Immersion photo Bénévole */}
+                <div className="rounded-2xl overflow-hidden border border-[#281F4B] bg-[#140F2D]/80">
+                  <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+                    <div className="md:col-span-7 h-56 sm:h-64 overflow-hidden">
+                      <img
+                        src="/images/collaborative-learning.jpg"
+                        alt="Mentorat collaboratif en action"
+                        className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="md:col-span-5 p-6 sm:p-7 space-y-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
+                        Collectif &amp; Entraide
+                      </span>
+                      <h4 className="text-lg font-bold text-white leading-snug">
+                        Une mission humaine qui a du sens
+                      </h4>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Chaque bénévole est formé, soutenu par la coordination et dispose d'outils simples pour faire progresser son binôme en toute confiance.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Actions Bénévole */}
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
                   <Link
@@ -450,6 +498,30 @@ export const HomePage: React.FC = () => {
                     </div>
                     <div className="pt-4 border-t border-white/10 text-[11px] text-indigo-300 font-medium mt-4">
                       Visibilité totale pour les parents
+                    </div>
+                  </div>
+                </div>
+
+                {/* Immersion photo Famille */}
+                <div className="rounded-2xl overflow-hidden border border-[#281F4B] bg-[#140F2D]/80">
+                  <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+                    <div className="md:col-span-7 h-56 sm:h-64 overflow-hidden">
+                      <img
+                        src="/images/online-tutoring.jpg"
+                        alt="Tutorat scolaire à distance et en présentiel"
+                        className="w-full h-full object-cover object-center hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="md:col-span-5 p-6 sm:p-7 space-y-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-400">
+                        Proximité &amp; Sérénité
+                      </span>
+                      <h4 className="text-lg font-bold text-white leading-snug">
+                        Un tuteur dédié pour votre enfant
+                      </h4>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        Séances adaptées aux besoins de l'élève (maths, français, sciences). Les parents suivent chaque étape grâce au carnet de liaison numérique.
+                      </p>
                     </div>
                   </div>
                 </div>
