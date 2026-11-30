@@ -187,13 +187,13 @@ export const ContactPage: React.FC = () => {
               <div className="space-y-1">
                 <span className="font-bold text-teal-300 block">Anjouan (Ndzuwani)</span>
                 <p className="text-slate-300">Mutsamudu Centre</p>
-                <p className="text-slate-400">Contact : relais-anjouan@benevolat.km</p>
+                <p className="text-slate-400">Contact : relais-anjouan@jementore.fr</p>
               </div>
 
               <div className="space-y-1">
                 <span className="font-bold text-teal-300 block">Coordination France (Diaspora)</span>
                 <p className="text-slate-300">Paris / Marseille (Siège administratif)</p>
-                <p className="text-slate-400">Email : contact@benevolat.km</p>
+                <p className="text-slate-400">Email : contact@jementore.fr</p>
               </div>
             </div>
           </div>

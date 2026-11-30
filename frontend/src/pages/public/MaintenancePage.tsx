@@ -135,7 +135,7 @@ export const MaintenancePage: React.FC = () => {
           )}
 
           <a
-            href="mailto:contact@benevolat.km"
+            href="mailto:contact@jementore.fr"
             className="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors flex items-center justify-center gap-2"
           >
             <Mail className="w-4 h-4 text-slate-500" />
@@ -147,8 +147,8 @@ export const MaintenancePage: React.FC = () => {
         <div className="pt-4 border-t border-slate-200/80 text-xs text-slate-500 max-w-lg mx-auto">
           <p>
             Pour toute situation urgente concernant la protection d'un mineur, vous pouvez écrire directement à{' '}
-            <a href="mailto:protection@benevolat.km" className="text-rose-600 font-semibold underline">
-              protection@benevolat.km
+            <a href="mailto:protection@jementore.fr" className="text-rose-600 font-semibold underline">
+              protection@jementore.fr
             </a>
             .
           </p>

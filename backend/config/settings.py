@@ -8,7 +8,7 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-benevolat-comores-dev
 
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = ['*']
 
 # Application definition
 INSTALLED_APPS = [
@@ -37,7 +37,6 @@ INSTALLED_APPS = [
     'apps.finance',
 ]
 
-ALLOWED_HOSTS = ['*']
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
@@ -70,18 +69,25 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'solidarite_db'),
-        'USER': os.environ.get('DB_USER', 'solidarite_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'VOTRE_MOT_DE_PASSE_POSTGRES'),  # Remplacez par votre vrai mot de passe
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+# Configuration dynamique de la base de données (PostgreSQL en prod / SQLite en local)
+if os.environ.get('DB_PASSWORD'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'solidarite_db'),
+            'USER': os.environ.get('DB_USER', 'solidarite_user'),
+            'PASSWORD': os.environ.get('DB_PASSWORD'),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
     }
-}
-
-
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -97,12 +103,6 @@ LANGUAGE_CODE = 'fr-fr'
 TIME_ZONE = 'Indian/Comoro'
 USE_I18N = True
 USE_TZ = True
-
-
-
-
-
-
 
 # Static & Media
 STATIC_URL = '/static/'
@@ -148,8 +148,12 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1')
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Solidarité Éducative Comores <contact@benevolat.km>')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Je Mentore <contact@jementore.fr>')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-
-
+# Sécurité CSRF pour le domaine de production
+CSRF_TRUSTED_ORIGINS = [
+    'https://jementore.fr',
+    'https://www.jementore.fr',
+    'https://solidarite-educative.duckdns.org',
+]
