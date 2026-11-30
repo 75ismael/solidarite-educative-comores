@@ -42,10 +42,14 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-slate-100">
       <div className="text-center space-y-2">
-        <div className="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center mx-auto shadow-md shadow-purple-900/40">
-          <BookOpen className="w-6 h-6" />
-        </div>
-        <h1 className="text-2xl font-extrabold text-white tracking-tight">
+        <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
+          <img
+            src="/logo-white.png"
+            alt="Je Mentor"
+            className="h-14 sm:h-16 w-auto mx-auto object-contain"
+          />
+        </Link>
+        <h1 className="text-2xl font-extrabold text-white tracking-tight pt-2">
           Connexion à votre espace
         </h1>
         <p className="text-xs text-slate-400">
