@@ -1,0 +1,35 @@
+{
+  "_commentaire": "Fichier de configuration des photos et liens du site Je Mentor (jementore.fr). Vous pouvez remplacer les chemins ou mettre n'importe quelle URL d'image ou lien de cagnotte.",
+  "hero_home": "/images/hero-mentoring.jpg",
+  "benevoles_home": "/images/collaborative-learning.jpg",
+  "familles_home": "/images/online-tutoring.jpg",
+  "communaute_about": "/images/mentors-community.jpg",
+  "reussite_programmes": "/images/student-success.jpg",
+  "missions_banner": "/images/collaborative-learning.jpg",
+  "publish_mission_banner": "/images/mentors-community.jpg",
+  "support_banner": "/images/online-tutoring.jpg",
+  "volunteer_banner": "/images/collaborative-learning.jpg",
+  "donation_url": "https://www.helloasso.com",
+  "relais_territoriaux": [
+    {
+      "region": "Grande Comore (Ngazidja) — Pilote",
+      "lieu": "À définir",
+      "contact": "À définir"
+    },
+    {
+      "region": "Anjouan (Ndzuwani)",
+      "lieu": "À définir",
+      "contact": "À définir"
+    },
+    {
+      "region": "Mohéli (Mwali)",
+      "lieu": "À définir",
+      "contact": "À définir"
+    },
+    {
+      "region": "Coordination France (Diaspora)",
+      "lieu": "À définir",
+      "contact": "À définir"
+    }
+  ]
+}

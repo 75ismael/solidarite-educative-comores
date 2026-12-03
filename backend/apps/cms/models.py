@@ -1,3 +1,4 @@
+import uuid
 from django.db import models
 from django.utils.text import slugify
 
@@ -41,7 +42,11 @@ class Article(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.title)
+            base_slug = slugify(self.title)[:240] or f"article-{uuid.uuid4().hex[:6]}"
+            slug = base_slug
+            if Article.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f"{base_slug}-{uuid.uuid4().hex[:5]}"
+            self.slug = slug
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -195,3 +200,43 @@ class Milestone(models.Model):
 
     def __str__(self):
         return f"{self.year} - {self.title}"
+
+
+class SiteStatus(models.Model):
+    maintenance_mode = models.BooleanField(
+        'Mode maintenance actif',
+        default=False,
+        help_text="Si activé, les visiteurs publics sont redirigés vers la page de maintenance (les administrateurs et coordinateurs gardent l'accès)."
+    )
+    maintenance_message = models.TextField(
+        'Message affiché pendant la maintenance',
+        default="Nous effectuons actuellement une mise à niveau technique de nos serveurs et de nos outils pédagogiques pour vous offrir un service toujours plus fluide et sécurisé."
+    )
+    estimated_duration = models.CharField(
+        'Durée estimée',
+        max_length=120,
+        default="Moins de 30 minutes"
+    )
+    email_confirmation_expiry_hours = models.PositiveIntegerField(
+        "Durée de validité du lien d'inscription (heures)",
+        default=24,
+        help_text="Nombre d'heures pendant lesquelles le lien de confirmation par e-mail reste valide."
+    )
+    otp_expiry_minutes = models.PositiveIntegerField(
+        "Durée de validité du code OTP (minutes)",
+        default=10,
+        help_text="Nombre de minutes pendant lesquelles le code OTP de connexion sur un nouvel appareil reste valide."
+    )
+    updated_at = models.DateTimeField('Dernière mise à jour', auto_now=True)
+
+    class Meta:
+        verbose_name = 'État du site (Maintenance)'
+        verbose_name_plural = 'État du site (Maintenance)'
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return "🔴 Site en MAINTENANCE" if self.maintenance_mode else "🟢 Site EN LIGNE"

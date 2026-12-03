@@ -6,6 +6,7 @@ from .serializers import (
     VolunteerProfileSerializer,
     PublicMissionSerializer,
     MissionApplicationSerializer,
+    MissionApplicationManageSerializer,
 )
 
 class VolunteerProfileMeView(APIView):
@@ -31,14 +32,18 @@ class VolunteerProfileListView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             status_param = self.request.query_params.get('status')
             if status_param:
                 return VolunteerProfile.objects.filter(verification_status=status_param)
             return VolunteerProfile.objects.all()
         return VolunteerProfile.objects.none()
 
-from apps.core.emails import send_volunteer_verified_notification
+from apps.core.emails import (
+    send_volunteer_verified_notification,
+    send_mission_application_confirmation,
+    send_public_mission_confirmation,
+)
 
 class VolunteerProfileDetailView(generics.RetrieveUpdateAPIView):
     queryset = VolunteerProfile.objects.all()
@@ -51,30 +56,46 @@ class VolunteerProfileDetailView(generics.RetrieveUpdateAPIView):
         if old_status != VolunteerProfile.VerificationStatus.VERIFIED and profile.verification_status == VolunteerProfile.VerificationStatus.VERIFIED:
             send_volunteer_verified_notification(profile)
 
+class IsMissionManagerOrReadOnly(permissions.BasePermission):
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return True
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
+        )
+
+
 class PublicMissionListView(generics.ListCreateAPIView):
     serializer_class = PublicMissionSerializer
     permission_classes = [permissions.AllowAny]
 
     def get_queryset(self):
-        # Pour le public, uniquement les missions ouvertes
-        if not self.request.user.is_authenticated or getattr(self.request.user, 'role', None) not in ['ADMIN', 'COORDINATOR']:
-            return PublicMission.objects.filter(status=PublicMission.Status.OPEN)
-        return PublicMission.objects.all()
+        user = self.request.user
+        include_inactive = self.request.query_params.get('include_inactive') in ('1', 'true')
+        is_manager = bool(
+            user
+            and user.is_authenticated
+            and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
+        )
+        if is_manager and include_inactive:
+            return PublicMission.objects.all()
+        return PublicMission.objects.filter(status=PublicMission.Status.OPEN)
 
     def perform_create(self, serializer):
         if self.request.user.is_authenticated:
-            serializer.save(creator=self.request.user)
+            mission = serializer.save(creator=self.request.user)
         else:
-            serializer.save()
+            mission = serializer.save()
+        send_public_mission_confirmation(mission)
 
-class PublicMissionDetailView(generics.RetrieveUpdateAPIView):
+
+class PublicMissionDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = PublicMission.objects.all()
     serializer_class = PublicMissionSerializer
-
-    def get_permissions(self):
-        if self.request.method in ['PUT', 'PATCH']:
-            return [permissions.IsAuthenticated()]
-        return [permissions.AllowAny()]
+    permission_classes = [IsMissionManagerOrReadOnly]
 
 class MissionApplicationListCreateView(generics.ListCreateAPIView):
     serializer_class = MissionApplicationSerializer
@@ -82,7 +103,7 @@ class MissionApplicationListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             mission_id = self.request.query_params.get('mission_id')
             if mission_id:
                 return MissionApplication.objects.filter(mission_id=mission_id)
@@ -90,4 +111,11 @@ class MissionApplicationListCreateView(generics.ListCreateAPIView):
         return MissionApplication.objects.filter(volunteer=user)
 
     def perform_create(self, serializer):
-        serializer.save(volunteer=self.request.user)
+        application = serializer.save(volunteer=self.request.user)
+        send_mission_application_confirmation(application)
+
+
+class MissionApplicationDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = MissionApplication.objects.all()
+    serializer_class = MissionApplicationManageSerializer
+    permission_classes = [IsMissionManagerOrReadOnly]

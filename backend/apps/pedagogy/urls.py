@@ -1,6 +1,7 @@
 from django.urls import path
 from .views import (
     SubjectListView,
+    SubjectDetailView,
     StudentListCreateView,
     StudentDetailView,
     SupportRequestListCreateView,
@@ -11,6 +12,7 @@ from .views import (
 
 urlpatterns = [
     path('subjects/', SubjectListView.as_view(), name='subject_list'),
+    path('subjects/<int:pk>/', SubjectDetailView.as_view(), name='subject_detail'),
     path('students/', StudentListCreateView.as_view(), name='student_list_create'),
     path('students/<int:pk>/', StudentDetailView.as_view(), name='student_detail'),
     path('requests/', SupportRequestListCreateView.as_view(), name='support_request_list_create'),

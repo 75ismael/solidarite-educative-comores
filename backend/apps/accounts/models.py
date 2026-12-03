@@ -1,5 +1,7 @@
+import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.utils import timezone
 
 class User(AbstractUser):
     class Role(models.TextChoices):
@@ -10,6 +12,7 @@ class User(AbstractUser):
         COORDINATOR = 'COORDINATOR', 'Coordinateur'
         SAFEGUARDING_OFFICER = 'SAFEGUARDING_OFFICER', 'Responsable protection des mineurs'
         FINANCIAL_OFFICER = 'FINANCIAL_OFFICER', 'Responsable financier'
+        TECH = 'TECH', 'Équipe Technique'
         ADMIN = 'ADMIN', 'Administrateur'
 
     class Island(models.TextChoices):
@@ -35,6 +38,7 @@ class User(AbstractUser):
     )
     city = models.CharField('Ville / Village', max_length=100, blank=True)
     is_verified = models.BooleanField('Profil vérifié', default=False)
+    email_verified = models.BooleanField('E-mail confirmé', default=False)
     safeguarding_signed = models.BooleanField(
         'Charte de protection des mineurs signée',
         default=False
@@ -49,6 +53,79 @@ class User(AbstractUser):
         verbose_name_plural = 'Utilisateurs'
         ordering = ['-date_joined']
 
+    def save(self, *args, **kwargs):
+        if not self.pk and self.is_superuser:
+            if self.role == self.Role.PARENT:
+                self.role = self.Role.ADMIN
+            self.email_verified = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         full_name = self.get_full_name()
         return f"{full_name or self.username} ({self.get_role_display()})"
+
+
+class EmailConfirmationToken(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='email_tokens')
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    device_id = models.CharField('Identifiant appareil initial', max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField('Date d\'expiration')
+    used_at = models.DateTimeField('Utilisé le', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Jeton de confirmation e-mail'
+        verbose_name_plural = 'Jetons de confirmation e-mail'
+        ordering = ['-created_at']
+
+    def is_valid(self) -> bool:
+        return self.used_at is None and self.expires_at > timezone.now()
+
+
+class TrustedDevice(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='trusted_devices')
+    device_id = models.CharField('Identifiant appareil', max_length=120)
+    user_agent = models.CharField('Navigateur / Appareil', max_length=255, blank=True)
+    ip_address = models.CharField('Adresse IP', max_length=64, blank=True)
+    last_used_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Appareil de confiance'
+        verbose_name_plural = 'Appareils de confiance'
+        unique_together = ('user', 'device_id')
+
+
+class LoginOTP(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='login_otps')
+    challenge_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    code = models.CharField('Code OTP', max_length=10)
+    device_id = models.CharField('Identifiant appareil', max_length=120)
+    attempts = models.PositiveIntegerField('Tentatives', default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField('Expire le')
+    used_at = models.DateTimeField('Validé le', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Code OTP de connexion'
+        verbose_name_plural = 'Codes OTP de connexion'
+        ordering = ['-created_at']
+
+    def is_valid(self) -> bool:
+        return self.used_at is None and self.attempts < 5 and self.expires_at > timezone.now()
+
+
+class PasswordResetToken(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_tokens')
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField('Expire le')
+    used_at = models.DateTimeField('Utilisé le', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Jeton de réinitialisation mot de passe'
+        verbose_name_plural = 'Jetons de réinitialisation mot de passe'
+        ordering = ['-created_at']
+
+    def is_valid(self) -> bool:
+        return self.used_at is None and self.expires_at > timezone.now()

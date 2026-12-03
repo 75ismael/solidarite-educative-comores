@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone
+from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone, SiteStatus
 
 class PageContentSerializer(serializers.ModelSerializer):
     class Meta:
@@ -49,6 +49,13 @@ class ContactMessageSerializer(serializers.ModelSerializer):
         fields = '__all__'
         read_only_fields = ['id', 'is_addressed', 'created_at']
 
+
+class ContactMessageAdminSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContactMessage
+        fields = '__all__'
+        read_only_fields = ['id', 'created_at']
+
 class PartnerSerializer(serializers.ModelSerializer):
     category_display = serializers.CharField(source='get_category_display', read_only=True)
 
@@ -60,4 +67,18 @@ class MilestoneSerializer(serializers.ModelSerializer):
     class Meta:
         model = Milestone
         fields = '__all__'
+
+
+class SiteStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SiteStatus
+        fields = [
+            'maintenance_mode',
+            'maintenance_message',
+            'estimated_duration',
+            'email_confirmation_expiry_hours',
+            'otp_expiry_minutes',
+            'updated_at',
+        ]
+        read_only_fields = ['updated_at']
 

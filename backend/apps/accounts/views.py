@@ -1,19 +1,553 @@
+import secrets
+import uuid
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import update_last_login
+from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
-from django.contrib.auth import get_user_model
-from .serializers import UserSerializer, RegisterSerializer, CustomTokenObtainPairSerializer
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+from apps.cms.models import SiteStatus
+from apps.core.emails import (
+    send_login_otp_email,
+    send_password_reset_email,
+    send_registration_confirmation,
+)
+from .models import EmailConfirmationToken, LoginOTP, PasswordResetToken, TrustedDevice
+from .serializers import (
+    AdminUserSerializer,
+    CustomTokenObtainPairSerializer,
+    CustomTokenRefreshSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
 
 User = get_user_model()
 
+
+def _get_client_ip(request) -> str:
+    xff = request.META.get('HTTP_X_FORWARDED_FOR', '')
+    if xff:
+        return xff.split(',')[0].strip()[:64]
+    return (request.META.get('REMOTE_ADDR') or '')[:64]
+
+
+def _get_user_agent(request) -> str:
+    return (request.META.get('HTTP_USER_AGENT') or '')[:255]
+
+
+def _issue_tokens_for_user(user, remember_me=False):
+    refresh = CustomTokenObtainPairSerializer.get_token(user, remember_me=remember_me)
+    if api_settings.UPDATE_LAST_LOGIN:
+        update_last_login(None, user)
+    return {
+        'refresh': str(refresh),
+        'access': str(refresh.access_token),
+        'remember_me': bool(remember_me),
+        'session_expires_at': int(refresh['session_max_exp']) * 1000,
+        'user': UserSerializer(user).data,
+    }
+
+
+def _revoke_all_user_tokens(user):
+    tokens = OutstandingToken.objects.filter(user=user, expires_at__gt=timezone.now())
+    for outstanding in tokens:
+        BlacklistedToken.objects.get_or_create(token=outstanding)
+
+
+def _get_security_durations():
+    try:
+        site_status = SiteStatus.get_solo()
+        confirm_hours = max(1, int(site_status.email_confirmation_expiry_hours or 24))
+        otp_minutes = max(1, int(site_status.otp_expiry_minutes or 10))
+        return confirm_hours, otp_minutes
+    except Exception:
+        return 24, 10
+
+
+def _issue_confirmation_token(user, device_id='', notify_admin=True):
+    confirm_hours, _ = _get_security_durations()
+    token_obj = EmailConfirmationToken.objects.create(
+        user=user,
+        device_id=(device_id or '')[:120],
+        expires_at=timezone.now() + timedelta(hours=confirm_hours),
+    )
+    send_registration_confirmation(
+        user,
+        token=str(token_obj.token),
+        expiry_hours=confirm_hours,
+        notify_admin=notify_admin,
+    )
+    return token_obj, confirm_hours
+
+
+def _issue_login_otp(user, device_id, request):
+    _, otp_minutes = _get_security_durations()
+    code = f"{secrets.randbelow(1000000):06d}"
+    otp_obj = LoginOTP.objects.create(
+        user=user,
+        code=code,
+        device_id=device_id[:120],
+        expires_at=timezone.now() + timedelta(minutes=otp_minutes),
+    )
+    send_login_otp_email(
+        user,
+        otp_code=code,
+        expiry_minutes=otp_minutes,
+        user_agent=_get_user_agent(request),
+        ip_address=_get_client_ip(request),
+    )
+    return otp_obj, otp_minutes
+
+
+def _register_trusted_device(user, device_id, request):
+    clean_id = (device_id or '').strip()[:120]
+    if not clean_id:
+        return None
+    device, _ = TrustedDevice.objects.update_or_create(
+        user=user,
+        device_id=clean_id,
+        defaults={
+            'user_agent': _get_user_agent(request),
+            'ip_address': _get_client_ip(request),
+        },
+    )
+    return device
+
+
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.user
+
+        if not user.email_verified:
+            return Response(
+                {
+                    'detail': "Votre adresse e-mail n'a pas encore été confirmée. Consultez votre boîte mail ou demandez un nouveau lien.",
+                    'code': 'EMAIL_NOT_VERIFIED',
+                    'email': user.email,
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+        trusted = (
+            TrustedDevice.objects.filter(user=user, device_id=device_id).first()
+            if device_id
+            else None
+        )
+
+        if trusted:
+            trusted.user_agent = _get_user_agent(request) or trusted.user_agent
+            trusted.ip_address = _get_client_ip(request) or trusted.ip_address
+            trusted.save(update_fields=['user_agent', 'ip_address', 'last_used_at'])
+            return Response(serializer.validated_data, status=status.HTTP_200_OK)
+
+        effective_device_id = device_id or f"unknown-{uuid.uuid4().hex[:16]}"
+        otp_obj, otp_minutes = _issue_login_otp(user, effective_device_id, request)
+        return Response(
+            {
+                'otp_required': True,
+                'otp_token': str(otp_obj.challenge_token),
+                'email': user.email,
+                'expires_minutes': otp_minutes,
+                'device_id': effective_device_id,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CustomTokenRefreshView(TokenRefreshView):
+    serializer_class = CustomTokenRefreshSerializer
+
+
+class LogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        refresh_token = (request.data.get('refresh') or '').strip()
+        if refresh_token:
+            try:
+                token = RefreshToken(refresh_token)
+                token.blacklist()
+            except TokenError:
+                pass
+        return Response({'detail': 'Déconnexion effectuée avec succès.'}, status=status.HTTP_200_OK)
+
+
+class LogoutAllView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        _revoke_all_user_tokens(request.user)
+        return Response(
+            {'detail': 'Toutes vos sessions actives ont été révoquées.'},
+            status=status.HTTP_200_OK,
+        )
+
 
 class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+        _, confirm_hours = _issue_confirmation_token(user, device_id=device_id, notify_admin=True)
+
+        payload = _issue_tokens_for_user(user)
+        payload['requires_email_confirmation'] = True
+        payload['confirmation_expiry_hours'] = confirm_hours
+        return Response(payload, status=status.HTTP_201_CREATED)
+
+
+class ConfirmEmailView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        token_val = (request.data.get('token') or '').strip()
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+
+        if not token_val:
+            return Response(
+                {'detail': 'Jeton de confirmation manquant.', 'code': 'TOKEN_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token_uuid = uuid.UUID(token_val)
+        except ValueError:
+            return Response(
+                {'detail': 'Lien de confirmation invalide.', 'code': 'TOKEN_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token_obj = EmailConfirmationToken.objects.select_related('user').filter(token=token_uuid).first()
+        if not token_obj:
+            return Response(
+                {'detail': 'Ce lien de confirmation est introuvable.', 'code': 'TOKEN_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = token_obj.user
+        if token_obj.used_at is not None:
+            return Response(
+                {
+                    'detail': 'Ce lien de confirmation a déjà été utilisé. Vous pouvez vous connecter.',
+                    'code': 'TOKEN_ALREADY_USED',
+                    'email': user.email,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if token_obj.expires_at <= timezone.now():
+            return Response(
+                {
+                    'detail': 'Ce lien de confirmation a expiré. Demandez un nouveau lien ci-dessous.',
+                    'code': 'TOKEN_EXPIRED',
+                    'email': user.email,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.email_verified = True
+        user.save(update_fields=['email_verified'])
+        token_obj.used_at = timezone.now()
+        token_obj.save(update_fields=['used_at'])
+
+        if token_obj.device_id:
+            _register_trusted_device(user, token_obj.device_id, request)
+        if device_id:
+            _register_trusted_device(user, device_id, request)
+
+        payload = _issue_tokens_for_user(user)
+        payload['detail'] = 'Adresse e-mail confirmée avec succès ! Redirection vers votre espace...'
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+class ResendConfirmationView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+
+        if not email:
+            return Response(
+                {'detail': 'Veuillez saisir votre adresse e-mail.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user and user.email_verified:
+            return Response(
+                {
+                    'detail': 'Cette adresse e-mail est déjà confirmée. Vous pouvez vous connecter directement.',
+                    'already_verified': True,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        confirm_hours, _ = _get_security_durations()
+        if user and not user.email_verified:
+            _, confirm_hours = _issue_confirmation_token(user, device_id=device_id, notify_admin=False)
+
+        return Response(
+            {
+                'detail': f"Si un compte en attente de validation correspond à {email}, un nouveau lien vient d'être envoyé (valable {confirm_hours}h).",
+                'confirmation_expiry_hours': confirm_hours,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class VerifyOTPView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        otp_token = (request.data.get('otp_token') or '').strip()
+        code = (request.data.get('code') or '').strip()
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+        trust_device = request.data.get('trust_device', True)
+
+        if not otp_token or not code:
+            return Response(
+                {'detail': 'Veuillez saisir le code de vérification.', 'code': 'OTP_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token_uuid = uuid.UUID(otp_token)
+        except ValueError:
+            return Response(
+                {'detail': 'Session de vérification invalide.', 'code': 'OTP_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp_obj = LoginOTP.objects.select_related('user').filter(challenge_token=token_uuid).first()
+        if not otp_obj:
+            return Response(
+                {'detail': 'Demande de vérification introuvable.', 'code': 'OTP_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if otp_obj.used_at is not None:
+            return Response(
+                {'detail': 'Ce code a déjà été utilisé. Veuillez vous reconnecter.', 'code': 'OTP_USED'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if otp_obj.expires_at <= timezone.now():
+            return Response(
+                {'detail': 'Ce code a expiré. Demandez un nouveau code par e-mail.', 'code': 'OTP_EXPIRED'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if otp_obj.attempts >= 5:
+            return Response(
+                {'detail': 'Nombre maximal de tentatives atteint. Veuillez vous reconnecter.', 'code': 'OTP_LOCKED'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+        if code != otp_obj.code:
+            otp_obj.attempts += 1
+            otp_obj.save(update_fields=['attempts'])
+            remaining = max(0, 5 - otp_obj.attempts)
+            return Response(
+                {
+                    'detail': f'Code incorrect. Il vous reste {remaining} tentative(s).',
+                    'code': 'OTP_MISMATCH',
+                    'remaining_attempts': remaining,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        otp_obj.used_at = timezone.now()
+        otp_obj.save(update_fields=['used_at'])
+
+        if trust_device:
+            _register_trusted_device(otp_obj.user, device_id or otp_obj.device_id, request)
+
+        remember_me = bool(request.data.get('remember_me', False))
+        payload = _issue_tokens_for_user(otp_obj.user, remember_me=remember_me)
+        payload['detail'] = 'Appareil vérifié avec succès.'
+        return Response(payload, status=status.HTTP_200_OK)
+
+
+class ResendOTPView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        otp_token = (request.data.get('otp_token') or '').strip()
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+
+        if not otp_token:
+            return Response({'detail': 'Session de vérification manquante.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            token_uuid = uuid.UUID(otp_token)
+        except ValueError:
+            return Response({'detail': 'Session de vérification invalide.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        prev_otp = LoginOTP.objects.select_related('user').filter(challenge_token=token_uuid).first()
+        if not prev_otp:
+            return Response(
+                {'detail': 'Session expirée. Veuillez ressaisir vos identifiants.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        new_otp, otp_minutes = _issue_login_otp(
+            prev_otp.user,
+            device_id or prev_otp.device_id,
+            request,
+        )
+        return Response(
+            {
+                'otp_token': str(new_otp.challenge_token),
+                'expires_minutes': otp_minutes,
+                'detail': f'Un nouveau code vient d’être envoyé à {prev_otp.user.email} (valable {otp_minutes} min).',
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CheckEmailView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        if not email or '@' not in email:
+            return Response({'exists': False}, status=status.HTTP_200_OK)
+        exists = User.objects.filter(email__iexact=email).exists()
+        return Response(
+            {
+                'exists': exists,
+                'detail': (
+                    "Cette adresse e-mail possède déjà un compte Je Mentor."
+                    if exists
+                    else ""
+                ),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        if not email or '@' not in email:
+            return Response(
+                {'detail': 'Veuillez saisir une adresse e-mail valide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        expiry_minutes = 60
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user:
+            token_obj = PasswordResetToken.objects.create(
+                user=user,
+                expires_at=timezone.now() + timedelta(minutes=expiry_minutes),
+            )
+            send_password_reset_email(user, token=str(token_obj.token), expiry_minutes=expiry_minutes)
+
+        return Response(
+            {
+                'detail': (
+                    f"Si un compte actif correspond à {email}, un e-mail contenant un lien "
+                    f"pour définir un nouveau mot de passe vient d'être envoyé (valable {expiry_minutes} min)."
+                ),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        token_val = (request.data.get('token') or '').strip()
+        new_password = request.data.get('new_password') or ''
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+
+        if not token_val:
+            return Response(
+                {'detail': 'Lien de réinitialisation incomplet.', 'code': 'TOKEN_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if len(new_password) < 6:
+            return Response(
+                {'detail': 'Le nouveau mot de passe doit comporter au moins 6 caractères.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token_uuid = uuid.UUID(token_val)
+        except ValueError:
+            return Response(
+                {'detail': 'Lien de réinitialisation invalide.', 'code': 'TOKEN_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token_obj = PasswordResetToken.objects.select_related('user').filter(token=token_uuid).first()
+        if not token_obj:
+            return Response(
+                {'detail': 'Ce lien de réinitialisation est introuvable.', 'code': 'TOKEN_INVALID'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if token_obj.used_at is not None:
+            return Response(
+                {'detail': 'Ce lien a déjà été utilisé. Demandez un nouveau lien si besoin.', 'code': 'TOKEN_ALREADY_USED'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if token_obj.expires_at <= timezone.now():
+            return Response(
+                {'detail': 'Ce lien de réinitialisation a expiré. Demandez-en un nouveau.', 'code': 'TOKEN_EXPIRED'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = token_obj.user
+        user.set_password(new_password)
+        update_fields = ['password']
+        if not user.email_verified:
+            user.email_verified = True
+            update_fields.append('email_verified')
+        user.save(update_fields=update_fields)
+
+        token_obj.used_at = timezone.now()
+        token_obj.save(update_fields=['used_at'])
+
+        # Révoquer les anciennes sessions actives après changement de mot de passe
+        _revoke_all_user_tokens(user)
+
+        if device_id:
+            _register_trusted_device(user, device_id, request)
+
+        return Response(
+            {
+                'detail': 'Votre mot de passe a été modifié avec succès ! Vous pouvez maintenant vous connecter.',
+                'email': user.email,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 class CurrentUserView(generics.RetrieveUpdateAPIView):
     serializer_class = UserSerializer
@@ -40,9 +574,59 @@ class UserListView(generics.ListAPIView):
 
     def get_queryset(self):
         # Seuls les coordinateurs et admins voient la liste des utilisateurs
-        if self.request.user.role in ['ADMIN', 'COORDINATOR'] or self.request.user.is_staff:
+        if self.request.user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or self.request.user.is_staff:
             role_filter = self.request.query_params.get('role')
             if role_filter:
                 return User.objects.filter(role=role_filter)
             return User.objects.all()
         return User.objects.none()
+
+
+class IsAdminOrTechUser(permissions.BasePermission):
+    def has_permission(self, request, view):
+        u = request.user
+        return bool(
+            u
+            and u.is_authenticated
+            and (u.role in ['TECH', 'ADMIN'] or u.is_staff or u.is_superuser)
+        )
+
+
+class ManageUserListView(generics.ListAPIView):
+    queryset = User.objects.all().order_by('-date_joined')
+    serializer_class = AdminUserSerializer
+    permission_classes = [IsAdminOrTechUser]
+    pagination_class = None
+
+
+class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = User.objects.all()
+    serializer_class = AdminUserSerializer
+    permission_classes = [IsAdminOrTechUser]
+
+    def update(self, request, *args, **kwargs):
+        target = self.get_object()
+        if target.is_superuser and not request.user.is_superuser:
+            return Response(
+                {'detail': 'Seul un super-administrateur peut modifier ce compte.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        response = super().update(request, *args, **kwargs)
+        target.refresh_from_db()
+        if not target.is_active:
+            _revoke_all_user_tokens(target)
+        return response
+
+    def destroy(self, request, *args, **kwargs):
+        target = self.get_object()
+        if target.pk == request.user.pk:
+            return Response(
+                {'detail': 'Vous ne pouvez pas supprimer votre propre compte connecté.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if target.is_superuser and not request.user.is_superuser:
+            return Response(
+                {'detail': 'Action non autorisée sur un compte super-administrateur.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return super().destroy(request, *args, **kwargs)

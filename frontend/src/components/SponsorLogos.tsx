@@ -104,7 +104,7 @@ interface SponsorLogosProps {
 export const SponsorLogos: React.FC<SponsorLogosProps> = ({
   className = '',
   title = 'Les entreprises & partenaires qui nous soutiennent',
-  subtitle = 'Grâce à leur mécénat et à leur confiance, l’accompagnement scolaire de Solidarité Éducative reste 100% gratuit pour toutes les familles comoriennes.',
+  subtitle = 'Grâce à leur mécénat et à leur confiance, l’accompagnement scolaire de Je Mentore reste 100% gratuit pour toutes les familles comoriennes.',
 }) => {
   const { user } = useAuth();
   const [partners, setPartners] = useState<Partner[]>(DEFAULT_PARTNERS);

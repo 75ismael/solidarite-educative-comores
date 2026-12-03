@@ -3,7 +3,7 @@ from django.db.models import Sum, Count
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone
+from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone, SiteStatus
 from .serializers import (
     PageContentSerializer,
     ArticleSerializer,
@@ -11,14 +11,17 @@ from .serializers import (
     TestimonialSerializer,
     FAQItemSerializer,
     ContactMessageSerializer,
+    ContactMessageAdminSerializer,
     PartnerSerializer,
     MilestoneSerializer,
+    SiteStatusSerializer,
 )
 from apps.pedagogy.models import Student, Subject
 from apps.matching.models import Pairing
 from apps.volunteering.models import VolunteerProfile
 from apps.sessions_track.models import TutoringSession, SessionReport
 from apps.finance.models import Donation, Expense
+from apps.core.emails import send_contact_message_notification
 
 class PageContentView(generics.RetrieveAPIView):
     queryset = PageContent.objects.filter(is_published=True)
@@ -31,16 +34,39 @@ class PageContentListView(generics.ListAPIView):
     serializer_class = PageContentSerializer
     permission_classes = [permissions.AllowAny]
 
+class IsCmsManager(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
+        )
+
+
 class ArticleListView(generics.ListAPIView):
     queryset = Article.objects.filter(is_published=True)
     serializer_class = ArticleSerializer
     permission_classes = [permissions.AllowAny]
+
 
 class ArticleDetailView(generics.RetrieveAPIView):
     queryset = Article.objects.filter(is_published=True)
     serializer_class = ArticleSerializer
     permission_classes = [permissions.AllowAny]
     lookup_field = 'slug'
+
+
+class ManageArticleListCreateView(generics.ListCreateAPIView):
+    queryset = Article.objects.all()
+    serializer_class = ArticleSerializer
+    permission_classes = [IsCmsManager]
+
+
+class ManageArticleDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Article.objects.all()
+    serializer_class = ArticleSerializer
+    permission_classes = [IsCmsManager]
 
 class KeyMetricListView(generics.ListAPIView):
     queryset = KeyMetric.objects.filter(is_active=True)
@@ -77,6 +103,10 @@ class ContactMessageCreateView(generics.CreateAPIView):
     serializer_class = ContactMessageSerializer
     permission_classes = [permissions.AllowAny]
 
+    def perform_create(self, serializer):
+        contact_msg = serializer.save()
+        send_contact_message_notification(contact_msg)
+
 class PartnerListView(generics.ListCreateAPIView):
     serializer_class = PartnerSerializer
     permission_classes = [permissions.AllowAny]
@@ -87,7 +117,7 @@ class PartnerListView(generics.ListCreateAPIView):
         include_pending = self.request.query_params.get('include_pending')
 
         # Seuls les administrateurs et coordinateurs peuvent voir les entreprises en attente
-        is_admin_user = user.is_authenticated and (getattr(user, 'role', '') in ['ADMIN', 'COORDINATOR'] or user.is_staff)
+        is_admin_user = user.is_authenticated and (getattr(user, 'role', '') in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff)
 
         if is_admin_user and status_filter == 'pending':
             qs = Partner.objects.filter(is_active=False)
@@ -107,7 +137,7 @@ class PartnerListView(generics.ListCreateAPIView):
         # Seul un administrateur connecté peut publier immédiatement une entreprise.
         # Pour toute inscription d'entreprise depuis le site, elle est en attente (is_active=False)
         # jusqu'à ce que l'administrateur la valide et l'affiche.
-        is_admin_user = user.is_authenticated and (getattr(user, 'role', '') in ['ADMIN', 'COORDINATOR'] or user.is_staff)
+        is_admin_user = user.is_authenticated and (getattr(user, 'role', '') in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff)
         is_active = serializer.validated_data.get('is_active', True) if is_admin_user else False
 
         serializer.save(is_active=is_active)
@@ -121,7 +151,7 @@ class IsAdminOrReadOnly(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
         user = request.user
-        return bool(user and user.is_authenticated and (getattr(user, 'role', '') in ['ADMIN', 'COORDINATOR'] or user.is_staff))
+        return bool(user and user.is_authenticated and (getattr(user, 'role', '') in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff))
 
 class PartnerDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Partner.objects.all()
@@ -197,3 +227,107 @@ class ImpactReportView(APIView):
                 "Comptabilité et justificatifs audités en toute transparence"
             ]
         })
+
+
+class SiteStatusView(APIView):
+    """
+    Permet de consulter l'état du site (public) et de basculer le mode maintenance (Admin/Coordinateur).
+    """
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
+
+    def get(self, request):
+        status_obj = SiteStatus.get_solo()
+        serializer = SiteStatusSerializer(status_obj)
+        return Response(serializer.data)
+
+    def patch(self, request):
+        user = request.user
+        if not (user.is_authenticated and (getattr(user, 'role', '') in ['TECH', 'ADMIN'] or user.is_staff or user.is_superuser)):
+            return Response(
+                {'detail': "Action réservée exclusivement à l'équipe technique et aux administrateurs."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        status_obj = SiteStatus.get_solo()
+        serializer = SiteStatusSerializer(status_obj, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+# ────────────────────────────────────────────────────────────────────
+# Endpoints d'administration complète CMS (A à Z)
+# ────────────────────────────────────────────────────────────────────
+
+class _BaseCmsManageList(generics.ListCreateAPIView):
+    permission_classes = [IsCmsManager]
+    pagination_class = None
+
+
+class _BaseCmsManageDetail(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsCmsManager]
+
+
+class ManagePageListCreateView(_BaseCmsManageList):
+    queryset = PageContent.objects.all()
+    serializer_class = PageContentSerializer
+
+
+class ManagePageDetailView(_BaseCmsManageDetail):
+    queryset = PageContent.objects.all()
+    serializer_class = PageContentSerializer
+
+
+class ManageKeyMetricListCreateView(_BaseCmsManageList):
+    queryset = KeyMetric.objects.all().order_by('order', 'id')
+    serializer_class = KeyMetricSerializer
+
+
+class ManageKeyMetricDetailView(_BaseCmsManageDetail):
+    queryset = KeyMetric.objects.all()
+    serializer_class = KeyMetricSerializer
+
+
+class ManageTestimonialListCreateView(_BaseCmsManageList):
+    queryset = Testimonial.objects.all().order_by('order', '-created_at')
+    serializer_class = TestimonialSerializer
+
+
+class ManageTestimonialDetailView(_BaseCmsManageDetail):
+    queryset = Testimonial.objects.all()
+    serializer_class = TestimonialSerializer
+
+
+class ManageFAQListCreateView(_BaseCmsManageList):
+    queryset = FAQItem.objects.all().order_by('order', 'id')
+    serializer_class = FAQItemSerializer
+
+
+class ManageFAQDetailView(_BaseCmsManageDetail):
+    queryset = FAQItem.objects.all()
+    serializer_class = FAQItemSerializer
+
+
+class ManageContactListView(generics.ListAPIView):
+    queryset = ContactMessage.objects.all().order_by('-created_at')
+    serializer_class = ContactMessageAdminSerializer
+    permission_classes = [IsCmsManager]
+    pagination_class = None
+
+
+class ManageContactDetailView(_BaseCmsManageDetail):
+    queryset = ContactMessage.objects.all()
+    serializer_class = ContactMessageAdminSerializer
+
+
+class ManageMilestoneListCreateView(_BaseCmsManageList):
+    queryset = Milestone.objects.all().order_by('order', 'year')
+    serializer_class = MilestoneSerializer
+
+
+class ManageMilestoneDetailView(_BaseCmsManageDetail):
+    queryset = Milestone.objects.all()
+    serializer_class = MilestoneSerializer

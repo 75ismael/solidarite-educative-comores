@@ -13,7 +13,7 @@ class AlertListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER'] or user.is_staff:
             status_param = self.request.query_params.get('resolved')
             if status_param is not None:
                 is_resolved = status_param.lower() in ['true', '1']
@@ -27,7 +27,7 @@ class AlertDetailView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER'] or user.is_staff:
             return Alert.objects.all()
         return Alert.objects.none()
 

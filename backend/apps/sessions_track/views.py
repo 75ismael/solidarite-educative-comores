@@ -19,7 +19,7 @@ class TutoringSessionListCreateView(generics.ListCreateAPIView):
         if pairing_id:
             qs = qs.filter(pairing_id=pairing_id)
 
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             return qs
         elif user.role == 'VOLUNTEER':
             return qs.filter(pairing__volunteer=user)
@@ -33,7 +33,7 @@ class TutoringSessionDetailView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             return TutoringSession.objects.all()
         elif user.role == 'VOLUNTEER':
             return TutoringSession.objects.filter(pairing__volunteer=user)

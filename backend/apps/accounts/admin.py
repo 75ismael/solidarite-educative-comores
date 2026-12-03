@@ -1,15 +1,43 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User
+from .models import User, EmailConfirmationToken, TrustedDevice, LoginOTP, PasswordResetToken
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ('email', 'username', 'first_name', 'last_name', 'role', 'island', 'is_verified', 'safeguarding_signed', 'is_staff')
-    list_filter = ('role', 'island', 'is_verified', 'safeguarding_signed', 'is_staff', 'is_active')
+    list_display = ('email', 'username', 'first_name', 'last_name', 'role', 'island', 'email_verified', 'is_verified', 'safeguarding_signed', 'is_staff')
+    list_filter = ('role', 'island', 'email_verified', 'is_verified', 'safeguarding_signed', 'is_staff', 'is_active')
     search_fields = ('email', 'username', 'first_name', 'last_name', 'city')
     ordering = ('-date_joined',)
     fieldsets = BaseUserAdmin.fieldsets + (
         ('Profil & Rôle Solidaire', {
-            'fields': ('role', 'phone', 'island', 'city', 'is_verified', 'safeguarding_signed', 'bio')
+            'fields': ('role', 'phone', 'island', 'city', 'email_verified', 'is_verified', 'safeguarding_signed', 'bio')
         }),
     )
+
+
+@admin.register(EmailConfirmationToken)
+class EmailConfirmationTokenAdmin(admin.ModelAdmin):
+    list_display = ('user', 'token', 'created_at', 'expires_at', 'used_at')
+    search_fields = ('user__email', 'token')
+    readonly_fields = ('token', 'created_at')
+
+
+@admin.register(TrustedDevice)
+class TrustedDeviceAdmin(admin.ModelAdmin):
+    list_display = ('user', 'device_id', 'ip_address', 'last_used_at', 'created_at')
+    search_fields = ('user__email', 'device_id', 'ip_address')
+    readonly_fields = ('last_used_at', 'created_at')
+
+
+@admin.register(LoginOTP)
+class LoginOTPAdmin(admin.ModelAdmin):
+    list_display = ('user', 'code', 'attempts', 'created_at', 'expires_at', 'used_at')
+    search_fields = ('user__email', 'challenge_token')
+    readonly_fields = ('challenge_token', 'created_at')
+
+
+@admin.register(PasswordResetToken)
+class PasswordResetTokenAdmin(admin.ModelAdmin):
+    list_display = ('user', 'token', 'created_at', 'expires_at', 'used_at')
+    search_fields = ('user__email', 'token')
+    readonly_fields = ('token', 'created_at')

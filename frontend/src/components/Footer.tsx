@@ -13,13 +13,14 @@ export const Footer: React.FC = () => {
           {/* Col 1 : Présentation */}
           <div className="space-y-4">
             <div className="flex items-center gap-3 text-white">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-900 flex items-center justify-center shadow-md shadow-purple-950/60">
-                <BookOpen className="w-5 h-5 text-purple-200" />
-              </div>
-              <span className="font-extrabold text-lg text-white tracking-tight">Solidarité Éducative</span>
+              <img
+                src="/logo-white.png"
+                alt="Je Mentor"
+                className="h-10 sm:h-12 w-auto object-contain"
+              />
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Plateforme associative de soutien scolaire bénévole pour les élèves des Comores, coordonnée entre la France et les Comores.
+              Plateforme associative de soutien scolaire et mentorat bénévole pour les élèves, coordonnée entre la France et les Comores.
             </p>
             <div className="flex items-center gap-2 text-xs text-purple-400">
               <MapPin className="w-4 h-4 shrink-0" />
@@ -108,7 +109,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="pt-8 border-t border-[#1F183E] text-center text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} Solidarité Éducative Comores. Plateforme associative d'accompagnement scolaire solidaire.</p>
+          <p>© {new Date().getFullYear()} Je Mentor (jementore.fr). Plateforme associative d'accompagnement scolaire solidaire.</p>
         </div>
       </div>
     </footer>

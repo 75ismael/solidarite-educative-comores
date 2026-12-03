@@ -1,21 +1,109 @@
-from rest_framework import serializers
+from datetime import timedelta
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from django.contrib.auth.models import update_last_login
+from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import (
+    TokenObtainPairSerializer,
+    TokenObtainSerializer,
+    TokenRefreshSerializer,
+)
+from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
 
+
+class RememberMeRefreshToken(RefreshToken):
+    lifetime = getattr(settings, 'REMEMBER_ME_REFRESH_LIFETIME', timedelta(days=7))
+
+
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    remember_me = serializers.BooleanField(required=False, default=False)
+
     @classmethod
-    def get_token(cls, user):
-        token = super().get_token(user)
+    def get_token(cls, user, remember_me=False):
+        token_cls = RememberMeRefreshToken if remember_me else cls.token_class
+        token = token_cls.for_user(user)
         token['email'] = user.email
         token['role'] = user.role
         token['name'] = user.get_full_name() or user.username
+        token['remember_me'] = bool(remember_me)
+        token['session_max_exp'] = int(token['exp'])
         return token
 
     def validate(self, attrs):
-        data = super().validate(attrs)
+        data = TokenObtainSerializer.validate(self, attrs)
+        remember_me = bool(attrs.get('remember_me', False))
+        refresh = self.get_token(self.user, remember_me=remember_me)
+
+        data['refresh'] = str(refresh)
+        data['access'] = str(refresh.access_token)
+        data['remember_me'] = remember_me
+        data['session_expires_at'] = int(refresh['session_max_exp']) * 1000
         data['user'] = UserSerializer(self.user).data
+
+        if api_settings.UPDATE_LAST_LOGIN:
+            update_last_login(None, self.user)
+
+        return data
+
+
+class CustomTokenRefreshSerializer(TokenRefreshSerializer):
+    def validate(self, attrs):
+        refresh = self.token_class(attrs['refresh'])
+
+        if 'session_max_exp' in refresh.payload:
+            refresh.check_exp(claim='session_max_exp')
+
+        user_id = refresh.payload.get(api_settings.USER_ID_CLAIM, None)
+        if user_id:
+            try:
+                user = User.objects.get(**{api_settings.USER_ID_FIELD: user_id})
+            except User.DoesNotExist:
+                raise AuthenticationFailed(
+                    self.error_messages['no_active_account'],
+                    'no_active_account',
+                )
+            if not api_settings.USER_AUTHENTICATION_RULE(user):
+                raise AuthenticationFailed(
+                    self.error_messages['no_active_account'],
+                    'no_active_account',
+                )
+
+        remember_me = bool(refresh.payload.get('remember_me', False))
+        session_max_exp = refresh.payload.get('session_max_exp')
+
+        data = {
+            'access': str(refresh.access_token),
+            'remember_me': remember_me,
+        }
+        if session_max_exp is not None:
+            data['session_expires_at'] = int(session_max_exp) * 1000
+
+        if api_settings.ROTATE_REFRESH_TOKENS:
+            if api_settings.BLACKLIST_AFTER_ROTATION:
+                try:
+                    refresh.blacklist()
+                except AttributeError:
+                    pass
+
+            refresh.set_jti()
+            refresh.set_iat()
+            target_lifetime = (
+                RememberMeRefreshToken.lifetime
+                if remember_me
+                else api_settings.REFRESH_TOKEN_LIFETIME
+            )
+            refresh.set_exp(from_time=refresh.current_time, lifetime=target_lifetime)
+
+            if session_max_exp is not None and int(refresh['exp']) > int(session_max_exp):
+                refresh['exp'] = int(session_max_exp)
+
+            refresh.outstand()
+            data['refresh'] = str(refresh)
+
         return data
 
 class UserSerializer(serializers.ModelSerializer):
@@ -27,9 +115,27 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'role', 'role_display', 'phone', 'island', 'island_display',
-            'city', 'is_verified', 'safeguarding_signed', 'bio', 'date_joined'
+            'city', 'email_verified', 'is_verified', 'safeguarding_signed', 'bio', 'date_joined',
+            'is_staff', 'is_superuser',
         ]
-        read_only_fields = ['id', 'is_verified', 'date_joined']
+        read_only_fields = ['id', 'email_verified', 'is_verified', 'date_joined', 'is_staff', 'is_superuser']
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    role_display = serializers.CharField(source='get_role_display', read_only=True)
+    island_display = serializers.CharField(source='get_island_display', read_only=True)
+    trusted_devices_count = serializers.IntegerField(source='trusted_devices.count', read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            'id', 'username', 'email', 'first_name', 'last_name',
+            'role', 'role_display', 'phone', 'island', 'island_display',
+            'city', 'email_verified', 'is_verified', 'is_active',
+            'safeguarding_signed', 'is_staff', 'is_superuser',
+            'date_joined', 'last_login', 'trusted_devices_count',
+        ]
+        read_only_fields = ['id', 'date_joined', 'last_login', 'is_superuser']
 
 import uuid
 from rest_framework.validators import UniqueValidator

@@ -119,6 +119,38 @@ export const ProgramsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Témoignage visuel : Réussite et Confiance */}
+      <div className="bg-gradient-to-r from-teal-900 to-slate-900 rounded-3xl overflow-hidden shadow-lg border border-teal-800/40 text-white">
+        <div className="grid grid-cols-1 md:grid-cols-12 items-center">
+          <div className="md:col-span-5 h-64 sm:h-72 overflow-hidden">
+            <img
+              src="/images/student-success.jpg"
+              alt="Élève comorien épanoui grâce à l'accompagnement Je Mentor"
+              className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
+            />
+          </div>
+          <div className="md:col-span-7 p-6 sm:p-10 space-y-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-teal-300">
+              Impact Pédagogique Concret
+            </span>
+            <h3 className="text-2xl font-bold leading-tight">
+              Des progrès visibles dès les premières semaines
+            </h3>
+            <p className="text-sm text-slate-200 leading-relaxed">
+              95% des élèves suivis déclarent avoir repris confiance dans leurs capacités dès le premier mois de mentorat régulier. Le lien de confiance créé avec le bénévole libère la parole et l'envie d'apprendre.
+            </p>
+            <div className="pt-2">
+              <Link
+                to="/demande-soutien"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand-teal hover:bg-teal-600 text-white text-xs font-bold transition-all shadow-md"
+              >
+                Inscrire un élève dès aujourd'hui
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 3. Méthodologie adaptée aux connexions lentes */}
       <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 space-y-6 shadow-sm">
         <div className="space-y-2">

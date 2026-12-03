@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Donation, Expense, FinancialCampaign
 from .serializers import DonationSerializer, ExpenseSerializer, FinancialCampaignSerializer
+from apps.core.emails import send_donation_pledge_confirmation
 
 class TransparencyOverviewView(APIView):
     """
@@ -77,8 +78,19 @@ class TransparencyOverviewView(APIView):
             'recent_expenses': ExpenseSerializer(recent_expenses, many=True).data,
         })
 
+class IsFinanceOrAdmin(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return bool(
+            user
+            and user.is_authenticated
+            and (user.role in ['TECH', 'ADMIN', 'FINANCIAL_OFFICER'] or user.is_staff or user.is_superuser)
+        )
+
+
 class DonationListCreateView(generics.ListCreateAPIView):
     serializer_class = DonationSerializer
+    pagination_class = None
 
     def get_permissions(self):
         if self.request.method == 'POST':
@@ -88,13 +100,29 @@ class DonationListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'FINANCIAL_OFFICER'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'FINANCIAL_OFFICER'] or user.is_staff or user.is_superuser:
             return Donation.objects.all()
         return Donation.objects.filter(status=Donation.Status.RECEIVED)
 
+    def perform_create(self, serializer):
+        donation = serializer.save()
+        send_donation_pledge_confirmation(donation)
+
+
+class DonationDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Donation.objects.all()
+    serializer_class = DonationSerializer
+    permission_classes = [IsFinanceOrAdmin]
+
+
 class ExpenseListCreateView(generics.ListCreateAPIView):
     serializer_class = ExpenseSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.IsAuthenticated()]
+        return [IsFinanceOrAdmin()]
 
     def get_queryset(self):
         return Expense.objects.all()
@@ -102,7 +130,36 @@ class ExpenseListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         serializer.save(verified_by=self.request.user)
 
-class FinancialCampaignListView(generics.ListAPIView):
-    queryset = FinancialCampaign.objects.filter(is_active=True)
+
+class ExpenseDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Expense.objects.all()
+    serializer_class = ExpenseSerializer
+    permission_classes = [IsFinanceOrAdmin]
+
+
+class FinancialCampaignListView(generics.ListCreateAPIView):
     serializer_class = FinancialCampaignSerializer
-    permission_classes = [permissions.AllowAny]
+    pagination_class = None
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.AllowAny()]
+        return [IsFinanceOrAdmin()]
+
+    def get_queryset(self):
+        user = self.request.user
+        include_inactive = self.request.query_params.get('include_inactive') in ('1', 'true')
+        is_fin = bool(
+            user
+            and user.is_authenticated
+            and (user.role in ['TECH', 'ADMIN', 'FINANCIAL_OFFICER'] or user.is_staff or user.is_superuser)
+        )
+        if is_fin and include_inactive:
+            return FinancialCampaign.objects.all()
+        return FinancialCampaign.objects.filter(is_active=True)
+
+
+class FinancialCampaignDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = FinancialCampaign.objects.all()
+    serializer_class = FinancialCampaignSerializer
+    permission_classes = [IsFinanceOrAdmin]

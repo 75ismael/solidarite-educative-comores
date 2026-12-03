@@ -26,7 +26,7 @@ class StudentSerializer(serializers.ModelSerializer):
         # Respect de la vie privée : Si l'utilisateur n'est pas le parent ni un admin/coordinateur, masquer le prénom
         if request and request.user.is_authenticated:
             is_parent = (instance.parent_id == request.user.id)
-            is_staff = request.user.role in ['ADMIN', 'COORDINATOR'] or request.user.is_staff
+            is_staff = request.user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or request.user.is_staff
             if not (is_parent or is_staff):
                 data['first_name'] = f"Élève {instance.anonymous_code}"
         return data

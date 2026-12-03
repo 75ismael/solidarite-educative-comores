@@ -120,7 +120,7 @@ export const Navbar: React.FC = () => {
               Plateforme associative &bull; Soutien scolaire gratuit Comores &ndash; France
             </span>
             <span className="font-medium text-slate-400 md:hidden">
-              Solidarité Éducative
+              Je Mentor
             </span>
           </div>
 
@@ -206,19 +206,11 @@ export const Navbar: React.FC = () => {
               to="/"
               className="flex items-center gap-3 shrink-0 group py-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-900 flex items-center justify-center text-white shadow-md shadow-purple-950/60 group-hover:scale-105 transition-transform duration-200">
-                <BookOpen className="w-5 h-5 text-purple-200" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-extrabold text-base sm:text-lg text-white tracking-tight leading-tight group-hover:text-purple-300 transition-colors">
-                  Solidarité Éducative
-                </span>
-                <div className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-purple-400 uppercase">
-                  <span>Comores</span>
-                  <span className="w-1 h-1 rounded-full bg-purple-400/60"></span>
-                  <span>France</span>
-                </div>
-              </div>
+              <img
+                src="/logo-white.png"
+                alt="Je Mentor — Apprendre • Évoluer • Réussir"
+                className="h-9 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+              />
             </Link>
 
             {/* Navigation Desktop */}

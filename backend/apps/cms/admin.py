@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone
+from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone, SiteStatus
 
 @admin.register(PageContent)
 class PageContentAdmin(admin.ModelAdmin):
@@ -91,3 +91,15 @@ class MilestoneAdmin(admin.ModelAdmin):
     list_editable = ('order', 'is_active')
     list_filter = ('is_active',)
     search_fields = ('year', 'title', 'tag', 'description')
+
+
+@admin.register(SiteStatus)
+class SiteStatusAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'maintenance_mode', 'estimated_duration', 'updated_at')
+    list_editable = ('maintenance_mode', 'estimated_duration')
+
+    def has_add_permission(self, request):
+        return not SiteStatus.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

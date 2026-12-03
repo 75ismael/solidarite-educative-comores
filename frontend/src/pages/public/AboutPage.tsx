@@ -89,6 +89,39 @@ export const AboutPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Galerie visuelle : Nos mentors et la réussite de nos élèves */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
+          <img
+            src="/images/mentors-community.jpg"
+            alt="Communauté des mentors Je Mentor"
+            className="w-full h-80 object-cover object-center group-hover:scale-105 transition-transform duration-500"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">
+            <div className="text-white space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-teal-300">Collectif engagé</span>
+              <h3 className="text-lg font-bold">Une communauté unie pour l'éducation</h3>
+              <p className="text-xs text-slate-200">Étudiants, enseignants et passionnés mobilisés chaque semaine.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
+          <img
+            src="/images/student-success.jpg"
+            alt="Réussite et confiance des élèves Je Mentor"
+            className="w-full h-80 object-cover object-top group-hover:scale-105 transition-transform duration-500"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">
+            <div className="text-white space-y-1">
+              <span className="text-xs font-bold uppercase tracking-wider text-amber-300">Fierté &amp; Progression</span>
+              <h3 className="text-lg font-bold">Révéler le plein potentiel de chaque élève</h3>
+              <p className="text-xs text-slate-200">Des progrès mesurables et une confiance retrouvée en classe.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* 3. NOTRE HISTOIRE & GENÈSE DU PROJET (CMS) */}
       {milestones.length > 0 && (
         <div className="space-y-10">

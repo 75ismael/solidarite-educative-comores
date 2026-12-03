@@ -1,14 +1,16 @@
 from pathlib import Path
 import os
 from datetime import timedelta
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
 
 SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-benevolat-comores-dev-key-$!2026-solidarite-educative')
 
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
+ALLOWED_HOSTS = ['*']
 
 # Application definition
 INSTALLED_APPS = [
@@ -25,6 +27,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
 
     # Local apps
     'apps.accounts',
@@ -37,7 +40,6 @@ INSTALLED_APPS = [
     'apps.finance',
 ]
 
-ALLOWED_HOSTS = ['*']
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
@@ -48,6 +50,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'apps.core.middleware.MaintenanceMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -70,18 +73,25 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'solidarite_db'),
-        'USER': os.environ.get('DB_USER', 'solidarite_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'VOTRE_MOT_DE_PASSE_POSTGRES'),  # Remplacez par votre vrai mot de passe
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+# Configuration dynamique de la base de données (PostgreSQL en prod / SQLite en local)
+if os.environ.get('DB_PASSWORD'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'solidarite_db'),
+            'USER': os.environ.get('DB_USER', 'solidarite_user'),
+            'PASSWORD': os.environ.get('DB_PASSWORD'),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
     }
-}
-
-
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -98,12 +108,6 @@ TIME_ZONE = 'Indian/Comoro'
 USE_I18N = True
 USE_TZ = True
 
-
-
-
-
-
-
 # Static & Media
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
@@ -115,25 +119,31 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Django REST Framework
+# Django REST Framework (100% JWT pour le frontend SPA ; évite le conflit CSRF avec la session /admin/)
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ),
+    'EXCEPTION_HANDLER': 'apps.core.exceptions.custom_exception_handler',
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
 }
 
-# Simple JWT
+# Simple JWT (accès court + rotation & blacklist + durée max selon "Se souvenir de moi")
+JWT_ACCESS_MINUTES = int(os.environ.get('JWT_ACCESS_MINUTES', 15))
+JWT_REFRESH_HOURS = int(os.environ.get('JWT_REFRESH_HOURS', 24))
+JWT_REMEMBER_ME_DAYS = int(os.environ.get('JWT_REMEMBER_ME_DAYS', 7))
+REMEMBER_ME_REFRESH_LIFETIME = timedelta(days=JWT_REMEMBER_ME_DAYS)
+
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=2),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=14),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=JWT_ACCESS_MINUTES),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=JWT_REFRESH_HOURS),
     'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': False,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
@@ -148,8 +158,40 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', 587))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() in ('true', '1')
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Solidarité Éducative Comores <contact@benevolat.km>')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Je Mentor <contact@jementore.fr>')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
+# Différenciation des adresses d'expédition et de réception par rôle
+EMAIL_FROM_NOREPLY = os.getenv('EMAIL_FROM_NOREPLY', f'Je Mentor (Ne pas répondre) <{DEFAULT_FROM_EMAIL.split("<")[-1].rstrip(">").strip()}>')
+EMAIL_FROM_CONTACT = os.getenv('EMAIL_FROM_CONTACT', f'Je Mentor Contact <{DEFAULT_FROM_EMAIL.split("<")[-1].rstrip(">").strip()}>')
 
+EMAIL_TO_CONTACT = os.getenv('EMAIL_TO_CONTACT', 'contact@jementore.fr')
+EMAIL_TO_COORDINATION = os.getenv('EMAIL_TO_COORDINATION', EMAIL_TO_CONTACT)
+EMAIL_TO_ADMIN = os.getenv('EMAIL_TO_ADMIN', EMAIL_TO_CONTACT)
+EMAIL_TO_TECH = os.getenv('EMAIL_TO_TECH', EMAIL_TO_ADMIN)
+SAFEGUARDING_OFFICER_EMAIL = os.getenv('SAFEGUARDING_OFFICER_EMAIL', EMAIL_TO_ADMIN)
 
+# Sécurité CSRF pour le domaine de production
+CSRF_TRUSTED_ORIGINS = [
+    'https://jementore.fr',
+    'https://www.jementore.fr',
+    'https://solidarite-educative.duckdns.org',
+]
+
+# Journalisation des notifications e-mail vers stdout (visible dans journalctl)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+        },
+    },
+    'loggers': {
+        'notifications': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

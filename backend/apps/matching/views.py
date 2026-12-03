@@ -13,7 +13,7 @@ class PairingListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             return Pairing.objects.all()
         elif user.role == 'VOLUNTEER':
             return Pairing.objects.filter(volunteer=user)
@@ -46,7 +46,7 @@ class PairingDetailView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             return Pairing.objects.all()
         elif user.role == 'VOLUNTEER':
             return Pairing.objects.filter(volunteer=user)
@@ -63,7 +63,7 @@ class LiaisonNoteListCreateView(generics.ListCreateAPIView):
         pairing_id = self.kwargs.get('pairing_id')
         user = self.request.user
         qs = LiaisonNote.objects.filter(pairing_id=pairing_id)
-        if user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
             return qs
         elif user.role == 'VOLUNTEER':
             return qs.filter(pairing__volunteer=user)
@@ -81,7 +81,7 @@ class MatchingSuggestionsView(APIView):
 
     def get(self, request, request_id):
         # Accessible uniquement aux coordinateurs et administrateurs
-        if request.user.role not in ['ADMIN', 'COORDINATOR'] and not request.user.is_staff:
+        if request.user.role not in ['TECH', 'ADMIN', 'COORDINATOR'] and not request.user.is_staff:
             return Response(
                 {'detail': 'Accès réservé à l\'équipe de coordination.'},
                 status=status.HTTP_403_FORBIDDEN
@@ -102,7 +102,7 @@ class ReassignPairingView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pairing_id):
-        if request.user.role not in ['ADMIN', 'COORDINATOR'] and not request.user.is_staff:
+        if request.user.role not in ['TECH', 'ADMIN', 'COORDINATOR'] and not request.user.is_staff:
             return Response(
                 {'detail': 'Action réservée à l\'équipe de coordination.'},
                 status=status.HTTP_403_FORBIDDEN
@@ -193,7 +193,7 @@ class RequestPairingChangeView(APIView):
         user = request.user
         is_parent = pairing.student.parent_id == user.id
         is_volunteer = pairing.volunteer_id == user.id
-        is_staff = user.role in ['ADMIN', 'COORDINATOR'] or user.is_staff
+        is_staff = user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff
 
         if not (is_parent or is_volunteer or is_staff):
             return Response(

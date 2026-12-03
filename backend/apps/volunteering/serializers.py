@@ -66,3 +66,19 @@ class MissionApplicationSerializer(serializers.ModelSerializer):
             'status', 'status_display', 'created_at'
         ]
         read_only_fields = ['id', 'volunteer', 'status', 'created_at']
+
+
+class MissionApplicationManageSerializer(serializers.ModelSerializer):
+    volunteer_name = serializers.CharField(source='volunteer.get_full_name', read_only=True)
+    volunteer_email = serializers.EmailField(source='volunteer.email', read_only=True)
+    mission_title = serializers.CharField(source='mission.title', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+
+    class Meta:
+        model = MissionApplication
+        fields = [
+            'id', 'mission', 'mission_title', 'volunteer', 'volunteer_name',
+            'volunteer_email', 'motivation', 'availability_start', 'availability_end',
+            'status', 'status_display', 'created_at'
+        ]
+        read_only_fields = ['id', 'mission', 'volunteer', 'created_at']
