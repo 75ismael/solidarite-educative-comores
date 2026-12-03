@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { apiClient, extractResults } from '../../api/client';
-import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
+import { apiClient, extractResults, formatApiError } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject, Article, PublicMission } from '../../types';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
+import { AdminControlCenter } from '../../components/admin/AdminControlCenter';
 import {
   Users,
   HeartHandshake,
@@ -25,6 +27,21 @@ import {
   Briefcase,
   AlertCircle,
   ArrowRight,
+  Wrench,
+  Newspaper,
+  Eye,
+  EyeOff,
+  Trash2,
+  Edit3,
+  Power,
+  Globe,
+  LayoutDashboard,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
+  Settings,
+  X,
 } from 'lucide-react';
 
 interface Suggestion {
@@ -38,12 +55,35 @@ interface Suggestion {
 }
 
 export const CoordinatorDashboard: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'requests' | 'volunteers' | 'pairings' | 'alerts'>('requests');
+  const { user } = useAuth();
+  const isTechTeam =
+    user?.role === 'TECH' ||
+    user?.role === 'ADMIN' ||
+    Boolean(user?.is_staff) ||
+    Boolean(user?.is_superuser);
+  const [activeTab, setActiveTab] = useState<'overview' | 'requests' | 'volunteers' | 'pairings' | 'alerts' | 'publications' | 'admin'>('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [requests, setRequests] = useState<SupportRequest[]>([]);
   const [pairings, setPairings] = useState<Pairing[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [volunteerProfiles, setVolunteerProfiles] = useState<VolunteerProfile[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [missions, setMissions] = useState<PublicMission[]>([]);
+  const [pubSection, setPubSection] = useState<'articles' | 'missions'>('articles');
+  const [showArticleModal, setShowArticleModal] = useState(false);
+  const [editingArticle, setEditingArticle] = useState<Article | null>(null);
+  const [savingArticle, setSavingArticle] = useState(false);
+  const [articleForm, setArticleForm] = useState({
+    title: '',
+    category: 'NEWS' as 'NEWS' | 'PEDAGOGY' | 'COMMUNITY',
+    excerpt: '',
+    content: '',
+    image_url: '',
+    author_name: 'Équipe JeMentore',
+    is_published: true,
+  });
   const [loading, setLoading] = useState(true);
 
   // Matching Modal
@@ -96,19 +136,39 @@ export const CoordinatorDashboard: React.FC = () => {
   const [volunteerAvailabilityFilter, setVolunteerAvailabilityFilter] = useState<'ALL' | 'AVAILABLE' | 'ASSIGNED'>('ALL');
   const [volunteerStatusFilter, setVolunteerStatusFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING' | 'REJECTED'>('ALL');
 
+  // Mode Maintenance & Sécurité du site
+  const [siteStatus, setSiteStatus] = useState({
+    maintenance_mode: false,
+    maintenance_message:
+      "Nous effectuons actuellement une mise à niveau technique de nos serveurs et de nos outils pédagogiques pour vous offrir un service toujours plus fluide et sécurisé.",
+    estimated_duration: 'Moins de 30 minutes',
+    email_confirmation_expiry_hours: 24,
+    otp_expiry_minutes: 10,
+  });
+  const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
+  const [savingMaintenance, setSavingMaintenance] = useState(false);
+  const [maintenanceSavedMsg, setMaintenanceSavedMsg] = useState('');
+
   const fetchData = async () => {
     try {
-      const [reqRes, pairRes, alertRes, volRes, subjRes] = await Promise.all([
+      const [reqRes, pairRes, alertRes, volRes, subjRes, artRes, misRes] = await Promise.all([
         apiClient.get<SupportRequest[]>('/pedagogy/requests/'),
         apiClient.get<Pairing[]>('/matching/pairings/'),
         apiClient.get<Alert[]>('/safeguarding/alerts/'),
         apiClient.get<VolunteerProfile[]>('/volunteering/profiles/'),
         apiClient.get<Subject[]>('/pedagogy/subjects/'),
+        apiClient.get<Article[]>('/cms/articles/manage/').catch(() => ({ data: [] })),
+        apiClient.get<PublicMission[]>('/volunteering/missions/?include_inactive=1').catch(() => ({ data: [] })),
       ]);
+      apiClient.get('/cms/status/').then((res) => {
+        if (res.data) setSiteStatus(res.data);
+      }).catch(() => {});
       setRequests(extractResults<SupportRequest>(reqRes.data));
       setPairings(extractResults<Pairing>(pairRes.data));
       setAlerts(extractResults<Alert>(alertRes.data));
       setVolunteerProfiles(extractResults<VolunteerProfile>(volRes.data));
+      setArticles(extractResults<Article>(artRes.data));
+      setMissions(extractResults<PublicMission>(misRes.data));
       const subjList = extractResults<Subject>(subjRes.data);
       setSubjects(subjList);
       if (subjList.length > 0) {
@@ -155,7 +215,7 @@ export const CoordinatorDashboard: React.FC = () => {
       setMatchingSuccess(true);
       fetchData();
     } catch (err) {
-      alert("Erreur lors de la création du binôme.");
+      alert(formatApiError(err, "Erreur lors de la création du binôme."));
     }
   };
 
@@ -168,7 +228,7 @@ export const CoordinatorDashboard: React.FC = () => {
         prev.map((p) => (p.id === profileId ? { ...p, verification_status: status } : p))
       );
     } catch (err) {
-      alert("Erreur lors de la mise à jour du profil bénévole.");
+      alert(formatApiError(err, "Erreur lors de la mise à jour du profil bénévole."));
     }
   };
 
@@ -183,6 +243,7 @@ export const CoordinatorDashboard: React.FC = () => {
         status: 'OPEN',
       });
       setShowMissionModal(false);
+      fetchData();
       setMissionForm({
         title: '',
         subject: subjects[0]?.id || 0,
@@ -196,7 +257,7 @@ export const CoordinatorDashboard: React.FC = () => {
       });
       alert("Mission d'appel au bénévolat publiée avec succès sur le site public !");
     } catch (err) {
-      alert("Erreur lors de la publication de la mission.");
+      alert(formatApiError(err, "Erreur lors de la publication de la mission."));
     } finally {
       setSubmittingMission(false);
     }
@@ -210,7 +271,99 @@ export const CoordinatorDashboard: React.FC = () => {
       });
       fetchData();
     } catch (err) {
-      alert("Erreur lors de la résolution de l'alerte.");
+      alert(formatApiError(err, "Erreur lors de la résolution de l'alerte."));
+    }
+  };
+
+  // Gestion CMS : Articles & Publications
+  const openCreateArticle = () => {
+    setEditingArticle(null);
+    setArticleForm({
+      title: '',
+      category: 'NEWS',
+      excerpt: '',
+      content: '',
+      image_url: '',
+      author_name: user ? `${user.first_name} ${user.last_name}`.trim() || 'Équipe JeMentore' : 'Équipe JeMentore',
+      is_published: true,
+    });
+    setShowArticleModal(true);
+  };
+
+  const openEditArticle = (art: Article) => {
+    setEditingArticle(art);
+    setArticleForm({
+      title: art.title,
+      category: art.category,
+      excerpt: art.excerpt,
+      content: art.content,
+      image_url: art.image_url || '',
+      author_name: art.author_name || 'Équipe JeMentore',
+      is_published: Boolean(art.is_published),
+    });
+    setShowArticleModal(true);
+  };
+
+  const handleSaveArticle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!articleForm.title.trim() || !articleForm.excerpt.trim() || !articleForm.content.trim()) return;
+    setSavingArticle(true);
+    try {
+      if (editingArticle) {
+        const res = await apiClient.patch<Article>(`/cms/articles/manage/${editingArticle.id}/`, articleForm);
+        setArticles((prev) => prev.map((a) => (a.id === editingArticle.id ? res.data : a)));
+      } else {
+        const res = await apiClient.post<Article>('/cms/articles/manage/', articleForm);
+        setArticles((prev) => [res.data, ...prev]);
+      }
+      setShowArticleModal(false);
+    } catch (err) {
+      alert(formatApiError(err, "Erreur lors de l'enregistrement de la publication."));
+    } finally {
+      setSavingArticle(false);
+    }
+  };
+
+  const handleToggleArticlePublished = async (art: Article) => {
+    try {
+      const res = await apiClient.patch<Article>(`/cms/articles/manage/${art.id}/`, {
+        is_published: !art.is_published,
+      });
+      setArticles((prev) => prev.map((a) => (a.id === art.id ? res.data : a)));
+    } catch (err) {
+      alert(formatApiError(err, "Erreur lors du changement de statut de l'article."));
+    }
+  };
+
+  const handleDeleteArticle = async (art: Article) => {
+    if (!window.confirm(`Supprimer définitivement la publication « ${art.title} » ?`)) return;
+    try {
+      await apiClient.delete(`/cms/articles/manage/${art.id}/`);
+      setArticles((prev) => prev.filter((a) => a.id !== art.id));
+    } catch (err) {
+      alert(formatApiError(err, "Erreur lors de la suppression de la publication."));
+    }
+  };
+
+  // Gestion Missions publiques (Activer / Désactiver / Pourvue / Supprimer)
+  const handleUpdateMissionStatus = async (mission: PublicMission, nextStatus: 'OPEN' | 'CLOSED' | 'FILLED') => {
+    try {
+      const res = await apiClient.patch<PublicMission>(`/volunteering/missions/${mission.id}/`, {
+        status: nextStatus,
+      });
+      setMissions((prev) => prev.map((m) => (m.id === mission.id ? res.data : m)));
+    } catch (err) {
+      alert(formatApiError(err, "Erreur lors de la mise à jour du statut de la mission."));
+    }
+  };
+
+  const handleDeleteMission = async (mission: PublicMission) => {
+    if (!window.confirm(`Supprimer définitivement la mission « ${mission.title} » ?`)) return;
+    try {
+      await apiClient.delete(`/volunteering/missions/${mission.id}/`);
+      setMissions((prev) => prev.filter((m) => m.id !== mission.id));
+    } catch (err) {
+      alert(formatApiError(err, "Erreur lors de la suppression de la mission."));
     }
   };
 
@@ -374,187 +527,410 @@ export const CoordinatorDashboard: React.FC = () => {
     return true;
   });
 
+  const navItems: Array<{
+    id: 'overview' | 'requests' | 'volunteers' | 'pairings' | 'alerts' | 'publications';
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: "Vue d'ensemble", icon: <LayoutDashboard className="w-5 h-5 shrink-0" /> },
+    { id: 'requests', label: 'Élèves', icon: <BookOpen className="w-5 h-5 shrink-0" />, badge: countUnmatched + countReassignment },
+    { id: 'volunteers', label: 'Bénévoles', icon: <Users className="w-5 h-5 shrink-0" />, badge: pendingVolunteers.length },
+    { id: 'pairings', label: 'Binômes', icon: <HeartHandshake className="w-5 h-5 shrink-0" /> },
+    { id: 'alerts', label: 'Alertes', icon: <AlertTriangle className="w-5 h-5 shrink-0" />, badge: activeAlerts.length },
+    { id: 'publications', label: 'Publications', icon: <Globe className="w-5 h-5 shrink-0" /> },
+  ];
+
+  const pageTitles: Record<typeof activeTab, string> = {
+    overview: "Vue d'ensemble",
+    requests: 'Élèves et demandes de tutorat',
+    volunteers: 'Bénévoles',
+    pairings: 'Binômes',
+    alerts: 'Alertes de suivi',
+    publications: 'Publications et missions',
+    admin: 'Administration',
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* 1. Header with Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#281F4B] pb-6">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-brand-teal">
-            Espace Coordination & Pilotage
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-blue">
-            Tableau de bord opérationnel
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Supervisez les demandes d'élèves, validez les tuteurs et pilotez les binômes actifs.
-          </p>
+    <div className="bg-[#F6F8FB] min-h-screen pb-24 lg:pb-12 flex">
+      {/* Sidebar Desktop / Tablette */}
+      <aside
+        aria-label="Navigation principale"
+        className={`hidden md:flex flex-col bg-white border-r border-slate-200 shrink-0 transition-all duration-200 sticky top-0 h-screen ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-60'
+        }`}
+      >
+        <div className="h-16 px-4 flex items-center justify-between border-b border-slate-100">
+          {!sidebarCollapsed && (
+            <span className="text-sm font-extrabold text-[#14365D] tracking-tight truncate">
+              Coordination
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((v) => !v)}
+            aria-label={sidebarCollapsed ? 'Déplier le menu' : 'Réduire le menu'}
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-[#14365D] transition-colors cursor-pointer"
+          >
+            {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
         </div>
 
-        <button
-          onClick={() => setShowMissionModal(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-teal hover:bg-teal-700 text-white font-bold text-xs sm:text-sm shadow transition-colors shrink-0"
-        >
-          <PlusCircle className="w-4 h-4" />
-          Publier un appel au bénévolat
-        </button>
-      </div>
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                title={sidebarCollapsed ? item.label : undefined}
+                className={`w-full min-h-[44px] px-3 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#14365D] text-white shadow-sm'
+                    : 'text-[#14365D]/80 hover:bg-slate-100 hover:text-[#14365D]'
+                } ${sidebarCollapsed ? 'justify-center px-0' : 'justify-between'}`}
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  {item.icon}
+                  {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                </span>
+                {!sidebarCollapsed && item.badge !== undefined && item.badge > 0 && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+                      isActive ? 'bg-[#D9482B] text-white' : 'bg-[#FEF0EC] text-[#D9482B]'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* 2. Key Metrics Bar (F12) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <button
-          onClick={() => setActiveTab('requests')}
-          className={`p-5 rounded-2xl border text-left transition-all ${
-            activeTab === 'requests'
-              ? 'bg-blue-950/40 border-brand-blue ring-2 ring-brand-blue/20'
-              : 'bg-[#0B0817] border-[#281F4B] hover:border-[#3d2f6b]'
-          }`}
-        >
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block">
-            Demandes totales
-          </span>
-          <div className="text-3xl font-extrabold text-brand-blue mt-1">{requests.length}</div>
-          <span className="text-xs text-amber-700 font-semibold block mt-1">
-            {countUnmatched} sans tuteur • {countReassignment} chgt
-          </span>
-        </button>
+        <div className="p-3 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => setActiveTab('admin')}
+            title={sidebarCollapsed ? 'Administration' : undefined}
+            className={`w-full min-h-[44px] px-3 py-2.5 rounded-xl font-bold text-sm flex items-center gap-3 transition-colors cursor-pointer ${
+              activeTab === 'admin'
+                ? 'bg-[#14365D] text-white'
+                : 'text-[#14365D]/80 hover:bg-slate-100 hover:text-[#14365D]'
+            } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
+          >
+            <Settings className="w-5 h-5 shrink-0" />
+            {!sidebarCollapsed && <span className="truncate">Administration</span>}
+          </button>
+        </div>
+      </aside>
 
-        <button
-          onClick={() => setActiveTab('volunteers')}
-          className={`p-5 rounded-2xl border text-left transition-all ${
-            activeTab === 'volunteers'
-              ? 'bg-teal-950/40 border-brand-teal ring-2 ring-brand-teal/20'
-              : 'bg-[#0B0817] border-[#281F4B] hover:border-[#3d2f6b]'
-          }`}
-        >
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block">
-            Bénévoles inscrits
-          </span>
-          <div className="text-3xl font-extrabold text-brand-teal mt-1">{volunteerProfiles.length}</div>
-          <span className="text-xs text-emerald-700 font-semibold block mt-1">
-            {availableVolunteers.length} dispo(s) • {pendingVolunteers.length} à valider
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('pairings')}
-          className={`p-5 rounded-2xl border text-left transition-all ${
-            activeTab === 'pairings'
-              ? 'bg-teal-950/40 border-teal-600 ring-2 ring-teal-600/20'
-              : 'bg-[#0B0817] border-[#281F4B] hover:border-[#3d2f6b]'
-          }`}
-        >
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block">
-            Binômes actifs
-          </span>
-          <div className="text-3xl font-extrabold text-teal-400 mt-1">
-            {pairings.filter((p) => p.status === 'ACTIVE').length}
+      {/* Contenu principal (max 1440px) */}
+      <div className="flex-1 min-w-0 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Barre supérieure : Fil d'Ariane, Titre, Notifications & Actions */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div>
+            <nav aria-label="Fil d'Ariane" className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 mb-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className="hover:text-[#0E7C86] cursor-pointer"
+              >
+                Tableau de bord
+              </button>
+              <span>/</span>
+              <span className="text-[#14365D]">{pageTitles[activeTab]}</span>
+            </nav>
+            <h1 className="text-[28px] sm:text-[32px] font-extrabold text-[#14365D] leading-tight">
+              {pageTitles[activeTab]}
+            </h1>
           </div>
-          <span className="text-xs text-slate-400 block mt-1">Accompagnements en cours</span>
-        </button>
 
-        <button
-          onClick={() => setActiveTab('alerts')}
-          className={`p-5 rounded-2xl border text-left transition-all ${
-            activeTab === 'alerts'
-              ? 'bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/20'
-              : 'bg-[#0B0817] border-[#281F4B] hover:border-[#3d2f6b]'
-          }`}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {isTechTeam && (
+              <button
+                type="button"
+                onClick={() => setShowMaintenanceModal(true)}
+                className={`min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-full border text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                  siteStatus.maintenance_mode
+                    ? 'bg-[#C62828] border-[#C62828] text-white'
+                    : 'bg-white border-[#14365D]/30 text-[#14365D] hover:bg-slate-50'
+                }`}
+              >
+                <Wrench className="w-4 h-4" />
+                <span>{siteStatus.maintenance_mode ? 'Maintenance ACTIVE' : 'Site en ligne'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('alerts')}
+              aria-label="Alertes de suivi"
+              className="relative min-h-[44px] min-w-[44px] rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#14365D] hover:bg-slate-50 cursor-pointer"
+            >
+              <Bell className="w-5 h-5" />
+              {activeAlerts.length > 0 && (
+                <span className="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#D9482B] text-white text-[10px] font-extrabold">
+                  {activeAlerts.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowMissionModal(true)}
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D9482B] hover:bg-[#B83B22] text-white font-bold text-sm shadow-sm transition-colors cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Publier une mission</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Navigation Mobile fixe en bas (5 entrées max + Plus) */}
+        <nav
+          aria-label="Navigation mobile"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg"
         >
-          <span className="text-xs font-semibold text-slate-400 uppercase tracking-wide block">
-            Alertes opérationnelles
-          </span>
-          <div className="text-3xl font-extrabold text-rose-600 mt-1">{activeAlerts.length}</div>
-          <span className="text-xs text-rose-700 font-semibold block mt-1">
-            {activeAlerts.length > 0 ? 'Action requise' : 'Aucune alerte'}
-          </span>
-        </button>
-      </div>
+          {navItems.slice(0, 4).map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMobileMoreOpen(false);
+                }}
+                className={`relative min-h-[44px] min-w-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+                  isActive ? 'text-[#D9482B]' : 'text-[#14365D]/70'
+                }`}
+              >
+                {item.icon}
+                <span className="truncate max-w-[64px]">{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="absolute top-0.5 right-1 px-1.5 rounded-full bg-[#D9482B] text-white text-[10px] font-extrabold">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMoreOpen((v) => !v)}
+            className={`min-h-[44px] min-w-[44px] px-2 py-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold cursor-pointer ${
+              ['alerts', 'publications', 'admin'].includes(activeTab) ? 'text-[#D9482B]' : 'text-[#14365D]/70'
+            }`}
+          >
+            <MoreHorizontal className="w-5 h-5" />
+            <span>Plus</span>
+          </button>
+        </nav>
 
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-[#281F4B] overflow-x-auto gap-2">
-        <button
-          onClick={() => setActiveTab('requests')}
-          className={`py-3 px-4 font-bold text-xs sm:text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
-            activeTab === 'requests'
-              ? 'border-brand-teal text-brand-teal'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          Élèves & Demandes ({requests.length})
-          {countReassignment > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold animate-pulse">
-              {countReassignment} chgt
-            </span>
-          )}
-        </button>
+        {mobileMoreOpen && (
+          <div className="md:hidden fixed inset-x-0 bottom-16 z-40 bg-white border-t border-slate-200 shadow-xl p-3 space-y-1">
+            <div className="flex items-center justify-between px-2 pb-1">
+              <span className="text-xs font-bold text-slate-500 uppercase">Autres sections</span>
+              <button type="button" onClick={() => setMobileMoreOpen(false)} aria-label="Fermer" className="p-1 text-slate-500">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            {navItems.slice(4).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setMobileMoreOpen(false);
+                }}
+                className="w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center justify-between text-sm font-bold text-[#14365D] hover:bg-slate-50"
+              >
+                <span className="flex items-center gap-3">{item.icon}{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#FEF0EC] text-[#D9482B] text-xs font-extrabold">{item.badge}</span>
+                )}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('admin');
+                setMobileMoreOpen(false);
+              }}
+              className="w-full min-h-[44px] px-3 py-2 rounded-xl flex items-center gap-3 text-sm font-bold text-[#14365D] hover:bg-slate-50"
+            >
+              <Settings className="w-5 h-5" />
+              <span>Administration</span>
+            </button>
+          </div>
+        )}
 
-        <button
-          onClick={() => setActiveTab('volunteers')}
-          className={`py-3 px-4 font-bold text-xs sm:text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
-            activeTab === 'volunteers'
-              ? 'border-brand-teal text-brand-teal'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          Vivier Bénévoles ({volunteerProfiles.length})
-          {pendingVolunteers.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
-              {pendingVolunteers.length}
-            </span>
-          )}
-        </button>
+        {/* VUE D'ENSEMBLE */}
+        {activeTab === 'overview' && (
+          <div className="space-y-6">
+            {/* Bandeau d'alerte prioritaire (visible uniquement s'il y a des éléments à traiter) */}
+            {(pendingVolunteers.length > 0 || activeAlerts.length > 0) && (
+              <div className="bg-[#FFF7E0] border border-[#FDB52A] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-5 h-5 text-[#C97A00] shrink-0" />
+                  <p className="text-sm font-bold text-[#14365D]">
+                    {pendingVolunteers.length > 0
+                      ? `${pendingVolunteers.length} bénévole${pendingVolunteers.length > 1 ? 's' : ''} à valider`
+                      : `${activeAlerts.length} alerte${activeAlerts.length > 1 ? 's' : ''} de suivi ouverte${activeAlerts.length > 1 ? 's' : ''}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(pendingVolunteers.length > 0 ? 'volunteers' : 'alerts')}
+                  className="min-h-[44px] px-5 py-2 rounded-full bg-[#D9482B] hover:bg-[#B83B22] text-white text-sm font-bold transition-colors cursor-pointer shrink-0"
+                >
+                  Examiner
+                </button>
+              </div>
+            )}
 
-        <button
-          onClick={() => setActiveTab('pairings')}
-          className={`py-3 px-4 font-bold text-xs sm:text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
-            activeTab === 'pairings'
-              ? 'border-brand-teal text-brand-teal'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <HeartHandshake className="w-4 h-4" />
-          Binômes & Carnet ({pairings.length})
-        </button>
+            {/* 4 cartes de synthèse cliquables */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setRequestFilterTab('unmatched');
+                  setActiveTab('requests');
+                }}
+                className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-[#14365D] text-left transition-all shadow-xs cursor-pointer"
+              >
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wide block">
+                  Élèves sans mentor
+                </span>
+                <div className="text-3xl font-extrabold text-[#14365D] mt-1">{countUnmatched}</div>
+                <span className="text-xs font-semibold text-[#0E7C86] mt-1 inline-flex items-center gap-1">
+                  Voir les demandes <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
 
-        <button
-          onClick={() => setActiveTab('alerts')}
-          className={`py-3 px-4 font-bold text-xs sm:text-sm border-b-2 whitespace-nowrap transition-colors flex items-center gap-2 ${
-            activeTab === 'alerts'
-              ? 'border-brand-teal text-brand-teal'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <AlertTriangle className="w-4 h-4" />
-          Alertes de suivi ({activeAlerts.length})
-        </button>
-      </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setRequestFilterTab('reassignment');
+                  setActiveTab('requests');
+                }}
+                className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-[#14365D] text-left transition-all shadow-xs cursor-pointer"
+              >
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wide block">
+                  Changements demandés
+                </span>
+                <div className="text-3xl font-extrabold text-[#D9482B] mt-1">{countReassignment}</div>
+                <span className="text-xs font-semibold text-[#0E7C86] mt-1 inline-flex items-center gap-1">
+                  Traiter les demandes <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
 
+              <button
+                type="button"
+                onClick={() => setActiveTab('volunteers')}
+                className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-[#14365D] text-left transition-all shadow-xs cursor-pointer"
+              >
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wide block">
+                  Bénévoles à valider
+                </span>
+                <div className="text-3xl font-extrabold text-[#C97A00] mt-1">{pendingVolunteers.length}</div>
+                <span className="text-xs font-semibold text-[#0E7C86] mt-1 inline-flex items-center gap-1">
+                  Examiner les dossiers <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('alerts')}
+                className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-[#14365D] text-left transition-all shadow-xs cursor-pointer"
+              >
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wide block">
+                  Alertes ouvertes
+                </span>
+                <div className="text-3xl font-extrabold text-[#C62828] mt-1">{activeAlerts.length}</div>
+                <span className="text-xs font-semibold text-[#0E7C86] mt-1 inline-flex items-center gap-1">
+                  Ouvrir le suivi <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </button>
+            </div>
+
+            {/* Indicateurs & Actions rapides */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                <h2 className="text-xl font-bold text-[#14365D]">Indicateurs de suivi</h2>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-[#F6F8FB]">
+                    <span className="text-xs font-semibold text-slate-500 block">Élèves accompagnés</span>
+                    <span className="text-2xl font-extrabold text-[#0E7C86]">
+                      {pairings.filter((p) => p.status === 'ACTIVE').length}
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#F6F8FB]">
+                    <span className="text-xs font-semibold text-slate-500 block">Bénévoles disponibles</span>
+                    <span className="text-2xl font-extrabold text-[#14365D]">
+                      {availableVolunteers.length}
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#F6F8FB]">
+                    <span className="text-xs font-semibold text-slate-500 block">Missions publiées</span>
+                    <span className="text-2xl font-extrabold text-[#14365D]">
+                      {missions.length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                <h2 className="text-xl font-bold text-[#14365D]">Actions rapides</h2>
+                <div className="flex flex-col gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowMissionModal(true)}
+                    className="min-h-[44px] w-full px-4 py-2.5 rounded-full bg-[#D9482B] hover:bg-[#B83B22] text-white text-sm font-bold cursor-pointer"
+                  >
+                    Publier une mission
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRequestFilterTab('unmatched');
+                      setActiveTab('requests');
+                    }}
+                    className="min-h-[44px] w-full px-4 py-2.5 rounded-full border border-[#14365D] text-[#14365D] hover:bg-slate-50 text-sm font-bold cursor-pointer"
+                  >
+                    Attribuer un mentor
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       {/* TAB 1: Demandes d'élèves & Statuts de tutorat */}
       {activeTab === 'requests' && (
         <div className="space-y-6">
           {/* Header & Section Title */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-brand-teal" />
-                Supervision des élèves & Demandes de tutorat
+              <h2 className="text-lg font-bold text-[#12355B] flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[#C97A00]" />
+                Supervision des élèves &amp; Demandes de tutorat
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Suivez en temps réel les élèves avec tuteur, les élèves en attente et les demandes de réattribution.
               </p>
             </div>
           </div>
 
           {/* Segmented Status Pills */}
-          <div className="flex flex-wrap gap-2 p-1.5 bg-[#1a1528] rounded-2xl w-fit">
+          <div className="flex flex-wrap gap-2 p-1.5 bg-white border border-slate-200 shadow-xs rounded-2xl w-fit">
             <button
               onClick={() => setRequestFilterTab('all')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 requestFilterTab === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#12355B] text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-[#12355B]'
               }`}
             >
               Toutes les demandes ({requests.length})
@@ -563,19 +939,19 @@ export const CoordinatorDashboard: React.FC = () => {
               onClick={() => setRequestFilterTab('unmatched')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 requestFilterTab === 'unmatched'
-                  ? 'bg-amber-900/30 text-amber-300 shadow-xs ring-1 ring-amber-500'
-                  : 'text-slate-300 hover:text-amber-400'
+                  ? 'bg-amber-50 text-amber-800 shadow-xs ring-1 ring-[#FFB627]'
+                  : 'text-slate-600 hover:bg-amber-50/50 hover:text-[#C97A00]'
               }`}
             >
-              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span className="w-2 h-2 rounded-full bg-[#FFB627]"></span>
               Sans tuteur / En attente ({countUnmatched})
             </button>
             <button
               onClick={() => setRequestFilterTab('matched')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 requestFilterTab === 'matched'
-                  ? 'bg-emerald-900/30 text-emerald-300 shadow-xs ring-1 ring-emerald-500'
-                  : 'text-slate-300 hover:text-emerald-400'
+                  ? 'bg-emerald-50 text-emerald-800 shadow-xs ring-1 ring-emerald-500'
+                  : 'text-slate-600 hover:bg-emerald-50/50 hover:text-emerald-700'
               }`}
             >
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -585,8 +961,8 @@ export const CoordinatorDashboard: React.FC = () => {
               onClick={() => setRequestFilterTab('reassignment')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 requestFilterTab === 'reassignment'
-                  ? 'bg-rose-900/30 text-rose-300 shadow-xs ring-1 ring-rose-500'
-                  : 'text-rose-400 hover:text-rose-300'
+                  ? 'bg-rose-50 text-rose-800 shadow-xs ring-1 ring-rose-500'
+                  : 'text-rose-600 hover:bg-rose-50/60'
               }`}
             >
               <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
@@ -595,7 +971,7 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
 
           {/* Search & Multi-Filters Toolbar */}
-          <div className="bg-[#0B0817] p-4 rounded-2xl border border-[#281F4B] shadow-2xs space-y-3">
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {/* Search */}
               <div className="relative">
@@ -605,7 +981,7 @@ export const CoordinatorDashboard: React.FC = () => {
                   placeholder="Code élève, prénom, ville..."
                   value={requestSearch}
                   onChange={(e) => setRequestSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#12355B]"
                 />
               </div>
 
@@ -613,7 +989,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={requestSubjectFilter}
                 onChange={(e) => setRequestSubjectFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Toutes les matières</option>
                 {subjects.map((s) => (
@@ -627,7 +1003,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={requestIslandFilter}
                 onChange={(e) => setRequestIslandFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Toutes les îles</option>
                 <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
@@ -640,7 +1016,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={requestLevelFilter}
                 onChange={(e) => setRequestLevelFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Tous les niveaux scolaires</option>
                 <option value="PRIMAIRE">Primaire</option>
@@ -650,7 +1026,7 @@ export const CoordinatorDashboard: React.FC = () => {
             </div>
 
             {(requestSearch || requestSubjectFilter !== 'ALL' || requestIslandFilter !== 'ALL' || requestLevelFilter !== 'ALL') && (
-              <div className="flex items-center justify-between pt-2 border-t border-[#281F4B] text-xs text-slate-400">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs text-slate-400">
                 <span>{filteredRequests.length} demande(s) correspondent à vos filtres</span>
                 <button
                   onClick={() => {
@@ -659,7 +1035,7 @@ export const CoordinatorDashboard: React.FC = () => {
                     setRequestIslandFilter('ALL');
                     setRequestLevelFilter('ALL');
                   }}
-                  className="text-brand-teal font-semibold hover:underline cursor-pointer"
+                  className="text-[#12355B] font-semibold hover:underline cursor-pointer"
                 >
                   Réinitialiser les filtres
                 </button>
@@ -668,7 +1044,7 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
 
           {/* Table / List */}
-          <div className="bg-white rounded-2xl border border-[#281F4B] w-full overflow-x-auto shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full overflow-x-auto shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-white text-slate-900 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-200">
@@ -776,7 +1152,7 @@ export const CoordinatorDashboard: React.FC = () => {
                             {reassignmentPending ? (
                               <button
                                 onClick={() => openReassignForRequest(r)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#12355B] hover:bg-[#1C4D82] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                                 title="Réattribuer cet élève à un nouveau bénévole"
                               >
                                 <UserCheck className="w-3.5 h-3.5" />
@@ -787,7 +1163,7 @@ export const CoordinatorDashboard: React.FC = () => {
                                 {pairing && (
                                   <button
                                     onClick={() => setSelectedPairingForNotes(pairing)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-800 hover:bg-teal-100 text-xs font-bold border border-teal-200 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#12355B]/5 text-[#12355B] hover:bg-[#12355B]/10 text-xs font-bold border border-[#12355B]/20 transition-colors cursor-pointer"
                                     title="Consulter le carnet de liaison"
                                   >
                                     <MessageSquare className="w-3.5 h-3.5" />
@@ -806,7 +1182,7 @@ export const CoordinatorDashboard: React.FC = () => {
                             ) : (
                               <button
                                 onClick={() => openMatching(r)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-brand-teal text-white text-xs font-bold hover:bg-teal-700 shadow-xs transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#12355B] text-white text-xs font-bold hover:bg-teal-700 shadow-xs transition-colors cursor-pointer"
                               >
                                 <Sparkles className="w-3.5 h-3.5" />
                                 <span>Trouver un bénévole</span>
@@ -829,8 +1205,8 @@ export const CoordinatorDashboard: React.FC = () => {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Users className="w-5 h-5 text-brand-teal" />
+              <h2 className="text-lg font-bold text-[#12355B] flex items-center gap-2">
+                <Users className="w-5 h-5 text-[#12355B]" />
                 Vivier des Bénévoles & Cartographie des Compétences ({volunteerProfiles.length})
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -840,7 +1216,7 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
 
           {/* Search & Multi-Filters Toolbar for Volunteers */}
-          <div className="bg-[#0B0817] p-4 rounded-2xl border border-[#281F4B] shadow-2xs space-y-3">
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Search volunteer */}
               <div className="relative">
@@ -850,7 +1226,7 @@ export const CoordinatorDashboard: React.FC = () => {
                   placeholder="Nom, email, ville, études/profession..."
                   value={volunteerSearch}
                   onChange={(e) => setVolunteerSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                  className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#12355B]"
                 />
               </div>
 
@@ -858,7 +1234,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={volunteerSubjectFilter}
                 onChange={(e) => setVolunteerSubjectFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Toutes les matières enseignées</option>
                 {subjects.map((s) => (
@@ -872,7 +1248,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={volunteerLevelFilter}
                 onChange={(e) => setVolunteerLevelFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Tous les niveaux d'enseignement</option>
                 <option value="PRIMAIRE">Primaire</option>
@@ -885,7 +1261,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={volunteerIslandFilter}
                 onChange={(e) => setVolunteerIslandFilter(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Toutes les îles / localisations</option>
                 <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
@@ -898,7 +1274,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={volunteerAvailabilityFilter}
                 onChange={(e) => setVolunteerAvailabilityFilter(e.target.value as any)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Toutes les disponibilités d'affectation</option>
                 <option value="AVAILABLE">Disponible immédiatement (0 binôme actif)</option>
@@ -909,7 +1285,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <select
                 value={volunteerStatusFilter}
                 onChange={(e) => setVolunteerStatusFilter(e.target.value as any)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
               >
                 <option value="ALL">Tous les statuts de vérification</option>
                 <option value="VERIFIED">Profils vérifiés uniquement</option>
@@ -919,7 +1295,7 @@ export const CoordinatorDashboard: React.FC = () => {
             </div>
 
             {(volunteerSearch || volunteerSubjectFilter !== 'ALL' || volunteerLevelFilter !== 'ALL' || volunteerIslandFilter !== 'ALL' || volunteerAvailabilityFilter !== 'ALL' || volunteerStatusFilter !== 'ALL') && (
-              <div className="flex items-center justify-between pt-2 border-t border-[#281F4B] text-xs text-slate-400">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs text-slate-400">
                 <span>{filteredVolunteers.length} bénévole(s) correspondent à vos critères</span>
                 <button
                   onClick={() => {
@@ -930,7 +1306,7 @@ export const CoordinatorDashboard: React.FC = () => {
                     setVolunteerAvailabilityFilter('ALL');
                     setVolunteerStatusFilter('ALL');
                   }}
-                  className="text-brand-teal font-semibold hover:underline cursor-pointer"
+                  className="text-[#12355B] font-semibold hover:underline cursor-pointer"
                 >
                   Réinitialiser les filtres
                 </button>
@@ -941,7 +1317,7 @@ export const CoordinatorDashboard: React.FC = () => {
           {/* Volunteers Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredVolunteers.length === 0 ? (
-              <div className="col-span-full py-12 text-center text-xs text-slate-400 bg-[#0B0817] rounded-2xl border border-[#281F4B]">
+              <div className="col-span-full py-12 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
                 Aucun bénévole ne correspond aux filtres de recherche.
               </div>
             ) : (
@@ -952,12 +1328,12 @@ export const CoordinatorDashboard: React.FC = () => {
                 return (
                   <div
                     key={p.id}
-                    className="bg-[#0B0817] rounded-2xl border border-[#281F4B] p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow"
+                    className="bg-slate-50 rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4 hover:shadow-md transition-shadow"
                   >
                     {/* Header */}
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h3 className="font-extrabold text-base text-white">
+                        <h3 className="font-extrabold text-base text-[#12355B]">
                           {p.user_details?.first_name} {p.user_details?.last_name}
                         </h3>
                         <p className="text-xs text-slate-400">{p.user_details?.email}</p>
@@ -1001,7 +1377,7 @@ export const CoordinatorDashboard: React.FC = () => {
                         <strong>Élève(s) en accompagnement :</strong>
                         <div className="flex flex-wrap gap-1.5 pt-0.5">
                           {activePairings.map((ap) => (
-                            <span key={ap.id} className="font-mono font-bold bg-[#0B0817] px-2 py-0.5 rounded border border-blue-200 text-blue-800">
+                            <span key={ap.id} className="font-mono font-bold bg-slate-50 px-2 py-0.5 rounded border border-blue-200 text-blue-800">
                               {ap.student_details?.anonymous_code} ({ap.subject_details?.name})
                             </span>
                           ))}
@@ -1010,7 +1386,7 @@ export const CoordinatorDashboard: React.FC = () => {
                     )}
 
                     {/* Volunteer details: Competencies & Dispos */}
-                    <div className="space-y-2.5 text-xs text-slate-300 bg-[#160F2B] p-4 rounded-xl border border-[#281F4B]">
+                    <div className="space-y-2.5 text-xs text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-200">
                       <div className="flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                         <span>
@@ -1025,7 +1401,7 @@ export const CoordinatorDashboard: React.FC = () => {
                             p.subjects_details.map((s) => (
                               <span
                                 key={s.id}
-                                className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-semibold"
+                                className="px-2 py-0.5 rounded-md bg-teal-50 border border-[#12355B]/20 text-emerald-800 text-[11px] font-semibold"
                               >
                                 {s.name}
                               </span>
@@ -1060,15 +1436,15 @@ export const CoordinatorDashboard: React.FC = () => {
                       )}
 
                       {p.experience && (
-                        <div className="pt-1 text-slate-400 italic border-t border-[#281F4B]/60">
+                        <div className="pt-1 text-slate-400 italic border-t border-slate-200/60">
                           « {p.experience} »
                         </div>
                       )}
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="flex items-center justify-between pt-2 border-t border-[#281F4B] text-xs">
-                      <div className="flex items-center gap-1.5 text-teal-700 font-semibold">
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-xs">
+                      <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
                         <ShieldCheck className="w-4 h-4" />
                         <span>Charte éthique signée</span>
                       </div>
@@ -1104,13 +1480,13 @@ export const CoordinatorDashboard: React.FC = () => {
       {activeTab === 'pairings' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <HeartHandshake className="w-5 h-5 text-brand-teal" />
+            <h2 className="text-lg font-bold text-[#12355B] flex items-center gap-2">
+              <HeartHandshake className="w-5 h-5 text-[#12355B]" />
               Binômes d'accompagnement en cours ({pairings.length})
             </h2>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#281F4B] w-full overflow-x-auto shadow-sm">
+          <div className="bg-white rounded-2xl border border-slate-200 w-full overflow-x-auto shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-white text-slate-900 uppercase text-[11px] font-semibold tracking-wider border-b border-slate-200">
@@ -1175,7 +1551,7 @@ export const CoordinatorDashboard: React.FC = () => {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() => setSelectedPairingForNotes(p)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold border border-teal-200 shadow-2xs transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#12355B]/5 hover:bg-[#12355B]/10 text-[#12355B] text-xs font-bold border border-[#12355B]/20 shadow-2xs transition-colors cursor-pointer"
                               title="Consulter les échanges"
                             >
                               <MessageSquare className="w-3.5 h-3.5" />
@@ -1195,7 +1571,7 @@ export const CoordinatorDashboard: React.FC = () => {
                                 }}
                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shadow-2xs transition-colors cursor-pointer ${
                                   isReassign
-                                    ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                    ? 'bg-[#12355B] hover:bg-[#1C4D82] text-white'
                                     : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
                                 }`}
                                 title="Réassigner ce binôme à un nouveau bénévole"
@@ -1219,14 +1595,14 @@ export const CoordinatorDashboard: React.FC = () => {
       {/* TAB 4: Alertes de suivi (F10) */}
       {activeTab === 'alerts' && (
         <div className="space-y-4">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
+          <h2 className="text-lg font-bold text-[#12355B] flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-rose-500" />
             Alertes opérationnelles & Rappels ({activeAlerts.length} actives)
           </h2>
 
           <div className="space-y-3">
             {alerts.length === 0 ? (
-              <div className="bg-[#0B0817] rounded-2xl border border-[#281F4B] p-8 text-center text-xs text-slate-400">
+              <div className="bg-slate-50 rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">
                 Aucune alerte opérationnelle signalée.
               </div>
             ) : (
@@ -1235,8 +1611,8 @@ export const CoordinatorDashboard: React.FC = () => {
                   key={alt.id}
                   className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     alt.is_resolved
-                      ? 'bg-[#160F2B] border-[#281F4B] text-slate-500 opacity-60'
-                      : 'bg-rose-950/40 border-rose-800 text-slate-200'
+                      ? 'bg-slate-50 border-slate-200 text-slate-500 opacity-60'
+                      : 'bg-rose-50 border-rose-200 text-slate-700'
                   }`}
                 >
                   <div>
@@ -1244,15 +1620,15 @@ export const CoordinatorDashboard: React.FC = () => {
                       <span className="text-xs font-bold text-rose-700 uppercase tracking-wide">
                         {alt.severity_display}
                       </span>
-                      <h3 className="font-bold text-sm text-white">{alt.title}</h3>
+                      <h3 className="font-bold text-sm text-[#12355B]">{alt.title}</h3>
                     </div>
-                    <p className="text-xs text-slate-300 mt-1">{alt.description}</p>
+                    <p className="text-xs text-slate-600 mt-1">{alt.description}</p>
                   </div>
 
                   {!alt.is_resolved && (
                     <button
                       onClick={() => resolveAlert(alt.id)}
-                      className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-[#0B0817] border border-rose-300 text-rose-700 hover:bg-rose-100 text-xs font-semibold shadow-sm transition-colors"
+                      className="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-slate-50 border border-rose-300 text-rose-700 hover:bg-rose-100 text-xs font-semibold shadow-sm transition-colors"
                     >
                       Marquer comme résolue
                     </button>
@@ -1264,16 +1640,236 @@ export const CoordinatorDashboard: React.FC = () => {
         </div>
       )}
 
+      {/* TAB 5: Publications & Missions du site web */}
+      {activeTab === 'publications' && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPubSection('articles')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+                  pubSection === 'articles'
+                    ? 'bg-[#12355B] text-white shadow'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Newspaper className="w-4 h-4" />
+                Actualités &amp; Publications ({articles.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPubSection('missions')}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors cursor-pointer ${
+                  pubSection === 'missions'
+                    ? 'bg-[#12355B] text-white shadow'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Briefcase className="w-4 h-4" />
+                Missions publiées ({missions.length})
+              </button>
+            </div>
+
+            {pubSection === 'articles' ? (
+              <button
+                type="button"
+                onClick={openCreateArticle}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFB627] hover:bg-[#E09600] text-[#0B223B] font-extrabold text-xs sm:text-sm shadow transition-colors cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                Nouvel article / publication
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowMissionModal(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFB627] hover:bg-[#E09600] text-[#0B223B] font-extrabold text-xs sm:text-sm shadow transition-colors cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                Nouvelle mission publique
+              </button>
+            )}
+          </div>
+
+          {pubSection === 'articles' && (
+            <div className="space-y-3">
+              {articles.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs sm:text-sm text-slate-500">
+                  Aucune publication pour le moment. Cliquez sur &laquo;&nbsp;Nouvel article / publication&nbsp;&raquo; pour publier votre premier article sur le site.
+                </div>
+              ) : (
+                articles.map((art) => (
+                  <div
+                    key={art.id}
+                    className={`bg-white rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all ${
+                      art.is_published ? 'border-slate-200' : 'border-amber-200 bg-amber-50/30'
+                    }`}
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                            art.is_published
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {art.is_published ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                          {art.is_published ? 'En ligne' : 'Désactivée (masquée)'}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#12355B]/10 text-[#12355B] text-[11px] font-semibold">
+                          {art.category_display || art.category}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          {new Date(art.published_at).toLocaleDateString('fr-FR')} • {art.author_name}
+                        </span>
+                      </div>
+                      <h3 className="font-bold text-sm sm:text-base text-[#12355B]">{art.title}</h3>
+                      <p className="text-xs text-slate-600 line-clamp-2">{art.excerpt}</p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleArticlePublished(art)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                          art.is_published
+                            ? 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+                            : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                        }`}
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        {art.is_published ? 'Désactiver' : 'Activer'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openEditArticle(art)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#12355B] text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Modifier
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteArticle(art)}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Supprimer
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {pubSection === 'missions' && (
+            <div className="space-y-3">
+              {missions.length === 0 ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center text-xs sm:text-sm text-slate-500">
+                  Aucune mission publiée pour le moment.
+                </div>
+              ) : (
+                missions.map((mission) => {
+                  const isOpen = mission.status === 'OPEN';
+                  return (
+                    <div
+                      key={mission.id}
+                      className={`bg-white rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all ${
+                        isOpen ? 'border-slate-200' : 'border-amber-200 bg-amber-50/30'
+                      }`}
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              isOpen
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : mission.status === 'FILLED'
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-slate-200 text-slate-700'
+                            }`}
+                          >
+                            {isOpen ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                            {isOpen
+                              ? 'Active (en ligne)'
+                              : mission.status === 'FILLED'
+                              ? 'Pourvue (masquée)'
+                              : 'Désactivée (masquée)'}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#12355B]/10 text-[#12355B] text-[11px] font-semibold">
+                            {mission.subject_name}
+                          </span>
+                          <span className="text-[11px] text-slate-500">
+                            {mission.island} ({mission.city}) • {mission.applications_count || 0} candidature(s)
+                          </span>
+                        </div>
+                        <h3 className="font-bold text-sm sm:text-base text-[#12355B]">{mission.title}</h3>
+                        <p className="text-xs text-slate-600 line-clamp-2">{mission.description}</p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateMissionStatus(mission, isOpen ? 'CLOSED' : 'OPEN')}
+                          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                            isOpen
+                              ? 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+                              : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          }`}
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                          {isOpen ? 'Désactiver' : 'Activer'}
+                        </button>
+
+                        {mission.status !== 'FILLED' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateMissionStatus(mission, 'FILLED')}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#12355B] text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Pourvue
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMission(mission)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Supprimer
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 6: Centre d'Administration Complète (A à Z) */}
+      {activeTab === 'admin' && (
+        <AdminControlCenter onSubjectsChanged={() => void fetchData()} />
+      )}
+
       {/* MODAL 1 : Moteur de Correspondance & Attribution (F06) */}
       {activeRequest && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0B0817] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
-            <div className="flex items-start justify-between border-b border-[#281F4B] pb-4">
+          <div className="bg-slate-50 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
-                <span className="text-xs font-bold text-brand-teal uppercase tracking-wide flex items-center gap-1.5">
+                <span className="text-xs font-bold text-[#12355B] uppercase tracking-wide flex items-center gap-1.5">
                   <Sparkles className="w-4 h-4" /> Moteur de correspondance intelligente (F06)
                 </span>
-                <h3 className="text-xl font-bold text-white mt-1">
+                <h3 className="text-xl font-bold text-[#12355B] mt-1">
                   Attribuer un bénévole à {activeRequest.student_details?.first_name} (
                   <span className="font-mono">{activeRequest.student_details?.anonymous_code}</span>)
                 </h3>
@@ -1284,22 +1880,22 @@ export const CoordinatorDashboard: React.FC = () => {
 
               <button
                 onClick={() => setActiveRequest(null)}
-                className="text-slate-400 hover:text-slate-300 p-1 font-bold text-sm"
+                className="text-slate-400 hover:text-slate-600 p-1 font-bold text-sm"
               >
                 ✕
               </button>
             </div>
 
             {matchingSuccess ? (
-              <div className="p-8 text-center space-y-3 bg-teal-50 rounded-2xl border border-teal-200">
-                <CheckCircle2 className="w-12 h-12 text-brand-teal mx-auto" />
-                <h4 className="text-lg font-bold text-teal-950">Binôme créé avec succès !</h4>
-                <p className="text-xs text-teal-800 max-w-md mx-auto">
+              <div className="p-8 text-center space-y-3 bg-emerald-50 rounded-2xl border border-[#12355B]/20">
+                <CheckCircle2 className="w-12 h-12 text-[#12355B] mx-auto" />
+                <h4 className="text-lg font-bold text-emerald-950">Binôme créé avec succès !</h4>
+                <p className="text-xs text-emerald-800 max-w-md mx-auto">
                   Le bénévole et la famille ont été notifiés de la mise en relation. Le bénévole pourra dès maintenant planifier les séances.
                 </p>
                 <button
                   onClick={() => setActiveRequest(null)}
-                  className="mt-2 px-6 py-2 rounded-xl bg-brand-teal text-white text-xs font-bold shadow"
+                  className="mt-2 px-6 py-2 rounded-xl bg-[#12355B] text-white text-xs font-bold shadow"
                 >
                   Fermer
                 </button>
@@ -1310,7 +1906,7 @@ export const CoordinatorDashboard: React.FC = () => {
               </div>
             ) : suggestions.length === 0 ? (
               <div className="text-center py-8 space-y-3">
-                <p className="text-sm font-semibold text-slate-300">
+                <p className="text-sm font-semibold text-slate-600">
                   Aucun bénévole disponible ne correspond actuellement à tous les critères.
                 </p>
                 <p className="text-xs text-slate-400">
@@ -1321,7 +1917,7 @@ export const CoordinatorDashboard: React.FC = () => {
                     setActiveRequest(null);
                     setShowMissionModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-teal text-white text-xs font-bold shadow"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#12355B] text-white text-xs font-bold shadow"
                 >
                   <PlusCircle className="w-4 h-4" />
                   Publier une mission pour cette demande
@@ -1329,7 +1925,7 @@ export const CoordinatorDashboard: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
                   Candidats recommandés par score d'adéquation :
                 </span>
 
@@ -1337,12 +1933,12 @@ export const CoordinatorDashboard: React.FC = () => {
                   {suggestions.map((sug) => (
                     <div
                       key={sug.volunteer_id}
-                      className="p-4 rounded-2xl border border-[#281F4B] hover:border-brand-teal bg-[#160F2B]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
+                      className="p-4 rounded-2xl border border-slate-200 hover:border-[#12355B] bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-white text-sm">{sug.volunteer_name}</h4>
-                          <span className="px-2 py-0.5 rounded bg-teal-100 text-brand-teal text-[11px] font-bold">
+                          <h4 className="font-bold text-[#12355B] text-sm">{sug.volunteer_name}</h4>
+                          <span className="px-2 py-0.5 rounded bg-amber-50 text-[#C97A00] text-[11px] font-bold">
                             Score : {sug.score}/100
                           </span>
                         </div>
@@ -1355,7 +1951,7 @@ export const CoordinatorDashboard: React.FC = () => {
                           {sug.reasons.map((r, idx) => (
                             <span
                               key={idx}
-                              className="px-2 py-0.5 rounded-full bg-[#0B0817] border border-[#281F4B] text-[10px] text-slate-300 font-medium"
+                              className="px-2 py-0.5 rounded-full bg-slate-50 border border-slate-200 text-[10px] text-slate-600 font-medium"
                             >
                               ✓ {r}
                             </span>
@@ -1365,7 +1961,7 @@ export const CoordinatorDashboard: React.FC = () => {
 
                       <button
                         onClick={() => confirmPairing(sug.volunteer_id)}
-                        className="self-start sm:self-auto px-4 py-2 rounded-xl bg-brand-teal hover:bg-teal-700 text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap"
+                        className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#12355B] hover:bg-[#1C4D82] text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap"
                       >
                         Valider ce binôme
                       </button>
@@ -1381,13 +1977,13 @@ export const CoordinatorDashboard: React.FC = () => {
       {/* MODAL 2 : Publier un appel au bénévolat (F04) */}
       {showMissionModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0B0817] rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5">
-            <div className="flex items-start justify-between border-b border-[#281F4B] pb-4">
+          <div className="bg-slate-50 rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
-                <span className="text-xs font-bold text-brand-teal uppercase tracking-wide">
+                <span className="text-xs font-bold text-[#12355B] uppercase tracking-wide">
                   Diffusion Publique (F04)
                 </span>
-                <h3 className="text-xl font-bold text-white">
+                <h3 className="text-xl font-bold text-[#12355B]">
                   Publier une nouvelle mission bénévole
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -1397,7 +1993,7 @@ export const CoordinatorDashboard: React.FC = () => {
 
               <button
                 onClick={() => setShowMissionModal(false)}
-                className="text-slate-400 hover:text-slate-300 p-1 font-bold text-sm"
+                className="text-slate-400 hover:text-slate-600 p-1 font-bold text-sm"
               >
                 ✕
               </button>
@@ -1405,7 +2001,7 @@ export const CoordinatorDashboard: React.FC = () => {
 
             <form onSubmit={handleCreateMissionSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-600 mb-1">
                   Titre de la mission *
                 </label>
                 <input
@@ -1414,17 +2010,17 @@ export const CoordinatorDashboard: React.FC = () => {
                   value={missionForm.title}
                   onChange={(e) => setMissionForm({ ...missionForm, title: e.target.value })}
                   placeholder="Ex: Soutien en Mathématiques - Niveau Collège (3ème)"
-                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#12355B]/20"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Matière *</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Matière *</label>
                   <select
                     value={missionForm.subject}
                     onChange={(e) => setMissionForm({ ...missionForm, subject: Number(e.target.value) })}
-                    className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none"
+                    className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none"
                   >
                     {subjects.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -1435,24 +2031,24 @@ export const CoordinatorDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Niveau scolaire *</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Niveau scolaire *</label>
                   <input
                     type="text"
                     required
                     value={missionForm.school_level}
                     onChange={(e) => setMissionForm({ ...missionForm, school_level: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none"
+                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Île</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Île</label>
                   <select
                     value={missionForm.island}
                     onChange={(e) => setMissionForm({ ...missionForm, island: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-2.5 py-2.5 rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none"
+                    className="w-full text-xs sm:text-sm px-2.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none"
                   >
                     <option value="Grande Comore (Ngazidja)">Ngazidja</option>
                     <option value="Anjouan (Ndzuwani)">Ndzuwani</option>
@@ -1461,21 +2057,21 @@ export const CoordinatorDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Ville</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Ville</label>
                   <input
                     type="text"
                     value={missionForm.city}
                     onChange={(e) => setMissionForm({ ...missionForm, city: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none"
+                    className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Format</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Format</label>
                   <select
                     value={missionForm.format}
                     onChange={(e) => setMissionForm({ ...missionForm, format: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-2.5 py-2.5 rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none"
+                    className="w-full text-xs sm:text-sm px-2.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none"
                   >
                     <option value="REMOTE">À distance</option>
                     <option value="IN_PERSON">Présentiel</option>
@@ -1485,19 +2081,19 @@ export const CoordinatorDashboard: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-600 mb-1">
                   Engagement horaire attendu
                 </label>
                 <input
                   type="text"
                   value={missionForm.expected_commitment}
                   onChange={(e) => setMissionForm({ ...missionForm, expected_commitment: e.target.value })}
-                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none"
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">
+                <label className="block text-xs font-bold text-slate-600 mb-1">
                   Description anonymisée des besoins *
                 </label>
                 <textarea
@@ -1506,22 +2102,22 @@ export const CoordinatorDashboard: React.FC = () => {
                   value={missionForm.description}
                   onChange={(e) => setMissionForm({ ...missionForm, description: e.target.value })}
                   placeholder="Décrivez les objectifs généraux sans divulguer l'identité de l'enfant..."
-                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#12355B]/20"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-[#281F4B]">
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={() => setShowMissionModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#281F4B] text-xs font-semibold text-slate-300 hover:bg-[#1a1528]"
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={submittingMission}
-                  className="px-5 py-2 rounded-xl bg-brand-teal text-white text-xs font-bold hover:bg-teal-700 shadow disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#12355B] text-white text-xs font-bold hover:bg-teal-700 shadow disabled:opacity-50"
                 >
                   {submittingMission ? 'Publication...' : 'Publier la mission'}
                 </button>
@@ -1543,37 +2139,37 @@ export const CoordinatorDashboard: React.FC = () => {
       {/* MODAL 4 : Réassigner / Transférer le binôme à un nouveau bénévole */}
       {reassignPairing && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0B0817] rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-6 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-[#281F4B] pb-4">
+          <div className="bg-slate-50 rounded-3xl max-w-xl w-full p-6 sm:p-8 space-y-6 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-1">
                   <UserCheck className="w-3.5 h-3.5" /> Passation de binôme
                 </div>
-                <h3 className="text-xl font-bold text-white">
+                <h3 className="text-xl font-bold text-[#12355B]">
                   Réattribuer l'élève {reassignPairing.student_details?.anonymous_code}
                 </h3>
               </div>
               <button
                 onClick={() => setReassignPairing(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-300 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <XCircle className="w-6 h-6" />
               </button>
             </div>
 
             {/* Encadré d'information sur la traçabilité */}
-            <div className="p-4 rounded-2xl bg-[#160F2B] border border-[#281F4B] text-xs space-y-2">
-              <div className="flex justify-between items-center text-slate-300">
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+              <div className="flex justify-between items-center text-slate-600">
                 <span>Tuteur actuel :</span>
-                <strong className="text-white">
+                <strong className="text-[#12355B]">
                   {reassignPairing.volunteer_details?.first_name} {reassignPairing.volunteer_details?.last_name}
                 </strong>
               </div>
-              <div className="flex justify-between items-center text-slate-300">
+              <div className="flex justify-between items-center text-slate-600">
                 <span>Matière principale :</span>
                 <strong className="text-brand-blue">{reassignPairing.subject_details?.name}</strong>
               </div>
-              <p className="text-slate-400 pt-1 border-t border-[#281F4B]/80 leading-relaxed italic">
+              <p className="text-slate-400 pt-1 border-t border-slate-200/80 leading-relaxed italic">
                 🔒 Garantie d'historique : Toutes les séances et bilans de l'ancien tuteur restent conservés dans les archives. Un nouveau binôme actif sera généré avec accès au livret de compétences de l'élève.
               </p>
             </div>
@@ -1592,14 +2188,14 @@ export const CoordinatorDashboard: React.FC = () => {
             ) : (
               <form onSubmit={handleReassignSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
                     Nouveau bénévole tuteur *
                   </label>
                   <select
                     required
                     value={reassignForm.new_volunteer_id}
                     onChange={(e) => setReassignForm({ ...reassignForm, new_volunteer_id: Number(e.target.value) })}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#281F4B] bg-[#0B0817] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-500 focus:outline-none focus:border-[#12355B]"
                   >
                     <option value="">Sélectionnez un tuteur bénévole disponible</option>
                     {volunteerProfiles
@@ -1613,7 +2209,7 @@ export const CoordinatorDashboard: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
                     Motif de la réattribution *
                   </label>
                   <input
@@ -1622,12 +2218,12 @@ export const CoordinatorDashboard: React.FC = () => {
                     placeholder="Ex: Fin de disponibilité du bénévole, changement d'horaires, déménagement..."
                     value={reassignForm.reason}
                     onChange={(e) => setReassignForm({ ...reassignForm, reason: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#12355B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-slate-600 mb-1">
                     Rythme convenu pour le nouveau tuteur
                   </label>
                   <input
@@ -1635,22 +2231,22 @@ export const CoordinatorDashboard: React.FC = () => {
                     placeholder="Ex: 1 séance de 1h30 par semaine"
                     value={reassignForm.weekly_frequency}
                     onChange={(e) => setReassignForm({ ...reassignForm, weekly_frequency: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#281F4B] text-white placeholder:text-slate-500 focus:outline-none focus:border-brand-teal"
+                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#12355B]"
                   />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-3 border-t border-[#281F4B]">
+                <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={() => setReassignPairing(null)}
-                    className="px-4 py-2 rounded-xl border border-[#281F4B] text-xs font-semibold text-slate-300 hover:bg-[#1a1528] cursor-pointer"
+                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                   >
                     Annuler
                   </button>
                   <button
                     type="submit"
                     disabled={submittingReassign || !reassignForm.new_volunteer_id}
-                    className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow disabled:opacity-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2 rounded-xl bg-[#12355B] hover:bg-[#1C4D82] text-white text-xs font-bold shadow disabled:opacity-50 transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <UserCheck className="w-3.5 h-3.5" />
                     <span>{submittingReassign ? 'Transfert en cours...' : 'Valider la passation'}</span>
@@ -1661,6 +2257,326 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Modal Contrôle Mode Maintenance (Équipe technique uniquement) */}
+      {isTechTeam && showMaintenanceModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5 border-t-4 border-t-[#FFB627]">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+              <div>
+                <span className="text-xs font-bold text-[#C97A00] uppercase tracking-wide flex items-center gap-1.5">
+                  <Wrench className="w-3.5 h-3.5" /> Administration système
+                </span>
+                <h3 className="text-lg sm:text-xl font-bold text-[#12355B] mt-0.5">
+                  Mode Maintenance du Site
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMaintenanceModal(false)}
+                className="p-1 rounded-full text-slate-400 hover:text-[#12355B] cursor-pointer"
+              >
+                <XCircle className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+              siteStatus.maintenance_mode
+                ? 'bg-rose-50 border-rose-200 text-rose-900'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+            }`}>
+              <div className="text-xs sm:text-sm font-bold">
+                {siteStatus.maintenance_mode
+                  ? '🔴 Le site est actuellement EN MAINTENANCE pour le public.'
+                  : '🟢 Le site est actuellement EN LIGNE et accessible à tous.'}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Durée estimée affichée aux visiteurs
+                </label>
+                <input
+                  type="text"
+                  value={siteStatus.estimated_duration}
+                  onChange={(e) => setSiteStatus({ ...siteStatus, estimated_duration: e.target.value })}
+                  placeholder="Ex: Moins de 30 minutes"
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#12355B]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Message affiché sur la page de maintenance
+                </label>
+                <textarea
+                  rows={3}
+                  value={siteStatus.maintenance_message}
+                  onChange={(e) => setSiteStatus({ ...siteStatus, maintenance_message: e.target.value })}
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#12355B]"
+                />
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <p className="text-xs font-bold text-[#12355B]">
+                  Sécurité : Durée des liens d&apos;inscription et codes OTP
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Validité lien confirmation e-mail (heures)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={168}
+                      value={siteStatus.email_confirmation_expiry_hours}
+                      onChange={(e) =>
+                        setSiteStatus({
+                          ...siteStatus,
+                          email_confirmation_expiry_hours: Math.max(1, parseInt(e.target.value, 10) || 24),
+                        })
+                      }
+                      className="w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#12355B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Validité code OTP nouvel appareil (minutes)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={120}
+                      value={siteStatus.otp_expiry_minutes}
+                      onChange={(e) =>
+                        setSiteStatus({
+                          ...siteStatus,
+                          otp_expiry_minutes: Math.max(1, parseInt(e.target.value, 10) || 10),
+                        })
+                      }
+                      className="w-full text-xs sm:text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:border-[#12355B]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {maintenanceSavedMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                {maintenanceSavedMsg}
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row justify-end gap-2.5 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setMaintenanceSavedMsg('');
+                  setShowMaintenanceModal(false);
+                }}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Fermer
+              </button>
+              <button
+                type="button"
+                disabled={savingMaintenance}
+                onClick={async () => {
+                  setSavingMaintenance(true);
+                  setMaintenanceSavedMsg('');
+                  try {
+                    const res = await apiClient.patch('/cms/status/', {
+                      maintenance_message: siteStatus.maintenance_message,
+                      estimated_duration: siteStatus.estimated_duration,
+                      email_confirmation_expiry_hours: siteStatus.email_confirmation_expiry_hours,
+                      otp_expiry_minutes: siteStatus.otp_expiry_minutes,
+                    });
+                    setSiteStatus(res.data);
+                    window.dispatchEvent(new CustomEvent('site-status-updated', { detail: res.data }));
+                    setMaintenanceSavedMsg('Paramètres enregistrés avec succès.');
+                  } catch {
+                    alert("Erreur lors de l'enregistrement des paramètres.");
+                  } finally {
+                    setSavingMaintenance(false);
+                  }
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#12355B] hover:bg-[#1C4D82] text-white text-xs font-bold shadow transition-all cursor-pointer disabled:opacity-50"
+              >
+                Enregistrer les durées
+              </button>
+              <button
+                type="button"
+                disabled={savingMaintenance}
+                onClick={async () => {
+                  setSavingMaintenance(true);
+                  setMaintenanceSavedMsg('');
+                  try {
+                    const nextMode = !siteStatus.maintenance_mode;
+                    const res = await apiClient.patch('/cms/status/', {
+                      maintenance_mode: nextMode,
+                      maintenance_message: siteStatus.maintenance_message,
+                      estimated_duration: siteStatus.estimated_duration,
+                      email_confirmation_expiry_hours: siteStatus.email_confirmation_expiry_hours,
+                      otp_expiry_minutes: siteStatus.otp_expiry_minutes,
+                    });
+                    setSiteStatus(res.data);
+                    window.dispatchEvent(new CustomEvent('site-status-updated', { detail: res.data }));
+                  } catch {
+                    alert("Erreur lors de la mise à jour du mode maintenance.");
+                  } finally {
+                    setSavingMaintenance(false);
+                  }
+                }}
+                className={`px-5 py-2.5 rounded-xl text-white text-xs font-bold shadow transition-all cursor-pointer disabled:opacity-50 ${
+                  siteStatus.maintenance_mode
+                    ? 'bg-emerald-600 hover:bg-emerald-500'
+                    : 'bg-rose-600 hover:bg-rose-500'
+                }`}
+              >
+                {savingMaintenance
+                  ? 'Enregistrement...'
+                  : siteStatus.maintenance_mode
+                  ? '✅ Remettre le site en ligne'
+                  : '🔧 Activer le mode maintenance'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL : Création / Édition d'Article ou Publication */}
+      {showArticleModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveArticle}
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-lg font-extrabold text-[#12355B] flex items-center gap-2">
+                <Newspaper className="w-5 h-5 text-[#C97A00]" />
+                {editingArticle ? 'Modifier la publication' : 'Nouvelle publication sur le site'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowArticleModal(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold text-sm cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Titre *</label>
+                <input
+                  type="text"
+                  required
+                  value={articleForm.title}
+                  onChange={(e) => setArticleForm({ ...articleForm, title: e.target.value })}
+                  placeholder="Ex: Bilan de la rentrée scolaire aux Comores"
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:border-[#12355B] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Catégorie *</label>
+                <select
+                  value={articleForm.category}
+                  onChange={(e) =>
+                    setArticleForm({
+                      ...articleForm,
+                      category: e.target.value as 'NEWS' | 'PEDAGOGY' | 'COMMUNITY',
+                    })
+                  }
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:border-[#12355B] focus:outline-none"
+                >
+                  <option value="NEWS">Actualité du projet</option>
+                  <option value="PEDAGOGY">Pédagogie &amp; Méthodes</option>
+                  <option value="COMMUNITY">Vie associative &amp; Témoignages</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Auteur</label>
+                <input
+                  type="text"
+                  value={articleForm.author_name}
+                  onChange={(e) => setArticleForm({ ...articleForm, author_name: e.target.value })}
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:border-[#12355B] focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Image (URL optionnelle)</label>
+                <input
+                  type="url"
+                  value={articleForm.image_url}
+                  onChange={(e) => setArticleForm({ ...articleForm, image_url: e.target.value })}
+                  placeholder="https://..."
+                  className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:border-[#12355B] focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Résumé / Accroche *</label>
+                <textarea
+                  rows={2}
+                  required
+                  maxLength={400}
+                  value={articleForm.excerpt}
+                  onChange={(e) => setArticleForm({ ...articleForm, excerpt: e.target.value })}
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-[#12355B] focus:outline-none"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Contenu complet *</label>
+                <textarea
+                  rows={6}
+                  required
+                  value={articleForm.content}
+                  onChange={(e) => setArticleForm({ ...articleForm, content: e.target.value })}
+                  className="w-full text-xs sm:text-sm p-3 rounded-xl border border-slate-200 bg-slate-50 focus:border-[#12355B] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={articleForm.is_published}
+                onChange={(e) => setArticleForm({ ...articleForm, is_published: e.target.checked })}
+                className="rounded border-slate-300 text-[#12355B]"
+              />
+              Publier immédiatement (visible publiquement dans Actualités)
+            </label>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-slate-200">
+              <button
+                type="button"
+                onClick={() => setShowArticleModal(false)}
+                className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                disabled={savingArticle}
+                className="px-5 py-2.5 rounded-xl bg-[#12355B] hover:bg-[#1C4D82] text-white text-xs font-bold shadow transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {savingArticle
+                  ? 'Enregistrement...'
+                  : editingArticle
+                  ? 'Enregistrer les modifications'
+                  : 'Publier sur le site'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+      </div>
     </div>
   );
 };
