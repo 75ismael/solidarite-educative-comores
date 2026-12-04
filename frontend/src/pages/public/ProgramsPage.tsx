@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useSiteImages } from '../../config/siteImages';
 import { BookOpen, GraduationCap, Award, Compass, Smartphone, Clock, CheckCircle2 } from 'lucide-react';
 
 export const ProgramsPage: React.FC = () => {
+  const siteImages = useSiteImages();
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* 1. Header */}
@@ -124,7 +126,7 @@ export const ProgramsPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 items-center">
           <div className="md:col-span-5 h-64 sm:h-72 overflow-hidden">
             <img
-              src="/images/student-success.jpg"
+              src={siteImages.reussite_programmes}
               alt="Élève comorien épanoui grâce à l'accompagnement Je Mentor"
               className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
             />

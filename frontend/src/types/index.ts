@@ -6,6 +6,7 @@ export type UserRole =
   | 'COORDINATOR'
   | 'SAFEGUARDING_OFFICER'
   | 'FINANCIAL_OFFICER'
+  | 'TECH'
   | 'ADMIN';
 
 export type Island = 'NGAZIDJA' | 'NDZUWANI' | 'MWALI' | 'FRANCE' | 'AUTRE';
@@ -26,6 +27,8 @@ export interface User {
   safeguarding_signed: boolean;
   bio?: string;
   date_joined: string;
+  is_staff?: boolean;
+  is_superuser?: boolean;
 }
 
 export interface Subject {
@@ -243,6 +246,7 @@ export interface Article {
   content: string;
   image_url?: string;
   author_name: string;
+  is_published?: boolean;
   published_at: string;
 }
 
