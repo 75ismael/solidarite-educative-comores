@@ -5,6 +5,7 @@ import { Student, Pairing, TutoringSession } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { LearningObjectivesModal } from '../../components/LearningObjectivesModal';
+import { Reveal } from '../../components/Reveal';
 import {
   Users,
   Calendar,
@@ -85,7 +86,7 @@ export const FamilyDashboard: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 bg-[#140F2D]">
       {/* En-tête */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
+      <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-brand-teal">
             Espace Famille & Parents
@@ -108,6 +109,7 @@ export const FamilyDashboard: React.FC = () => {
       </div>
 
       {/* 1. Mes Enfants Inscrits */}
+      <Reveal variant="up">
       <div className="space-y-4">
         <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
           <Users className="w-5 h-5 text-brand-teal" />
@@ -227,6 +229,8 @@ export const FamilyDashboard: React.FC = () => {
       </div>
 
       {/* 2. Suivi des Séances & Comptes Rendus Reçus */}
+      </Reveal>
+      <Reveal variant="up">
       <div className="space-y-4">
         <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
           <Calendar className="w-5 h-5 text-brand-teal" />
@@ -305,6 +309,7 @@ export const FamilyDashboard: React.FC = () => {
           </div>
         )}
       </div>
+      </Reveal>
 
       {/* MODAL 1 : Carnet de liaison encadré (F11) */}
       {selectedPairingForNotes && (
@@ -332,7 +337,7 @@ export const FamilyDashboard: React.FC = () => {
       {/* MODAL 3 : Demande de changement de bénévole */}
       {changePairing && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl">
+          <div className="jm-hero-scale bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl">
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold mb-1">

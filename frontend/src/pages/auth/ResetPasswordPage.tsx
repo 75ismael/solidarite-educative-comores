@@ -61,7 +61,7 @@ export const ResetPasswordPage: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-slate-800">
-      <div className="text-center space-y-2">
+      <div className="jm-hero-enter text-center space-y-2">
         <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
           <img
             src="/logo.png"
@@ -78,7 +78,7 @@ export const ResetPasswordPage: React.FC = () => {
       </div>
 
       {successMsg ? (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-lg shadow-[#12355B]/5 text-center space-y-4">
+        <div className="jm-hero-scale bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-lg shadow-[#12355B]/5 text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
             <CheckCircle2 className="w-7 h-7" />
           </div>
@@ -96,7 +96,7 @@ export const ResetPasswordPage: React.FC = () => {
       ) : (
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-lg shadow-[#12355B]/5 space-y-4"
+          className="jm-hero-scale bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-lg shadow-[#12355B]/5 space-y-4"
         >
           {errorMsg && (
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-2">

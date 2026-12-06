@@ -19,6 +19,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Reveal } from '../../components/Reveal';
 
 const COMMON_LANGUAGES = ['Français', 'Shicomori', 'Arabe', 'Anglais', 'Malgache'];
 
@@ -584,6 +585,7 @@ export const ApplyVolunteerPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           {/* ── Section 1 : Vos coordonnées ── */}
+          <Reveal variant="up">
           <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="w-9 h-9 rounded-xl bg-[#12355B]/10 text-[#12355B] flex items-center justify-center shrink-0">
@@ -802,8 +804,10 @@ export const ApplyVolunteerPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* ── Section 2 : Matières & disponibilités ── */}
+          <Reveal variant="up">
           <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="w-9 h-9 rounded-xl bg-[#FFB627]/25 text-[#12355B] flex items-center justify-center shrink-0">
@@ -966,8 +970,10 @@ export const ApplyVolunteerPage: React.FC = () => {
               )}
             </div>
           </section>
+          </Reveal>
 
           {/* ── Section 3 : Charte éthique ── */}
+          <Reveal variant="scale">
           <section
             id="field-charter_accepted"
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4"
@@ -1019,6 +1025,7 @@ export const ApplyVolunteerPage: React.FC = () => {
               )}
             </div>
           </section>
+          </Reveal>
 
           {/* Bouton unique bien visible (Jaune #FFB627 réservé aux actions bénévoles) */}
           <button
@@ -1046,6 +1053,7 @@ export const ApplyVolunteerPage: React.FC = () => {
         </form>
 
         {/* Encart d'aide */}
+        <Reveal variant="up">
         <aside className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-[#FFB627]/20 text-[#12355B] flex items-center justify-center shrink-0">
@@ -1069,6 +1077,7 @@ export const ApplyVolunteerPage: React.FC = () => {
             <span>Nous contacter</span>
           </Link>
         </aside>
+        </Reveal>
       </div>
     </div>
   );

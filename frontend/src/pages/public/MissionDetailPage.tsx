@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
 import { PublicMission, Testimonial } from '../../types';
+import { Reveal } from '../../components/Reveal';
 import {
   MapPin, Clock, Calendar, HeartHandshake, BookOpen, ArrowLeft, ArrowRight,
   Building2, GraduationCap, Users, Laptop, ShieldCheck, CheckCircle2,
@@ -438,6 +439,7 @@ export const MissionDetailPage: React.FC = () => {
           <div className="lg:col-span-2 space-y-5">
 
             {/* Carte méta-infos rapides */}
+            <Reveal variant="up">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 grid grid-cols-2 sm:grid-cols-5 gap-4">
               <div className="space-y-1 text-center sm:text-left">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Localisation</div>
@@ -475,8 +477,10 @@ export const MissionDetailPage: React.FC = () => {
                 </div>
               </div>
             </div>
+            </Reveal>
 
             {/* Zone d'intervention */}
+            <Reveal variant="up">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-3">
               <div className="flex items-start gap-3">
                 <MapPin className="w-5 h-5 text-brand-teal shrink-0 mt-0.5" />
@@ -496,8 +500,10 @@ export const MissionDetailPage: React.FC = () => {
                 </div>
               )}
             </div>
+            </Reveal>
 
             {/* Pré-requis */}
+            <Reveal variant="up">
             <div className="bg-amber-50 rounded-3xl border border-amber-200 p-5 sm:p-6 space-y-2">
               <div className="flex items-center gap-2">
                 <Award className="w-4.5 h-4.5 text-amber-700 shrink-0" />
@@ -511,6 +517,8 @@ export const MissionDetailPage: React.FC = () => {
             </div>
 
             {/* Onglets de contenu : Présentation / Sautez le pas / Précisions */}
+            </Reveal>
+            <Reveal variant="up">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
               {/* Tab bar */}
               <div className="flex border-b border-slate-100 bg-slate-50/60">
@@ -566,8 +574,10 @@ export const MissionDetailPage: React.FC = () => {
                 )}
               </div>
             </div>
+            </Reveal>
 
             {/* Présentation de l'organisation */}
+            <Reveal variant="up">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -610,6 +620,7 @@ export const MissionDetailPage: React.FC = () => {
                 </div>
               </div>
             </div>
+            </Reveal>
           </div>
 
           {/* ══ COLONNE DROITE : Candidature CTA + Liste des candidats (1/3) ══ */}

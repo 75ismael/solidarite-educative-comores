@@ -1,5 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Reveal } from './Reveal';
+import { SocialLinks } from './SocialLinks';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -33,6 +35,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-white/15">
           {/* Col 1 : Identité & Ancrage */}
           <div className="lg:col-span-4 space-y-5">
+            <Reveal variant="up" delay={0}>
             <Link
               to="/"
               className="inline-flex items-center gap-3.5 group focus-visible:ring-2 focus-visible:ring-[#FFB627] rounded-2xl"
@@ -62,10 +65,14 @@ export const Footer: React.FC = () => {
               <MapPin className="w-3.5 h-3.5 text-[#FFB627] shrink-0" />
               <span>Zone pilote : Ngazidja (Grande Comore)</span>
             </div>
+
+            <SocialLinks variant="dark" className="pt-2" />
+            </Reveal>
           </div>
 
           {/* Col 2 : Plateforme */}
           <div className="lg:col-span-2 space-y-4">
+            <Reveal variant="up" delay={70}>
             <h4 className="font-display text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#0E7C86]" aria-hidden="true" />
               Plateforme
@@ -90,10 +97,12 @@ export const Footer: React.FC = () => {
                 </li>
               ))}
             </ul>
+            </Reveal>
           </div>
 
           {/* Col 3 : Protection des mineurs */}
           <div className="lg:col-span-3 space-y-4">
+            <Reveal variant="up" delay={140}>
             <h4 className="font-display text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#F26B4F]" aria-hidden="true" />
               Protection des mineurs
@@ -123,10 +132,12 @@ export const Footer: React.FC = () => {
                 <span>Canal confidentiel de signalement</span>
               </Link>
             </div>
+            </Reveal>
           </div>
 
           {/* Col 4 : Transparence & Impact */}
           <div className="lg:col-span-3 space-y-4">
+            <Reveal variant="up" delay={210}>
             <h4 className="font-display text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#FFB627]" aria-hidden="true" />
               Transparence &amp; Impact
@@ -161,6 +172,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </div>
             </div>
+            </Reveal>
           </div>
         </div>
 

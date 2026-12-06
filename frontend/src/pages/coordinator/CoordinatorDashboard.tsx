@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults } from '../../api/client';
 import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
+import { Reveal } from '../../components/Reveal';
 import {
   Users,
   HeartHandshake,
@@ -377,7 +378,7 @@ export const CoordinatorDashboard: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* 1. Header with Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#281F4B] pb-6">
+      <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#281F4B] pb-6">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-brand-teal">
             Espace Coordination & Pilotage
@@ -400,6 +401,7 @@ export const CoordinatorDashboard: React.FC = () => {
       </div>
 
       {/* 2. Key Metrics Bar (F12) */}
+      <Reveal variant="up">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <button
           onClick={() => setActiveTab('requests')}
@@ -469,6 +471,7 @@ export const CoordinatorDashboard: React.FC = () => {
           </span>
         </button>
       </div>
+      </Reveal>
 
       {/* Navigation Tabs */}
       <div className="flex border-b border-[#281F4B] overflow-x-auto gap-2">

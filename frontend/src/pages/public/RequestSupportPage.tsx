@@ -21,6 +21,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Reveal } from '../../components/Reveal';
 
 const inputCls = (hasError?: boolean) =>
   `w-full text-sm px-4 py-3 border rounded-xl bg-white text-[#12355B] focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400 ${
@@ -437,6 +438,7 @@ export const RequestSupportPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           {/* ── Groupe 1 : Parent ou responsable ── */}
+          <Reveal variant="up">
           <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="w-9 h-9 rounded-xl bg-[#12355B]/10 text-[#12355B] flex items-center justify-center shrink-0">
@@ -564,8 +566,10 @@ export const RequestSupportPage: React.FC = () => {
               )}
             </div>
           </section>
+          </Reveal>
 
           {/* ── Groupe 2 : Élève (collecte minimale pour protéger le mineur) ── */}
+          <Reveal variant="up">
           <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="w-9 h-9 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
@@ -728,8 +732,10 @@ export const RequestSupportPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* ── Groupe 3 : Besoin ── */}
+          <Reveal variant="up">
           <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
             <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
               <div className="w-9 h-9 rounded-xl bg-[#FFB627]/25 text-[#12355B] flex items-center justify-center shrink-0">
@@ -875,8 +881,10 @@ export const RequestSupportPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* ── Groupe 4 : Consentement ── */}
+          <Reveal variant="scale">
           <section
             id="field-parental_consent"
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4"
@@ -927,6 +935,7 @@ export const RequestSupportPage: React.FC = () => {
               )}
             </div>
           </section>
+          </Reveal>
 
           {/* ═══════════════════════════════════════════════════════════════════════
               5. BOUTON D'ENVOI UNIQUE ET BIEN VISIBLE
@@ -953,6 +962,7 @@ export const RequestSupportPage: React.FC = () => {
         {/* ═══════════════════════════════════════════════════════════════════════
             6. AIDE AUX FAMILLES
         ════════════════════════════════════════════════════════════════════════ */}
+        <Reveal variant="up">
         <aside className="bg-[#F7FAFC] rounded-2xl border border-slate-200 p-6 space-y-3">
           <div className="flex items-center gap-2 text-sm font-bold text-[#12355B]">
             <HelpCircle className="w-4 h-4 text-[#0E7C86] shrink-0" />
@@ -975,6 +985,7 @@ export const RequestSupportPage: React.FC = () => {
             </Link>
           </div>
         </aside>
+        </Reveal>
       </div>
     </div>
   );

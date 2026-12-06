@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Reveal } from './Reveal';
 import {
   ChevronLeft,
   ChevronRight,
@@ -451,6 +452,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
   return (
     <div className={`space-y-6 ${className}`}>
       {/* ── En-tête de section ── */}
+      <Reveal variant="up">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-teal-50 border border-teal-200/80 text-brand-teal text-xs font-bold">
@@ -493,6 +495,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
           </div>
         </div>
       </div>
+      </Reveal>
 
       {/* ── Onglets de filtre par rôle (Mentors, Familles, Élèves) ── */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-1 no-scrollbar">
@@ -534,6 +537,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
 
       {/* ── Carte principale du témoignage sélectionné ── */}
       {current ? (
+        <Reveal variant="scale">
         <div className="bg-[#140F2D] rounded-3xl border border-[#281F4B] shadow-2xl overflow-hidden transition-all duration-300">
           <div className="p-6 sm:p-8 lg:p-10">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
@@ -694,6 +698,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
             </button>
           </div>
         </div>
+        </Reveal>
       ) : (
         <div className="p-8 text-center bg-[#140F2D] rounded-3xl border border-[#281F4B] text-slate-400 text-sm">
           Aucun avis trouvé dans cette catégorie.

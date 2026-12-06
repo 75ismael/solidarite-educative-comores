@@ -1,12 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+export type RevealVariant = 'up' | 'left' | 'right' | 'scale';
+
 interface RevealProps {
   children: React.ReactNode;
   delay?: number;
   className?: string;
+  variant?: RevealVariant;
+  repeat?: boolean;
 }
 
-export const Reveal: React.FC<RevealProps> = ({ children, delay = 0, className = '' }) => {
+const VARIANT_CLASSES: Record<RevealVariant, string> = {
+  up: 'jm-reveal-up',
+  left: 'jm-reveal-left',
+  right: 'jm-reveal-right',
+  scale: 'jm-reveal-scale',
+};
+
+export const Reveal: React.FC<RevealProps> = ({
+  children,
+  delay = 0,
+  className = '',
+  variant = 'up',
+  repeat = true,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -28,22 +45,26 @@ export const Reveal: React.FC<RevealProps> = ({ children, delay = 0, className =
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setVisible(true);
-            observer.unobserve(entry.target);
+            if (!repeat) {
+              observer.unobserve(entry.target);
+            }
+          } else if (repeat) {
+            setVisible(false);
           }
         });
       },
-      { threshold: 0.1, rootMargin: '0px 0px -32px 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -36px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [repeat]);
 
   return (
     <div
       ref={ref}
-      style={delay > 0 ? { transitionDelay: `${delay}ms` } : undefined}
-      className={`jm-reveal ${visible ? 'jm-revealed' : ''} ${className}`}
+      style={delay > 0 && visible ? { transitionDelay: `${delay}ms` } : undefined}
+      className={`jm-reveal ${VARIANT_CLASSES[variant]} ${visible ? 'jm-revealed' : ''} ${className}`}
     >
       {children}
     </div>

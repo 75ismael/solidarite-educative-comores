@@ -23,7 +23,7 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
       aria-modal="true"
       aria-labelledby="session-timeout-title"
     >
-      <div className="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 space-y-5 text-slate-800">
+      <div className="jm-hero-scale w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-7 space-y-5 text-slate-800">
         <div className="flex items-start gap-3.5">
           <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
             <ShieldAlert className="w-6 h-6 text-[#C97A00]" />

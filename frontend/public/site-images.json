@@ -10,6 +10,11 @@
   "support_banner": "/images/online-tutoring.jpg",
   "volunteer_banner": "/images/collaborative-learning.jpg",
   "donation_url": "https://www.helloasso.com",
+  "social_links": {
+    "facebook": "",
+    "youtube": "",
+    "instagram": ""
+  },
   "relais_territoriaux": [
     {
       "region": "Grande Comore (Ngazidja) — Pilote",

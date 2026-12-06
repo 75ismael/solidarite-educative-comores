@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Reveal } from './Reveal';
 import {
   Building2,
   ExternalLink,
@@ -291,6 +292,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
   return (
     <div className={`space-y-6 ${className}`}>
       {/* ── En-tête de la section ── */}
+      <Reveal variant="up">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-950/60 border border-purple-800/40 text-purple-300 text-xs font-bold">
@@ -322,6 +324,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
           </button>
         </div>
       </div>
+      </Reveal>
 
       {/* ── BANDEAU ADMINISTRATEUR : Entreprises en attente de validation ── */}
       {isManager && pendingPartners.length > 0 && (
@@ -396,6 +399,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
       )}
 
       {/* ── Grille des logos d'entreprises validées ── */}
+      <Reveal variant="scale">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {partners.map((partner) => {
           const hasImage = partner.logo_url && !imgErrors[partner.id];
@@ -460,8 +464,10 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
           );
         })}
       </div>
+      </Reveal>
 
       {/* ── Détail des apports et engagements des entreprises ── */}
+      <Reveal variant="up">
       <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 sm:p-5">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="w-4 h-4 text-brand-teal shrink-0" />
@@ -509,6 +515,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
           )}
         </div>
       </div>
+      </Reveal>
 
       {/* ── MODAL : Inscription d'entreprise (avec validation admin) ── */}
       {isModalOpen && (

@@ -21,6 +21,7 @@ import {
   GraduationCap,
   ArrowRight,
   Sparkles,
+  PlusCircle,
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
@@ -680,13 +681,22 @@ export const HomePage: React.FC = () => {
                     Missions en attente de bénévoles
                   </h2>
                 </div>
-                <Link
-                  to="/missions"
-                  className="group inline-flex items-center gap-1 text-sm font-semibold text-[#0A6B74] hover:text-[#12355B] hover:underline"
-                >
-                  <span>Voir toutes les missions ({missions.length})</span>
-                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    to="/publier-mission"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white text-xs sm:text-sm font-semibold shadow-xs transition-all"
+                  >
+                    <PlusCircle className="w-4 h-4 text-[#FFB627]" />
+                    <span>Publier une mission</span>
+                  </Link>
+                  <Link
+                    to="/missions"
+                    className="group inline-flex items-center gap-1 text-sm font-semibold text-[#0A6B74] hover:text-[#12355B] hover:underline"
+                  >
+                    <span>Voir toutes les missions ({missions.length})</span>
+                    <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
               </div>
             </Reveal>
 
@@ -752,16 +762,25 @@ export const HomePage: React.FC = () => {
                   </h2>
                 </div>
                 <p className="text-xs sm:text-sm text-slate-600">
-                  Toutes les missions actuelles ont trouvé un binôme. De nouveaux besoins sont publiés régulièrement.
+                  Toutes les missions actuelles ont trouvé un binôme. De nouveaux besoins peuvent être publiés gratuitement.
                 </p>
               </div>
-              <Link
-                to="/missions"
-                className="group shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-[#0E7C86] text-xs sm:text-sm font-semibold text-[#0A6B74] hover:text-[#12355B] transition-all"
-              >
-                <span>Voir toutes les missions (0)</span>
-                <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Link
+                  to="/publier-mission"
+                  className="jm-btn-shine inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white text-xs sm:text-sm font-semibold shadow-xs transition-all"
+                >
+                  <PlusCircle className="w-4 h-4 text-[#FFB627]" />
+                  <span>Publier une mission</span>
+                </Link>
+                <Link
+                  to="/missions"
+                  className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-[#0E7C86] text-xs sm:text-sm font-semibold text-[#0A6B74] hover:text-[#12355B] transition-all"
+                >
+                  <span>Voir toutes les missions (0)</span>
+                  <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </div>
             </div>
           </Reveal>
         </section>
@@ -1078,6 +1097,13 @@ export const HomePage: React.FC = () => {
               >
                 <span>Trouver un mentor</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link
+                to="/publier-mission"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+              >
+                <PlusCircle className="w-4 h-4 text-[#FFB627]" />
+                <span>Publier une mission</span>
               </Link>
               <Link
                 to="/transparence#faire-un-don"

@@ -136,19 +136,34 @@
   animation: jmFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Révélation douce au défilement */
+/* Révélation interactive au défilement (GPU-accelerated) */
 .jm-reveal {
   opacity: 0;
-  transform: translate3d(0, 24px, 0);
   transition:
-    opacity 0.68s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
+}
+
+.jm-reveal-up {
+  transform: translate3d(0, 36px, 0) scale(0.975);
+}
+
+.jm-reveal-left {
+  transform: translate3d(-40px, 0, 0) scale(0.985);
+}
+
+.jm-reveal-right {
+  transform: translate3d(40px, 0, 0) scale(0.985);
+}
+
+.jm-reveal-scale {
+  transform: translate3d(0, 20px, 0) scale(0.92);
 }
 
 .jm-reveal.jm-revealed {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 /* Effet de brillance subtil sur les boutons principaux */
@@ -214,5 +229,17 @@
   }
   .jm-btn-shine::after {
     display: none;
+  }
+}
+
+@media print {
+  .jm-reveal,
+  .jm-hero-enter,
+  .jm-hero-scale,
+  .jm-tab-panel {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -2,375 +2,580 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
 import { Partner, Milestone } from '../../types';
-import { BookOpen, ShieldCheck, Heart, MapPin, Users, Target, CheckCircle2, Award, Building2, ExternalLink, ChevronRight, History } from 'lucide-react';
+import { Reveal } from '../../components/Reveal';
+import {
+  BookOpen,
+  ShieldCheck,
+  Heart,
+  MapPin,
+  Users,
+  Target,
+  CheckCircle2,
+  Building2,
+  ExternalLink,
+  ChevronRight,
+  History,
+  HeartHandshake,
+  ArrowRight,
+  Compass,
+  Wallet,
+  Laptop,
+  Mail,
+} from 'lucide-react';
+
+const GOVERNANCE_POLES = [
+  {
+    tag: 'Pédagogie',
+    title: 'Coordination Pédagogique',
+    desc: 'Évalue les demandes des familles, valide la priorité pédagogique, supervise les binômes et analyse les comptes rendus de séance.',
+    icon: BookOpen,
+    badgeCls: 'bg-[#0E7C86]/10 text-[#0A6B74]',
+    borderHover: 'hover:border-[#0E7C86]/50',
+  },
+  {
+    tag: 'Protection',
+    title: 'Référent Protection Mineurs',
+    desc: "Fonction étanche dédiée à la réception des signalements sensibles, à l'application de la charte et à la gestion des protocoles d'urgence.",
+    icon: ShieldCheck,
+    badgeCls: 'bg-[#F26B4F]/15 text-[#D95338]',
+    borderHover: 'hover:border-[#F26B4F]/50',
+  },
+  {
+    tag: 'Gestion',
+    title: 'Responsable Financier',
+    desc: 'Assure la conformité comptable, le contrôle des factures (connectivité, livrets scolaires) et la publication des comptes publics.',
+    icon: Wallet,
+    badgeCls: 'bg-[#FFB627]/25 text-[#12355B]',
+    borderHover: 'hover:border-[#FFB627]/70',
+  },
+  {
+    tag: 'Bénévoles',
+    title: 'Responsable des Bénévoles',
+    desc: 'Accompagne les nouveaux tuteurs, vérifie les compétences déclarées et organise la prise en main de la charte éthique.',
+    icon: Users,
+    badgeCls: 'bg-[#12355B]/10 text-[#12355B]',
+    borderHover: 'hover:border-[#12355B]/40',
+  },
+  {
+    tag: 'Terrain',
+    title: 'Relais Locaux aux Comores',
+    desc: 'Points de contact locaux à Ngazidja, Ndzuwani et Mwali pour le lien avec les établissements scolaires et le matériel pédagogique.',
+    icon: MapPin,
+    badgeCls: 'bg-[#0E7C86]/10 text-[#0A6B74]',
+    borderHover: 'hover:border-[#0E7C86]/50',
+  },
+  {
+    tag: 'Numérique',
+    title: 'Support Technique & Données',
+    desc: "Garantit l'anonymisation des dossiers élèves, la fluidité sur connexions légères et la sécurité des accès.",
+    icon: Laptop,
+    badgeCls: 'bg-[#12355B]/10 text-[#12355B]',
+    borderHover: 'hover:border-[#12355B]/40',
+  },
+];
+
+const TERRITORIAL_PHASES = [
+  {
+    phase: 'Phase 1 • Active',
+    island: 'Grande Comore (Ngazidja)',
+    zone: 'Zone pilote — Moroni et périphérie',
+    active: true,
+  },
+  {
+    phase: 'Phase 2',
+    island: 'Anjouan (Ndzuwani)',
+    zone: 'Ouverture progressive — Mutsamudu',
+    active: false,
+  },
+  {
+    phase: 'Phase 3',
+    island: 'Mohéli (Mwali)',
+    zone: 'Extension nationale — Fomboni',
+    active: false,
+  },
+];
 
 export const AboutPage: React.FC = () => {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [galleryImages, setGalleryImages] = useState({
+    community: '/images/mentors-community.jpg',
+    success: '/images/student-success.jpg',
+  });
 
   useEffect(() => {
-    apiClient.get('/cms/partners/').then((res) => {
-      const data = extractResults<Partner>(res.data);
-      if (data.length) setPartners(data);
-    }).catch(() => {});
+    apiClient
+      .get('/cms/partners/')
+      .then((res) => {
+        const data = extractResults<Partner>(res.data);
+        if (data.length) setPartners(data);
+      })
+      .catch(() => {});
 
-    apiClient.get('/cms/milestones/').then((res) => {
-      const data = extractResults<Milestone>(res.data);
-      if (data.length) setMilestones(data);
-    }).catch(() => {});
+    apiClient
+      .get('/cms/milestones/')
+      .then((res) => {
+        const data = extractResults<Milestone>(res.data);
+        if (data.length) setMilestones(data);
+      })
+      .catch(() => {});
+
+    fetch('/site-images.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg) {
+          setGalleryImages({
+            community: cfg.communaute_about || '/images/mentors-community.jpg',
+            success: cfg.reussite_programmes || '/images/student-success.jpg',
+          });
+        }
+      })
+      .catch(() => {});
   }, []);
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-      {/* 1. Header */}
-      <div className="text-center space-y-4 max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 text-brand-blue text-xs font-semibold">
-          <BookOpen className="w-4 h-4" /> Projet associatif de solidarité éducative
-        </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-brand-blue tracking-tight">
-          Donner à chaque enfant comorien les mêmes chances de réussir
-        </h1>
-        <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-          Née de la volonté commune de la diaspora en France et des acteurs éducatifs aux Comores, notre initiative organise un soutien scolaire bénévole, gratuit, rigoureusement documenté et sécurisé.
-        </p>
-      </div>
+    <div className="bg-[#F7FAFC] pb-16">
+      {/* 1. En-tête éditorial JeMentore */}
+      <section className="relative bg-[#12355B] text-white overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
+        <img
+          src="/logo-icon.png"
+          alt=""
+          aria-hidden="true"
+          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-80 h-80 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
+        />
 
-      {/* 2. Notre Mission & Vision */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
-        <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-teal-50 text-brand-teal flex items-center justify-center font-bold">
-              <Target className="w-6 h-6" />
-            </div>
-            <h2 className="text-2xl font-bold text-slate-900">Notre Mission</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Identifier les élèves en difficulté scolaire aux Comores (primaire, collège, lycée), mobiliser des bénévoles qualifiés, organiser des binômes sur mesure et assurer un suivi hebdomadaire factuel des progrès et des blocages.
-            </p>
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-16 text-center space-y-5">
+          <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Projet associatif &bull; Solidarité éducative</span>
           </div>
-          <ul className="space-y-2 text-xs text-slate-700 pt-2 border-t border-slate-100">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-brand-teal shrink-0" />
-              <span>Accès 100% gratuit, sans discrimination financière</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-brand-teal shrink-0" />
-              <span>Attribution basée sur les besoins réels et compétences</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-brand-teal shrink-0" />
-              <span>Suivi documenté après chaque séance de tutorat</span>
-            </li>
-          </ul>
-        </div>
 
-        <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-sm space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-brand-blue flex items-center justify-center font-bold">
-              <Heart className="w-6 h-6" />
-            </div>
-            <h2 className="text-2xl font-bold text-slate-900">Notre Vision</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Faire en sorte qu'aucun élève ne soit laissé pour compte face aux examens (Brevet, Baccalauréat) ou aux fondamentaux de lecture et de calcul, en créant un pont de solidarité durable et bienveillant entre la France et les Comores.
-            </p>
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">
+            Donner à chaque élève les mêmes chances de réussir
+          </h1>
+
+          {/* Signature 4 couleurs du logo */}
+          <div className="jm-hero-enter jm-delay-100 inline-flex items-center justify-center gap-1.5" aria-hidden="true">
+            <span className="w-5 h-1.5 rounded-full bg-white/50" />
+            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
           </div>
-          <ul className="space-y-2 text-xs text-slate-700 pt-2 border-t border-slate-100">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-brand-blue shrink-0" />
-              <span>Valorisation des compétences de la diaspora et des enseignants locaux</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-brand-blue shrink-0" />
-              <span>Transparence absolue dans la gestion des ressources</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-brand-blue shrink-0" />
-              <span>Protection inconditionnelle de l'enfance</span>
-            </li>
-          </ul>
-        </div>
-      </div>
 
-      {/* Galerie visuelle : Nos mentors et la réussite de nos élèves */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
-          <img
-            src="/images/mentors-community.jpg"
-            alt="Communauté des mentors JeMentore"
-            className="w-full h-80 object-cover object-center group-hover:scale-105 transition-transform duration-500"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">
-            <div className="text-white space-y-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-300">Collectif engagé</span>
-              <h3 className="text-lg font-bold">Une communauté unie pour l'éducation</h3>
-              <p className="text-xs text-slate-200">Étudiants, enseignants et passionnés mobilisés chaque semaine.</p>
-            </div>
+          <p className="jm-hero-enter jm-delay-200 text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
+            Née de la volonté commune de la diaspora en France et des acteurs éducatifs aux Comores, JeMentore organise un soutien scolaire bénévole, gratuit, structuré et sécurisé.
+          </p>
+
+          <div className="jm-hero-enter jm-delay-300 flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              to="/devenir-benevole"
+              className="jm-btn-shine inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 transition-all"
+            >
+              <HeartHandshake className="w-4 h-4" />
+              <span>Devenir bénévole</span>
+            </Link>
+            <Link
+              to="/demande-soutien"
+              className="jm-btn-shine inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 transition-all"
+            >
+              <span>Trouver un mentor</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/charte-ethique"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-xs sm:text-sm transition-colors"
+            >
+              <ShieldCheck className="w-4 h-4 text-[#FFB627]" />
+              <span>Charte éthique</span>
+            </Link>
           </div>
         </div>
 
-        <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
-          <img
-            src="/images/student-success.jpg"
-            alt="Réussite et confiance des élèves JeMentore"
-            className="w-full h-80 object-cover object-top group-hover:scale-105 transition-transform duration-500"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">
-            <div className="text-white space-y-1">
-              <span className="text-xs font-bold uppercase tracking-wider text-amber-300">Fierté &amp; Progression</span>
-              <h3 className="text-lg font-bold">Révéler le plein potentiel de chaque élève</h3>
-              <p className="text-xs text-slate-200">Des progrès mesurables et une confiance retrouvée en classe.</p>
-            </div>
-          </div>
-        </div>
-      </div>
+        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
+      </section>
 
-      {/* 3. NOTRE HISTOIRE & GENÈSE DU PROJET (CMS) */}
-      {milestones.length > 0 && (
-        <div className="space-y-10">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-brand-teal text-xs font-semibold">
-              <History className="w-4 h-4" /> Les Origines du Projet
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-brand-blue">
-              Notre Histoire : de l'étincelle à la mobilisation
-            </h2>
-            <p className="text-slate-600 text-sm max-w-xl mx-auto leading-relaxed">
-              Comment une poignée d'enseignants aux Comores et de bénévoles de la diaspora en France ont bâti un pont éducatif durable.
-            </p>
-          </div>
-
-          <div className="relative border-l-2 border-teal-500/30 ml-4 sm:ml-28 space-y-8 pl-6 sm:pl-8 py-2">
-            {milestones.map((m) => (
-              <div key={m.id} className="relative group">
-                {/* Pastille interactive sur l'axe vertical */}
-                <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-7 h-7 rounded-full bg-white border-2 border-brand-teal flex items-center justify-center text-brand-teal shadow-xs group-hover:bg-brand-teal group-hover:text-white transition-colors">
-                  <span className="w-2 h-2 rounded-full bg-current"></span>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 space-y-16 relative z-10">
+        {/* 2. Notre Mission & Notre Vision */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
+          <Reveal variant="left" delay={0}>
+            <article className="h-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+              <div className="h-1.5 w-full bg-[#0E7C86]" />
+              <div className="p-7 sm:p-8 space-y-4 flex-1">
+                <div className="w-12 h-12 rounded-2xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center">
+                  <Target className="w-6 h-6" />
                 </div>
+                <h2 className="font-display text-2xl font-bold text-[#12355B]">Notre Mission</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Identifier les élèves ayant besoin d’un appui scolaire aux Comores (primaire, collège, lycée), mobiliser des bénévoles qualifiés, constituer des binômes adaptés et assurer un suivi hebdomadaire factuel des progrès.
+                </p>
+              </div>
+              <ul className="px-7 sm:px-8 pb-7 pt-4 border-t border-slate-100 space-y-2.5 text-xs sm:text-sm text-[#12355B] font-medium">
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#0E7C86] shrink-0" />
+                  <span>Accès 100 % gratuit, sans barrière financière</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#0E7C86] shrink-0" />
+                  <span>Mise en relation ciblée selon les matières et créneaux</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#0E7C86] shrink-0" />
+                  <span>Carnet de liaison documenté après chaque séance</span>
+                </li>
+              </ul>
+            </article>
+          </Reveal>
 
-                {/* Année mise en valeur sur grand écran à gauche de la frise */}
-                <div className="hidden sm:block absolute -left-28 top-1.5 w-20 text-right">
-                  <span className="text-lg font-extrabold text-brand-blue tracking-tight">
-                    {m.year}
+          <Reveal variant="right" delay={90}>
+            <article className="h-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+              <div className="h-1.5 w-full bg-[#FFB627]" />
+              <div className="p-7 sm:p-8 space-y-4 flex-1">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFB627]/20 text-[#12355B] flex items-center justify-center">
+                  <Heart className="w-6 h-6" />
+                </div>
+                <h2 className="font-display text-2xl font-bold text-[#12355B]">Notre Vision</h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Faire en sorte qu’aucun élève ne soit laissé de côté face aux examens (Brevet, Baccalauréat) ou aux fondamentaux de lecture et de calcul, en bâtissant un pont de solidarité durable entre la France et les Comores.
+                </p>
+              </div>
+              <ul className="px-7 sm:px-8 pb-7 pt-4 border-t border-slate-100 space-y-2.5 text-xs sm:text-sm text-[#12355B] font-medium">
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFB627] shrink-0" />
+                  <span>Mobilisation des compétences de la diaspora et du terrain</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFB627] shrink-0" />
+                  <span>Transparence complète dans la gestion des ressources</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#FFB627] shrink-0" />
+                  <span>Protection inconditionnelle et anonymisation des mineurs</span>
+                </li>
+              </ul>
+            </article>
+          </Reveal>
+        </section>
+
+        {/* 3. Galerie terrain animée */}
+        <section className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+          <Reveal variant="left" delay={0}>
+            <div className="rounded-3xl overflow-hidden shadow-md border border-slate-200 group relative bg-[#12355B]">
+              <img
+                src={galleryImages.community}
+                alt="Communauté des mentors JeMentore"
+                className="w-full h-72 sm:h-80 object-cover object-center group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0F2C4D]/90 via-[#0F2C4D]/30 to-transparent flex items-end p-6 sm:p-7">
+                <div className="text-white space-y-1.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#0E7C86] text-white text-[11px] font-bold uppercase tracking-wider">
+                    Collectif engagé
                   </span>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs hover:shadow-md transition-shadow space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="sm:hidden font-extrabold text-brand-blue text-sm">
-                      {m.year}
-                    </span>
-                    {m.tag && (
-                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-50 text-brand-blue">
-                        {m.tag}
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-bold text-base sm:text-lg text-slate-900">
-                    {m.title}
+                  <h3 className="font-display text-lg sm:text-xl font-bold">
+                    Une communauté unie pour l’éducation
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
-                    {m.description}
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    Étudiants, enseignants et professionnels mobilisés chaque semaine.
                   </p>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          </Reveal>
 
-      {/* 4. Organisation & Équipe (Cahier des charges Chapitre 15) */}
-      <div className="space-y-6">
-        <div className="text-center max-w-xl mx-auto space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold text-brand-blue">
-            Organisation & Gouvernance
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
-            Une structure claire avec séparation stricte des rôles pour garantir la sécurité et l'éthique.
-          </p>
-        </div>
+          <Reveal variant="right" delay={100}>
+            <div className="rounded-3xl overflow-hidden shadow-md border border-slate-200 group relative bg-[#12355B]">
+              <img
+                src={galleryImages.success}
+                alt="Réussite et confiance des élèves JeMentore"
+                className="w-full h-72 sm:h-80 object-cover object-top group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0F2C4D]/90 via-[#0F2C4D]/30 to-transparent flex items-end p-6 sm:p-7">
+                <div className="text-white space-y-1.5">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFB627] text-[#12355B] text-[11px] font-bold uppercase tracking-wider">
+                    Fierté &amp; Progression
+                  </span>
+                  <h3 className="font-display text-lg sm:text-xl font-bold">
+                    Révéler le potentiel de chaque élève
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    Un suivi régulier pour ancrer la méthodologie et la confiance en classe.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-brand-teal uppercase tracking-wide">Pédagogie</span>
-            <h3 className="font-bold text-base text-slate-900">Coordination Pédagogique</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Évalue les demandes des familles, valide la priorité pédagogique, supervise les binômes et analyse les comptes rendus de séance.
-            </p>
-          </div>
+        {/* 4. Notre Histoire & Genèse du Projet (CMS, affiché si des étapes existent) */}
+        {milestones.length > 0 && (
+          <section className="space-y-10">
+            <Reveal>
+              <div className="text-center max-w-2xl mx-auto space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold">
+                  <History className="w-3.5 h-3.5" /> Les Origines du Projet
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
+                  Notre histoire : de l’initiative à l’action
+                </h2>
+                <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
+                  Comment enseignants sur place et bénévoles de la diaspora ont bâti un pont éducatif durable.
+                </p>
+              </div>
+            </Reveal>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-rose-600 uppercase tracking-wide">Protection</span>
-            <h3 className="font-bold text-base text-slate-900">Référent Protection Mineurs</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Fonction étanche dédiée à la réception des signalements sensibles, à l'application de la charte et à la gestion des protocoles d'urgence.
-            </p>
-          </div>
+            <div className="relative border-l-2 border-[#0E7C86]/30 ml-4 sm:ml-28 space-y-6 pl-6 sm:pl-8 py-2">
+              {milestones.map((m, idx) => (
+                <Reveal key={m.id} delay={idx * 70}>
+                  <div className="relative group">
+                    <div className="absolute -left-[31px] sm:-left-[39px] top-2 w-6 h-6 rounded-full bg-white border-2 border-[#0E7C86] flex items-center justify-center text-[#0E7C86] shadow-xs group-hover:bg-[#0E7C86] group-hover:text-white transition-colors">
+                      <span className="w-2 h-2 rounded-full bg-current" />
+                    </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wide">Gestion</span>
-            <h3 className="font-bold text-base text-slate-900">Responsable Financier</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Assure la conformité comptable, le contrôle des factures (connectivité, livrets scolaires) et la publication des comptes publics.
-            </p>
-          </div>
+                    <div className="hidden sm:block absolute -left-28 top-1.5 w-20 text-right">
+                      <span className="font-display text-lg font-extrabold text-[#12355B] tracking-tight">
+                        {m.year}
+                      </span>
+                    </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-brand-blue uppercase tracking-wide">Bénévoles</span>
-            <h3 className="font-bold text-base text-slate-900">Responsable des Bénévoles</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Accompagne les nouveaux tuteurs, vérifie les compétences déclarées et organise les modules de formation à la charte.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-amber-600 uppercase tracking-wide">Terrain</span>
-            <h3 className="font-bold text-base text-slate-900">Relais Locaux aux Comores</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Points de contact physiques à Moroni (Ngazidja), Mutsamudu (Ndzuwani) et Mohéli pour la remise de matériel et le contact avec les écoles.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Numérique</span>
-            <h3 className="font-bold text-base text-slate-900">Support Technique & Data</h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Garantit l'anonymisation des bases de données, l'accessibilité sur connexions lentes et la sécurité des accès administratifs.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Zone d'intervention & Extension progressive */}
-      <div className="bg-cyan-950 text-white rounded-3xl p-8 sm:p-10 space-y-6">
-        <div className="space-y-2">
-          <span className="text-xs font-bold text-teal-400 uppercase tracking-wider">
-            Périmètre d'action
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold">
-            Déploiement Pilote aux Comores
-          </h2>
-          <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
-            Le dispositif démarre dans une zone pilote à Moroni et en Grande Comore (Ngazidja). Son extension aux îles d'Anjouan (Ndzuwani) et Mohéli (Mwali) s'effectue après chaque évaluation semestrielle des résultats et des retours de terrain.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-          <div className="bg-white/10 rounded-2xl p-4 border border-white/10 space-y-1">
-            <span className="text-xs text-teal-300 font-bold block">Phase 1 (Active)</span>
-            <div className="font-bold text-base">Grande Comore (Ngazidja)</div>
-            <span className="text-xs text-slate-400">Zone pilote • Moroni et périphérie</span>
-          </div>
-          <div className="bg-white/10 rounded-2xl p-4 border border-white/10 space-y-1">
-            <span className="text-xs text-teal-300 font-bold block">Phase 2</span>
-            <div className="font-bold text-base">Anjouan (Ndzuwani)</div>
-            <span className="text-xs text-slate-400">Ouverture progressive • Mutsamudu</span>
-          </div>
-          <div className="bg-white/10 rounded-2xl p-4 border border-white/10 space-y-1">
-            <span className="text-xs text-teal-300 font-bold block">Phase 3</span>
-            <div className="font-bold text-base">Mohéli (Mwali)</div>
-            <span className="text-xs text-slate-400">Extension nationale • Fomboni</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. Écosystème & Partenaires Associés (CMS) */}
-      {partners.length > 0 && (
-        <div className="space-y-6">
-          <div className="text-center max-w-xl mx-auto space-y-2">
-            <span className="text-xs font-bold text-brand-teal uppercase tracking-wider">
-              Alliances & Soutiens
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-brand-blue">
-              Nos partenaires officiels
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Des organisations unies pour la réussite des élèves et l'égalité des chances.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {partners.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-3"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                      {p.category_display || p.category}
-                    </span>
-                    {p.website_url && (
-                      <a
-                        href={p.website_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-slate-400 hover:text-brand-teal"
-                        title="Site web"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                  </div>
-                  <div className="flex items-start gap-3">
-                    {p.logo_url ? (
-                      <img
-                        src={p.logo_url}
-                        alt={p.name}
-                        className="w-10 h-10 rounded-xl object-cover border border-slate-100 shrink-0"
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-xl bg-cyan-50 text-brand-teal flex items-center justify-center shrink-0">
-                        <Building2 className="w-5 h-5" />
+                    <div className="bg-white rounded-3xl border border-slate-200 hover:border-[#0E7C86]/50 p-5 sm:p-6 shadow-xs hover:shadow-lg transition-all duration-300 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="sm:hidden font-display font-extrabold text-[#12355B] text-sm">
+                          {m.year}
+                        </span>
+                        {m.tag && (
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#0E7C86]/10 text-[#0A6B74]">
+                            {m.tag}
+                          </span>
+                        )}
                       </div>
-                    )}
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-xs sm:text-sm">
-                        {p.name}
+                      <h3 className="font-display font-bold text-base sm:text-lg text-[#12355B]">
+                        {m.title}
                       </h3>
-                      {p.description && (
-                        <p className="text-[11px] text-slate-500 mt-1 leading-snug">
-                          {p.description}
-                        </p>
-                      )}
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        {m.description}
+                      </p>
                     </div>
                   </div>
-                </div>
-                {p.website_url && (
-                  <div className="pt-2 border-t border-slate-100 text-[11px] text-brand-teal font-medium">
-                    <a
-                      href={p.website_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline flex items-center gap-1"
-                    >
-                      <span>En savoir plus</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </a>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )}
 
-      {/* 6. Call to action */}
-      <div className="text-center pt-6 space-y-4">
-        <h3 className="text-xl font-bold text-slate-900">
-          Vous souhaitez soutenir ou participer à cette aventure humaine ?
-        </h3>
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <Link
-            to="/devenir-benevole"
-            className="px-6 py-3 rounded-xl bg-brand-teal text-white font-bold text-sm shadow hover:bg-teal-700 transition-colors"
-          >
-            Rejoindre comme bénévole
-          </Link>
-          <Link
-            to="/contact"
-            className="px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors"
-          >
-            Nous contacter
-          </Link>
-        </div>
+        {/* 5. Organisation & Gouvernance */}
+        <section className="space-y-8">
+          <Reveal>
+            <div className="text-center max-w-2xl mx-auto space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#12355B]/10 text-[#12355B] text-xs font-bold uppercase tracking-wider">
+                <Users className="w-3.5 h-3.5 text-[#0E7C86]" /> Gouvernance
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
+                Organisation &amp; séparation des rôles
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Une structure claire avec des responsabilités distinctes pour garantir qualité pédagogique, transparence et protection des mineurs.
+              </p>
+            </div>
+          </Reveal>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+            {GOVERNANCE_POLES.map((pole, idx) => {
+              const Icon = pole.icon;
+              return (
+                <Reveal key={pole.title} variant="scale" delay={idx * 55}>
+                  <article
+                    className={`h-full bg-white rounded-3xl border border-slate-200 ${pole.borderHover} p-6 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-300 space-y-3`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider ${pole.badgeCls}`}
+                      >
+                        {pole.tag}
+                      </span>
+                      <div className="w-9 h-9 rounded-xl bg-[#F7FAFC] border border-slate-200/80 text-[#12355B] flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <h3 className="font-display font-bold text-base text-[#12355B]">
+                      {pole.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {pole.desc}
+                    </p>
+                  </article>
+                </Reveal>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 6. Périmètre d'action & déploiement aux Comores */}
+        <Reveal variant="scale">
+          <section className="relative overflow-hidden bg-[#12355B] text-white rounded-3xl p-7 sm:p-10 shadow-[0_24px_60px_-20px_rgba(18,53,91,0.45)] space-y-7">
+            <div className="absolute inset-0 jm-dot-grid opacity-25 pointer-events-none" aria-hidden="true" />
+            <img
+              src="/logo-icon.png"
+              alt=""
+              aria-hidden="true"
+              className="hidden sm:block pointer-events-none select-none absolute -right-10 -bottom-10 w-60 h-60 brightness-0 invert opacity-[0.09] jm-watermark-drift"
+            />
+
+            <div className="relative z-10 space-y-2 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFB627] uppercase tracking-wider">
+                <Compass className="w-4 h-4" /> Périmètre d’action
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold">
+                Déploiement progressif aux Comores
+              </h2>
+              <p className="text-slate-200 text-xs sm:text-sm leading-relaxed">
+                Le dispositif démarre en phase pilote en Grande Comore (Ngazidja) puis s’étend progressivement à Anjouan (Ndzuwani) et Mohéli (Mwali) selon les évaluations de terrain.
+              </p>
+            </div>
+
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {TERRITORIAL_PHASES.map((item) => (
+                <div
+                  key={item.island}
+                  className={`rounded-2xl p-5 border transition-colors space-y-1.5 ${
+                    item.active
+                      ? 'bg-[#0E7C86]/35 border-[#FFB627]/60'
+                      : 'bg-white/[0.08] border-white/15 hover:bg-white/[0.12]'
+                  }`}
+                >
+                  <span
+                    className={`text-xs font-bold block ${
+                      item.active ? 'text-[#FFB627]' : 'text-teal-200'
+                    }`}
+                  >
+                    {item.phase}
+                  </span>
+                  <div className="font-display font-bold text-base text-white">{item.island}</div>
+                  <p className="text-xs text-slate-200">{item.zone}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </Reveal>
+
+        {/* 7. Partenaires officiels (CMS, affiché si au moins 1 partenaire) */}
+        {partners.length > 0 && (
+          <section className="space-y-8">
+            <Reveal>
+              <div className="text-center max-w-2xl mx-auto space-y-2">
+                <span className="text-xs font-bold text-[#0A6B74] uppercase tracking-wider">
+                  Alliances &amp; Soutiens
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
+                  Nos partenaires officiels
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Des organisations unies pour la réussite des élèves et l’égalité des chances.
+                </p>
+              </div>
+            </Reveal>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {partners.map((p, idx) => (
+                <Reveal key={p.id} delay={idx * 55}>
+                  <div className="h-full bg-white rounded-3xl border border-slate-200 hover:border-[#0E7C86]/50 p-6 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F7FAFC] border border-slate-200 text-[#12355B]">
+                          {p.category_display || p.category}
+                        </span>
+                        {p.website_url && (
+                          <a
+                            href={p.website_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-slate-400 hover:text-[#0E7C86] transition-colors"
+                            title="Site web"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                        )}
+                      </div>
+                      <div className="flex items-start gap-3">
+                        {p.logo_url ? (
+                          <img
+                            src={p.logo_url}
+                            alt={p.name}
+                            className="w-11 h-11 rounded-xl object-cover border border-slate-100 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
+                            <Building2 className="w-5 h-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="font-display font-bold text-[#12355B] text-sm">
+                            {p.name}
+                          </h3>
+                          {p.description && (
+                            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                              {p.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    {p.website_url && (
+                      <div className="pt-3 border-t border-slate-100 text-xs text-[#0A6B74] font-semibold">
+                        <a
+                          href={p.website_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>En savoir plus</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 8. Appel à rejoindre l'aventure */}
+        <Reveal variant="scale">
+          <section className="relative overflow-hidden rounded-3xl bg-white border border-slate-200 p-8 sm:p-12 text-center shadow-sm space-y-6">
+            <div className="h-1 w-full jm-logo-bar absolute top-0 left-0 right-0" aria-hidden="true" />
+            <div className="space-y-2 max-w-2xl mx-auto">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
+                Participer au projet éducatif
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Rejoignez nos tuteurs bénévoles, inscrivez un élève ou échangez avec notre coordination sur un partenariat.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3.5">
+              <Link
+                to="/devenir-benevole"
+                className="jm-btn-shine inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all"
+              >
+                <HeartHandshake className="w-4 h-4" />
+                <span>Rejoindre comme bénévole</span>
+              </Link>
+              <Link
+                to="/demande-soutien"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-xs sm:text-sm shadow-md transition-all"
+              >
+                <span>Trouver un mentor</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/contact"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full border border-slate-200 text-[#12355B] hover:bg-slate-50 font-bold text-xs sm:text-sm transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+                <span>Nous contacter</span>
+              </Link>
+            </div>
+          </section>
+        </Reveal>
       </div>
     </div>
   );

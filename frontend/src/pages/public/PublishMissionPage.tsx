@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults, formatApiError } from '../../api/client';
 import { Subject, DEFAULT_SUBJECTS } from '../../types';
+import { Reveal } from '../../components/Reveal';
 import {
   Building2,
   User,
@@ -391,6 +392,7 @@ export const PublishMissionPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-6">
           {/* ── Groupe 1 : Qui publie ? ── */}
+          <Reveal variant="up">
           <section
             id="section-publiant"
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5 scroll-mt-24"
@@ -597,8 +599,10 @@ export const PublishMissionPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* ── Groupe 2 : La mission ── */}
+          <Reveal variant="up">
           <section
             id="section-mission"
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5 scroll-mt-24"
@@ -797,8 +801,10 @@ export const PublishMissionPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* ── Groupe 3 : Contenu de la mission ── */}
+          <Reveal variant="up">
           <section
             id="section-contenu"
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5 scroll-mt-24"
@@ -929,8 +935,10 @@ export const PublishMissionPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* ── Groupe 4 : Calendrier, récapitulatif & charte ── */}
+          <Reveal variant="scale">
           <section
             id="section-calendrier"
             className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5 scroll-mt-24"
@@ -1052,6 +1060,7 @@ export const PublishMissionPage: React.FC = () => {
               </div>
             </div>
           </section>
+          </Reveal>
 
           {/* Bouton d'envoi unique bien visible */}
           <button
@@ -1075,6 +1084,7 @@ export const PublishMissionPage: React.FC = () => {
         </form>
 
         {/* Encart d'aide */}
+        <Reveal variant="up">
         <aside className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-[#FFB627]/20 text-[#12355B] flex items-center justify-center shrink-0">
@@ -1106,6 +1116,7 @@ export const PublishMissionPage: React.FC = () => {
             </Link>
           </div>
         </aside>
+        </Reveal>
       </div>
     </div>
   );

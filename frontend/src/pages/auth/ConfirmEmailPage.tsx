@@ -87,7 +87,7 @@ export const ConfirmEmailPage: React.FC = () => {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-14 text-slate-800">
-      <div className="bg-white rounded-3xl border border-slate-200 p-7 sm:p-9 shadow-lg shadow-[#12355B]/5 text-center space-y-5">
+      <div className="jm-hero-scale bg-white rounded-3xl border border-slate-200 p-7 sm:p-9 shadow-lg shadow-[#12355B]/5 text-center space-y-5">
         <Link to="/" className="inline-block">
           <img src="/logo.png" alt="JeMentore" className="h-14 w-auto mx-auto object-contain" />
         </Link>

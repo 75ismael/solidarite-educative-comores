@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults } from '../../api/client';
+import { Reveal } from '../../components/Reveal';
 import { ShieldAlert, Lock, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
 
 interface ConfidentialReportItem {
@@ -66,7 +67,7 @@ export const SafeguardingDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="space-y-2">
+      <div className="jm-hero-enter space-y-2">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold">
           <Lock className="w-3.5 h-3.5" /> Espace Restreint — Référent Protection des Mineurs (F15)
         </div>
@@ -78,6 +79,7 @@ export const SafeguardingDashboard: React.FC = () => {
         </p>
       </div>
 
+      <Reveal variant="up">
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
         <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <h2 className="font-bold text-sm text-slate-800">
@@ -140,11 +142,12 @@ export const SafeguardingDashboard: React.FC = () => {
           </div>
         )}
       </div>
+      </Reveal>
 
       {/* Modal Traitement Signalement */}
       {selectedReport && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+          <div className="jm-hero-scale bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
             <div className="flex items-start justify-between border-b border-slate-100 pb-3">
               <div>
                 <span className="text-xs font-bold font-mono text-rose-700 bg-rose-50 px-2 py-0.5 rounded">

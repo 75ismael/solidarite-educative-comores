@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../../api/client';
 import { Reveal } from '../../components/Reveal';
+import { SocialLinks } from '../../components/SocialLinks';
 import {
   Mail,
   Phone,
@@ -365,6 +366,13 @@ export const ContactPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
+              </div>
+            </Reveal>
+
+            {/* Réseaux sociaux */}
+            <Reveal variant="up" delay={140}>
+              <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+                <SocialLinks variant="light" />
               </div>
             </Reveal>
 

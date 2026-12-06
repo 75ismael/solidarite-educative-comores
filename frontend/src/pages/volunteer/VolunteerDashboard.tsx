@@ -4,6 +4,7 @@ import { Pairing, TutoringSession, VolunteerProfile, SessionReport } from '../..
 import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { LearningObjectivesModal } from '../../components/LearningObjectivesModal';
+import { Reveal } from '../../components/Reveal';
 import {
   Calendar,
   Clock,
@@ -330,7 +331,7 @@ export const VolunteerDashboard: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#0B0817] text-slate-100 pb-16 selection:bg-purple-600/30 selection:text-white">
       {/* ── BANDEAU HERO DU PORTAIL BÉNÉVOLE ── */}
-      <div className="bg-gradient-to-r from-[#170E33] via-[#100A26] to-[#0A0717] border-b border-[#281F4B] text-white shadow-xl shadow-purple-950/20">
+      <div className="jm-hero-enter bg-gradient-to-r from-[#170E33] via-[#100A26] to-[#0A0717] border-b border-[#281F4B] text-white shadow-xl shadow-purple-950/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             
@@ -533,6 +534,7 @@ export const VolunteerDashboard: React.FC = () => {
         )}
 
         {/* ── CARTES KPI STATISTIQUES ── */}
+        <Reveal variant="up">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="bg-[#140F2D] rounded-2xl p-4 sm:p-5 border border-[#281F4B] shadow-lg shadow-purple-950/10 space-y-1 hover:border-purple-500/40 transition-all">
             <div className="flex items-center justify-between text-slate-400">
@@ -578,6 +580,7 @@ export const VolunteerDashboard: React.FC = () => {
             <p className="text-[11px] text-slate-400">Présence constatée en séance</p>
           </div>
         </div>
+        </Reveal>
 
         {/* ══════════════════════════════════════════════════════════════ */}
         {/* ONGLET 1 : VUE D'ENSEMBLE                                      */}

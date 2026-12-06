@@ -95,7 +95,7 @@ export const LearningObjectivesModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#070512]/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#140F2D] border border-[#281F4B] rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
+      <div className="jm-hero-scale bg-[#140F2D] border border-[#281F4B] rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
         {/* Header */}
         <div className="p-6 border-b border-[#281F4B] flex items-start justify-between bg-[#100A26]">
           <div>

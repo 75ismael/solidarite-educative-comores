@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
+import { Reveal } from '../../components/Reveal';
 import { Award, Printer, CheckCircle2, TrendingUp, Users, BookOpen, Clock, ShieldCheck } from 'lucide-react';
 
 interface ImpactData {
@@ -50,6 +51,7 @@ export const ImpactReportPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 print:p-0 print:m-0">
       {/* Barre d'action hors impression */}
+      <Reveal variant="up">
       <div className="flex items-center justify-between border-b border-slate-200 pb-4 print:hidden">
         <div>
           <span className="text-xs font-bold text-brand-teal uppercase tracking-wide">
@@ -68,8 +70,10 @@ export const ImpactReportPage: React.FC = () => {
           Imprimer / Exporter PDF
         </button>
       </div>
+      </Reveal>
 
       {/* DOCUMENT DU RAPPORT */}
+      <Reveal variant="scale">
       <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 shadow-sm space-y-8 print:border-none print:shadow-none print:p-2">
         {/* En-tête officiel */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-brand-teal pb-6">
@@ -196,6 +200,7 @@ export const ImpactReportPage: React.FC = () => {
           Document généré électroniquement par la Plateforme de Solidarité Éducative Comores. Conforme aux articles F16 et F21 du cahier des charges associatif.
         </div>
       </div>
+      </Reveal>
     </div>
   );
 };

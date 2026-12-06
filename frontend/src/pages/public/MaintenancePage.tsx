@@ -12,6 +12,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { Reveal } from '../../components/Reveal';
 
 export const MaintenancePage: React.FC = () => {
   const [checking, setChecking] = useState(false);
@@ -63,6 +64,7 @@ export const MaintenancePage: React.FC = () => {
         </div>
 
         {/* 3 Cartes informatives rassurantes */}
+        <Reveal variant="up">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
           <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
             <div className="w-8 h-8 rounded-lg bg-teal-50 text-brand-teal flex items-center justify-center">
@@ -94,6 +96,7 @@ export const MaintenancePage: React.FC = () => {
             </p>
           </div>
         </div>
+        </Reveal>
 
         {/* Message de test d'état en direct */}
         {statusMessage && (

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, formatApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { Reveal } from '../../components/Reveal';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -262,6 +263,7 @@ export const ConfidentialReportPage: React.FC = () => {
 
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
               {/* Groupe 1 : Situation constatée */}
+              <Reveal variant="up">
               <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                 <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
                   <div className="w-9 h-9 rounded-xl bg-[#F26B4F]/15 text-[#D95338] flex items-center justify-center shrink-0">
@@ -337,8 +339,10 @@ export const ConfidentialReportPage: React.FC = () => {
                   </div>
                 </div>
               </section>
+              </Reveal>
 
               {/* Groupe 2 : Coordonnées de suivi */}
+              <Reveal variant="up">
               <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
                 <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
                   <div className="w-9 h-9 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
@@ -386,6 +390,7 @@ export const ConfidentialReportPage: React.FC = () => {
                   </div>
                 </div>
               </section>
+              </Reveal>
 
               {/* Bouton unique bien visible */}
               <button
@@ -410,6 +415,7 @@ export const ConfidentialReportPage: React.FC = () => {
         )}
 
         {/* Encart charte & contact */}
+        <Reveal variant="up">
         <aside className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
@@ -441,6 +447,7 @@ export const ConfidentialReportPage: React.FC = () => {
             </Link>
           </div>
         </aside>
+        </Reveal>
       </div>
     </div>
   );
