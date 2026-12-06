@@ -962,21 +962,15 @@ export const RequestSupportPage: React.FC = () => {
             Si vous rencontrez une difficulté, notre équipe peut enregistrer la demande avec vous par téléphone, WhatsApp ou e-mail :
           </p>
           <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#12355B]">
-            <a
-              href="tel:+2693321122"
-              className="inline-flex items-center gap-1.5 text-[#0A6B74] hover:underline"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              +269 332 11 22
-            </a>
-            <a
-              href="mailto:contact@jementore.fr"
-              className="inline-flex items-center gap-1.5 text-[#0A6B74] hover:underline"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              contact@jementore.fr
-            </a>
-            <Link to="/contact" className="text-[#12355B] underline hover:text-[#0E7C86]">
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <Phone className="w-3.5 h-3.5 text-[#0E7C86]" />
+              Téléphone / WhatsApp : À définir
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-slate-600">
+              <Mail className="w-3.5 h-3.5 text-[#0E7C86]" />
+              Email : À définir
+            </span>
+            <Link to="/contact" className="text-[#0A6B74] underline hover:text-[#12355B]">
               Page de contact &rarr;
             </Link>
           </div>

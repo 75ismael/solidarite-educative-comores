@@ -169,3 +169,97 @@ export const ScrollProgressBar: React.FC = () => {
   );
 };
 
+export const ScrollLogoSpinner: React.FC = () => {
+  const [visible, setVisible] = useState(false);
+  const logoRef = useRef<HTMLImageElement>(null);
+  const angleRef = useRef(0);
+  const velocityRef = useRef(0);
+  const lastScrollYRef = useRef(0);
+  const lastTimeRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
+  const hideTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    lastScrollYRef.current = window.scrollY || document.documentElement.scrollTop;
+    lastTimeRef.current = performance.now();
+
+    const tick = () => {
+      angleRef.current = (angleRef.current + velocityRef.current) % 36000;
+      velocityRef.current *= 0.91;
+
+      if (logoRef.current) {
+        logoRef.current.style.transform = `rotate(${angleRef.current.toFixed(2)}deg)`;
+      }
+
+      if (Math.abs(velocityRef.current) > 0.08) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        velocityRef.current = 0;
+        rafRef.current = null;
+      }
+    };
+
+    const onScroll = () => {
+      const currentY = window.scrollY || document.documentElement.scrollTop;
+      const now = performance.now();
+      const deltaY = currentY - lastScrollYRef.current;
+      const dt = Math.max(8, now - lastTimeRef.current);
+
+      lastScrollYRef.current = currentY;
+      lastTimeRef.current = now;
+
+      if (Math.abs(deltaY) < 0.5) return;
+
+      // Vitesse angulaire proportionnelle à la vitesse de défilement (sens + vers le bas, - vers le haut)
+      const speedPxPerMs = deltaY / dt;
+      const impulse = Math.max(-24, Math.min(24, speedPxPerMs * 6.5));
+      velocityRef.current = velocityRef.current * 0.4 + impulse;
+
+      setVisible(true);
+
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+      }
+      hideTimerRef.current = window.setTimeout(() => {
+        setVisible(false);
+      }, 450);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 pointer-events-none select-none transition-all duration-300 ease-out ${
+        visible
+          ? 'opacity-100 scale-100 translate-y-0'
+          : 'opacity-0 scale-75 translate-y-2'
+      }`}
+    >
+      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-[0_14px_32px_-10px_rgba(18,53,91,0.3)] flex items-center justify-center p-2.5">
+        <img
+          ref={logoRef}
+          src="/logo-icon.png"
+          alt=""
+          className="w-full h-full object-contain will-change-transform"
+        />
+      </div>
+    </div>
+  );
+};
+

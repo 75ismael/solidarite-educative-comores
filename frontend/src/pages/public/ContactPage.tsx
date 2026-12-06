@@ -14,8 +14,6 @@ import {
   Clock,
   User,
   Tag,
-  Copy,
-  Check,
   ArrowRight,
   Globe,
 } from 'lucide-react';
@@ -39,17 +37,6 @@ export const ContactPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [copiedEmail, setCopiedEmail] = useState(false);
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText('contact@jementore.fr');
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2200);
-    } catch {
-      // Ignorer si le presse-papiers est bloqué
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,13 +101,10 @@ export const ContactPage: React.FC = () => {
               <Clock className="w-3.5 h-3.5 text-[#0E7C86]" />
               Réponse sous 48h
             </span>
-            <a
-              href="mailto:contact@jementore.fr"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 hover:border-[#0E7C86] text-[#12355B] font-semibold shadow-2xs transition-colors"
-            >
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[#12355B] font-semibold shadow-2xs">
               <Mail className="w-3.5 h-3.5 text-[#F26B4F]" />
-              contact@jementore.fr
-            </a>
+              Contact : À définir
+            </span>
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[#12355B] font-semibold shadow-2xs">
               <Globe className="w-3.5 h-3.5 text-[#FFB627]" />
               Coordination France &ndash; Comores
@@ -342,15 +326,12 @@ export const ContactPage: React.FC = () => {
                       </span>
                       <p className="text-xs text-slate-100 flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
-                        <span>Moroni, Quartier Coulée / Mtsangani</span>
+                        <span>Lieu : À définir</span>
                       </p>
-                      <a
-                        href="tel:+2693321122"
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-200 hover:text-[#FFB627] transition-colors font-medium"
-                      >
+                      <p className="inline-flex items-center gap-1.5 text-xs text-slate-200 font-medium">
                         <Phone className="w-3.5 h-3.5 text-[#FFB627] shrink-0" />
-                        <span>Tél : +269 332 11 22</span>
-                      </a>
+                        <span>Tél : À définir</span>
+                      </p>
                     </div>
 
                     {/* Relais 2 */}
@@ -360,52 +341,27 @@ export const ContactPage: React.FC = () => {
                       </span>
                       <p className="text-xs text-slate-100 flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
-                        <span>Mutsamudu Centre</span>
+                        <span>Lieu : À définir</span>
                       </p>
-                      <a
-                        href="mailto:relais-anjouan@jementore.fr"
-                        className="inline-flex items-center gap-1.5 text-xs text-slate-200 hover:text-[#FFB627] transition-colors font-medium"
-                      >
+                      <p className="inline-flex items-center gap-1.5 text-xs text-slate-200 font-medium">
                         <Mail className="w-3.5 h-3.5 text-[#FFB627] shrink-0" />
-                        <span>Contact : relais-anjouan@jementore.fr</span>
-                      </a>
+                        <span>Contact : À définir</span>
+                      </p>
                     </div>
 
                     {/* Relais 3 */}
-                    <div className="rounded-2xl bg-white/[0.08] border border-white/[0.12] p-4 space-y-2 hover:bg-white/[0.12] transition-colors">
+                    <div className="rounded-2xl bg-white/[0.08] border border-white/[0.12] p-4 space-y-1.5 hover:bg-white/[0.12] transition-colors">
                       <span className="font-display font-bold text-[#FFB627] text-xs sm:text-sm block">
                         Coordination France (Diaspora)
                       </span>
                       <p className="text-xs text-slate-100 flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
-                        <span>Paris / Marseille (Siège administratif)</span>
+                        <span>Lieu : À définir</span>
                       </p>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <a
-                          href="mailto:contact@jementore.fr"
-                          className="inline-flex items-center gap-1.5 text-xs text-slate-200 hover:text-[#FFB627] transition-colors font-medium"
-                        >
-                          <Mail className="w-3.5 h-3.5 text-[#FFB627] shrink-0" />
-                          <span>Email : contact@jementore.fr</span>
-                        </a>
-                        <button
-                          type="button"
-                          onClick={handleCopyEmail}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          {copiedEmail ? (
-                            <>
-                              <Check className="w-3 h-3 text-[#FFB627]" />
-                              <span>Copié</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>Copier</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
+                      <p className="inline-flex items-center gap-1.5 text-xs text-slate-200 font-medium">
+                        <Mail className="w-3.5 h-3.5 text-[#FFB627] shrink-0" />
+                        <span>Email : À définir</span>
+                      </p>
                     </div>
                   </div>
                 </div>

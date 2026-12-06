@@ -94,7 +94,7 @@ export const AboutPage: React.FC = () => {
         <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
           <img
             src="/images/mentors-community.jpg"
-            alt="Communauté des mentors Je Mentor"
+            alt="Communauté des mentors JeMentore"
             className="w-full h-80 object-cover object-center group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">
@@ -109,7 +109,7 @@ export const AboutPage: React.FC = () => {
         <div className="rounded-3xl overflow-hidden shadow-lg border border-slate-200 group relative">
           <img
             src="/images/student-success.jpg"
-            alt="Réussite et confiance des élèves Je Mentor"
+            alt="Réussite et confiance des élèves JeMentore"
             className="w-full h-80 object-cover object-top group-hover:scale-105 transition-transform duration-500"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex items-end p-6">

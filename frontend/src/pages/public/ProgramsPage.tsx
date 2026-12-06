@@ -125,7 +125,7 @@ export const ProgramsPage: React.FC = () => {
           <div className="md:col-span-5 h-64 sm:h-72 overflow-hidden">
             <img
               src="/images/student-success.jpg"
-              alt="Élève comorien épanoui grâce à l'accompagnement Je Mentor"
+              alt="Élève comorien épanoui grâce à l'accompagnement JeMentore"
               className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
             />
           </div>

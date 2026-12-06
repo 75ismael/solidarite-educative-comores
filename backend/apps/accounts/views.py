@@ -437,7 +437,7 @@ class CheckEmailView(APIView):
             {
                 'exists': exists,
                 'detail': (
-                    "Cette adresse e-mail possède déjà un compte Je Mentor."
+                    "Cette adresse e-mail possède déjà un compte JeMentore."
                     if exists
                     else ""
                 ),

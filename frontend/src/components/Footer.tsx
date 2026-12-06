@@ -40,13 +40,13 @@ export const Footer: React.FC = () => {
               <div className="w-12 h-12 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
                 <img
                   src="/logo-icon.png"
-                  alt="Je Mentor"
+                  alt="JeMentore"
                   className="w-full h-full object-contain"
                 />
               </div>
               <div>
                 <div className="font-display text-xl font-bold text-white tracking-tight leading-tight">
-                  Je Mentor
+                  JeMentore
                 </div>
                 <div className="text-xs font-semibold text-[#FFB627] tracking-wide mt-0.5">
                   Apprendre &bull; Évoluer &bull; Réussir
@@ -167,7 +167,7 @@ export const Footer: React.FC = () => {
         {/* Barre inférieure : Copyright + Signature 4 couleurs du logo */}
         <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
           <p className="text-center sm:text-left">
-            © {new Date().getFullYear()} <strong className="text-white font-semibold">Je Mentor</strong> (jementore.fr). Plateforme associative d'accompagnement scolaire solidaire.
+            © {new Date().getFullYear()} <strong className="text-white font-semibold">JeMentore</strong> (jementore.fr). Plateforme associative d'accompagnement scolaire solidaire.
           </p>
 
           <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">

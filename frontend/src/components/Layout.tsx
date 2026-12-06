@@ -2,12 +2,13 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
-import { ScrollProgressBar } from './Reveal';
+import { ScrollProgressBar, ScrollLogoSpinner } from './Reveal';
 
 export const Layout: React.FC = () => {
   return (
     <div className="relative flex flex-col min-h-screen bg-white text-[#12355B] antialiased">
       <ScrollProgressBar />
+      <ScrollLogoSpinner />
 
       {/* Arrière-plan identitaire : logo JeMentore en filigrane subtil sur l'ensemble du site */}
       <div

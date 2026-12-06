@@ -54,7 +54,7 @@ export const LoginPage: React.FC = () => {
         <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
           <img
             src="/logo.png"
-            alt="Je Mentor"
+            alt="JeMentore"
             className="h-14 w-auto mx-auto object-contain"
           />
         </Link>

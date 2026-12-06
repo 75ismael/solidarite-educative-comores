@@ -77,7 +77,7 @@ const DEFAULT_TESTIMONIALS: BeneficiaryTestimonialItem[] = [
     location: 'Marseille & Iconi',
     island: 'Grande Comore',
     quote:
-      "Le mentorat avec Je Mentore est structuré avec rigueur. Le carnet de liaison et le contact avec les parents permettent d'avancer pas à pas. Voir un collégien passer du blocage complet au plaisir de résoudre une équation est une immense satisfaction pour tout enseignant.",
+      "Le mentorat avec JeMentore est structuré avec rigueur. Le carnet de liaison et le contact avec les parents permettent d'avancer pas à pas. Voir un collégien passer du blocage complet au plaisir de résoudre une équation est une immense satisfaction pour tout enseignant.",
     photo:
       'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
     rating: 5,
@@ -635,7 +635,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
                     <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                     <span>
                       {current.role_type === 'VOLUNTEER'
-                        ? 'Mentor bénévole certifié par Je Mentore'
+                        ? 'Mentor bénévole certifié par JeMentore'
                         : 'Soutien scolaire 100% gratuit et bienveillant'}
                     </span>
                   </div>

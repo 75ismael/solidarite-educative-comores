@@ -1,5 +1,5 @@
 {
-  "_commentaire": "Fichier de configuration des photos et liens du site Je Mentor (jementore.fr). Vous pouvez remplacer les chemins ou mettre n'importe quelle URL d'image ou lien de cagnotte.",
+  "_commentaire": "Fichier de configuration des photos et liens du site JeMentore (jementore.fr). Vous pouvez remplacer les chemins ou mettre n'importe quelle URL d'image ou lien de cagnotte.",
   "hero_home": "/images/hero-mentoring.jpg",
   "benevoles_home": "/images/collaborative-learning.jpg",
   "familles_home": "/images/online-tutoring.jpg",

@@ -135,7 +135,7 @@ export const Navbar: React.FC = () => {
             <span className="font-medium text-white/90 hidden md:inline truncate">
               Plateforme associative &bull; Soutien scolaire gratuit Comores &ndash; France
             </span>
-            <span className="font-medium text-white/90 md:hidden">Je Mentor</span>
+            <span className="font-medium text-white/90 md:hidden">JeMentore</span>
           </div>
 
           {/* Droite : actions rapides */}
@@ -221,7 +221,7 @@ export const Navbar: React.FC = () => {
             >
               <img
                 src="/logo.png"
-                alt="Je Mentor — Apprendre • Évoluer • Réussir"
+                alt="JeMentore — Apprendre • Évoluer • Réussir"
                 className="h-10 sm:h-11 xl:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </Link>
@@ -390,7 +390,7 @@ export const Navbar: React.FC = () => {
               </Link>
             </div>
 
-            {/* Actions Desktop (Droite) : Don en contour, demande d'aide en turquoise */}
+            {/* Actions Desktop (Droite) : Don en contour, trouver un mentor en turquoise */}
             <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
               <Link
                 to="/transparence#faire-un-don"
@@ -405,7 +405,7 @@ export const Navbar: React.FC = () => {
                 to="/demande-soutien"
                 className="jm-btn-shine group inline-flex items-center gap-1.5 px-4 xl:px-5 py-2 xl:py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-xs shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all"
               >
-                <span>Demander de l'aide</span>
+                <span>Trouver un mentor</span>
                 <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -638,7 +638,7 @@ export const Navbar: React.FC = () => {
                   onClick={() => setMobileMenuOpen(false)}
                   className="jm-btn-shine w-full flex items-center justify-center gap-2 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm shadow-sm"
                 >
-                  <span>Demander de l'aide</span>
+                  <span>Trouver un mentor</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 

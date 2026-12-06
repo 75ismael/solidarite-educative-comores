@@ -144,7 +144,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-[-0.02em] leading-[1.16] text-[#12355B]">
-                Offrons à chaque élève aux Comores un soutien scolaire{' '}
+                Offrons un soutien scolaire{' '}
                 <span className="text-[#0E7C86]">bienveillant</span> et{' '}
                 <span className="text-[#F26B4F]">gratuit</span>.
               </h1>
@@ -1076,7 +1076,7 @@ export const HomePage: React.FC = () => {
                 to="/demande-soutien"
                 className="group inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all"
               >
-                <span>Faire une demande d'aide</span>
+                <span>Trouver un mentor</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <Link

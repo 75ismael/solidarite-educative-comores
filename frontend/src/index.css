@@ -23,7 +23,7 @@
   }
 }
 
-/* ── Barres de défilement sobres aux couleurs Je Mentor ── */
+/* ── Barres de défilement sobres aux couleurs JeMentore ── */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -50,7 +50,7 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   ANIMATIONS PROFESSIONNELLES JE MENTOR (GPU-accelerated, 60fps)
+   ANIMATIONS PROFESSIONNELLES JEMENTORE (GPU-accelerated, 60fps)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @keyframes jmFadeUp {

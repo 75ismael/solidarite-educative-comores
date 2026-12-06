@@ -107,7 +107,7 @@ def send_liaison_note_notification(note):
         return 0
 
     student_code = pairing.student.anonymous_code if pairing.student else "Élève"
-    subject = f"[Je Mentor] Nouveau mot de {author_name} dans le carnet de liaison ({student_code})"
+    subject = f"[JeMentore] Nouveau mot de {author_name} dans le carnet de liaison ({student_code})"
 
     message = f"""Bonjour,
 
@@ -124,7 +124,7 @@ Répondez directement depuis votre espace sécurisé :
 https://jementore.fr/dashboard
 
 Cordialement,
-L'équipe Je Mentor
+L'équipe JeMentore
 ---
 Cet e-mail est envoyé automatiquement (ne pas répondre directement à ce message).
 Protection des mineurs : Ne partagez jamais vos coordonnées personnelles directes.
@@ -150,7 +150,7 @@ def send_pairing_welcome_notification(pairing):
     subject_name = pairing.subject.name
     volunteer_name = pairing.volunteer.get_full_name() or pairing.volunteer.username
 
-    subject = f"[Je Mentor] Nouveau binôme constitué pour l'élève {student_code}"
+    subject = f"[JeMentore] Nouveau binôme constitué pour l'élève {student_code}"
 
     message = f"""Bonjour,
 
@@ -169,7 +169,7 @@ Rappel déontologique :
 Conformément à notre charte officielle de protection des mineurs, les échanges s'effectuent via la plateforme ou des canaux supervisés.
 
 Bien chaleureusement,
-La Coordination Pédagogique — Je Mentor
+La Coordination Pédagogique — JeMentore
 ---
 E-mail automatique (ne pas répondre directement). Pour nous écrire : {_get_contact_recipient()}
 """
@@ -192,7 +192,7 @@ def send_session_scheduled_notification(session):
 
     student_code = pairing.student.anonymous_code if pairing.student else "Élève"
     date_str = session.scheduled_start.strftime('%d/%m/%Y à %H:%M')
-    subject = f"[Je Mentor] Séance de soutien planifiée le {date_str} ({session.subject.name})"
+    subject = f"[JeMentore] Séance de soutien planifiée le {date_str} ({session.subject.name})"
 
     session_format = session.get_format_display() if hasattr(session, 'get_format_display') else session.format
     objectives = session.objectives or "Révisions et exercices d'application"
@@ -211,7 +211,7 @@ En cas d'empêchement ou d'imprévu, merci de prévenir via le carnet de liaison
 https://jementore.fr/dashboard
 
 Bonne séance de travail !
-L'équipe Je Mentor
+L'équipe JeMentore
 ---
 E-mail automatique (ne pas répondre directement).
 """
@@ -226,7 +226,7 @@ def send_volunteer_verified_notification(volunteer_profile):
     if not user.email:
         return 0
 
-    subject = "[Je Mentor] Votre candidature bénévole a été validée !"
+    subject = "[JeMentore] Votre candidature bénévole a été validée !"
 
     message = f"""Bonjour {user.first_name or user.username},
 
@@ -241,7 +241,7 @@ Prochaines étapes :
 Accéder à votre espace bénévole : https://jementore.fr/dashboard
 
 Bienvenue dans l'équipe !
-La Coordination des Bénévoles — Je Mentor
+La Coordination des Bénévoles — JeMentore
 ---
 E-mail automatique (ne pas répondre directement). Pour nous écrire : {_get_contact_recipient()}
 """
@@ -268,7 +268,7 @@ Accéder au dossier sécurisé :
 https://jementore.fr/dashboard
 
 Ce message est strictement confidentiel.
-Cellule de Protection des Mineurs — Je Mentor
+Cellule de Protection des Mineurs — JeMentore
 """
     return _safe_send_mail(subject, message, [officer_email], from_email=_get_noreply_sender())
 
@@ -280,7 +280,7 @@ def send_contact_message_notification(contact_msg):
     """
     contact_recipient = _get_contact_recipient()
 
-    admin_subject = f"[Je Mentor - Contact] {contact_msg.subject}"
+    admin_subject = f"[JeMentore - Contact] {contact_msg.subject}"
     admin_body = f"""Nouveau message reçu depuis le formulaire de contact de jementore.fr :
 
 - Nom : {contact_msg.name}
@@ -305,7 +305,7 @@ Vous pouvez répondre directement à cet e-mail pour contacter {contact_msg.name
 
     # Accusé de réception automatique (No-Reply) à l'expéditeur
     if contact_msg.email:
-        ack_subject = "[Je Mentor] Nous avons bien reçu votre message"
+        ack_subject = "[JeMentore] Nous avons bien reçu votre message"
         ack_body = f"""Bonjour {contact_msg.name},
 
 Nous vous confirmons la bonne réception de votre message concernant : « {contact_msg.subject} ».
@@ -316,7 +316,7 @@ Rappel de votre message :
 « {contact_msg.message} »
 
 Bien cordialement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 Ceci est un accusé de réception automatique, merci de ne pas répondre directement à cet e-mail.
 """
@@ -338,10 +338,10 @@ def send_registration_confirmation(user, token=None, expiry_hours=24, notify_adm
     duration_label = f"{expiry_hours} heure{'s' if int(expiry_hours) > 1 else ''}"
 
     if role == 'VOLUNTEER':
-        subject = "[Je Mentor] Confirmez votre adresse e-mail (candidature bénévole)"
+        subject = "[JeMentore] Confirmez votre adresse e-mail (candidature bénévole)"
         body = f"""Bonjour {full_name},
 
-Merci infiniment pour votre inscription en tant que bénévole sur Je Mentor (jementore.fr) !
+Merci infiniment pour votre inscription en tant que bénévole sur JeMentore (jementore.fr) !
 
 Votre compte a bien été créé avec l'adresse : {user.email}
 
@@ -356,23 +356,23 @@ Prochaines étapes de votre parcours :
 3. Validation de votre profil et mise en relation avec un élève ou une mission.
 
 Chaleureusement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement). Contact : {contact_email}
 """
         if notify_admin:
             _safe_send_mail(
-                f"[Je Mentor - Coordination] Nouveau bénévole : {full_name}",
+                f"[JeMentore - Coordination] Nouveau bénévole : {full_name}",
                 f"Un nouveau bénévole vient de s'inscrire :\n- Nom : {full_name}\n- E-mail : {user.email}\n- Ville : {user.city or 'Non précisée'} ({user.island})\n\nConsulter le tableau de bord : https://jementore.fr/dashboard\n",
                 [_get_coordination_recipient()],
                 from_email=_get_noreply_sender(),
                 reply_to=[user.email],
             )
     else:
-        subject = "[Je Mentor] Confirmez votre adresse e-mail — Espace Famille"
+        subject = "[JeMentore] Confirmez votre adresse e-mail — Espace Famille"
         body = f"""Bonjour {full_name},
 
-Votre compte sur la plateforme Je Mentor (jementore.fr) a bien été créé avec l'adresse : {user.email}
+Votre compte sur la plateforme JeMentore (jementore.fr) a bien été créé avec l'adresse : {user.email}
 
 Pour activer votre compte et accéder à votre tableau de bord, veuillez confirmer votre adresse e-mail en cliquant sur le lien ci-dessous (valable {duration_label}) :
 {confirm_url}
@@ -380,13 +380,13 @@ Pour activer votre compte et accéder à votre tableau de bord, veuillez confirm
 Une fois validé, vous serez automatiquement redirigé(e) vers le site.
 
 Bien cordialement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement). Contact : {contact_email}
 """
         if notify_admin:
             _safe_send_mail(
-                f"[Je Mentor - Admin] Nouveau compte créé : {full_name} ({role})",
+                f"[JeMentore - Admin] Nouveau compte créé : {full_name} ({role})",
                 f"Nouvel utilisateur inscrit :\n- Nom : {full_name}\n- Rôle : {role}\n- E-mail : {user.email}\n",
                 [_get_admin_recipient()],
                 from_email=_get_noreply_sender(),
@@ -405,7 +405,7 @@ def send_mission_application_confirmation(application):
     volunteer_name = volunteer.get_full_name() or volunteer.username
 
     if volunteer and volunteer.email:
-        subject = f"[Je Mentor] Candidature enregistrée : {mission.title}"
+        subject = f"[JeMentore] Candidature enregistrée : {mission.title}"
         body = f"""Bonjour {volunteer_name},
 
 Nous vous confirmons que votre candidature à la mission suivante a bien été enregistrée :
@@ -422,7 +422,7 @@ Suivez vos candidatures depuis votre espace bénévole :
 https://jementore.fr/dashboard
 
 Merci pour votre engagement !
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement). Contact : {_get_contact_recipient()}
 """
@@ -433,7 +433,7 @@ E-mail automatique (ne pas répondre directement). Contact : {_get_contact_recip
         coord_recipients.add(mission.contact_email)
 
     _safe_send_mail(
-        f"[Je Mentor - Coordination] Postulation : {volunteer_name} -> {mission.title}",
+        f"[JeMentore - Coordination] Postulation : {volunteer_name} -> {mission.title}",
         f"""Nouvelle candidature reçue pour la mission « {mission.title} » :
 
 - Bénévole : {volunteer_name} ({volunteer.email})
@@ -456,10 +456,10 @@ def send_public_mission_confirmation(mission):
     recipient = getattr(mission, 'contact_email', '') or (mission.creator.email if mission.creator else '')
     if recipient:
         _safe_send_mail(
-            f"[Je Mentor] Votre appel à bénévoles est publié : {mission.title}",
+            f"[JeMentore] Votre appel à bénévoles est publié : {mission.title}",
             f"""Bonjour {mission.published_by},
 
-Votre mission « {mission.title} » a bien été enregistrée et publiée sur Je Mentor (jementore.fr).
+Votre mission « {mission.title} » a bien été enregistrée et publiée sur JeMentore (jementore.fr).
 
 - Établissement / Porteur : {mission.organization_name}
 - Matière : {mission.subject.name if mission.subject else 'Général'}
@@ -471,7 +471,7 @@ Consulter l'annonce en ligne : https://jementore.fr/missions/{mission.id}
 Vous recevrez une notification dès qu'un bénévole postulera.
 
 Cordialement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement).
 """,
@@ -480,7 +480,7 @@ E-mail automatique (ne pas répondre directement).
         )
 
     _safe_send_mail(
-        f"[Je Mentor - Coordination] Nouvelle mission publiée : {mission.title}",
+        f"[JeMentore - Coordination] Nouvelle mission publiée : {mission.title}",
         f"Nouvelle mission publiée par {mission.published_by} ({mission.organization_name}) :\nhttps://jementore.fr/missions/{mission.id}\n",
         [_get_coordination_recipient()],
         from_email=_get_noreply_sender(),
@@ -498,10 +498,10 @@ def send_support_request_confirmation(support_request):
 
     if parent and parent.email:
         parent_name = parent.get_full_name() or parent.username
-        subject = f"[Je Mentor] Demande d'accompagnement enregistrée ({student.anonymous_code})"
+        subject = f"[JeMentore] Demande d'accompagnement enregistrée ({student.anonymous_code})"
         body = f"""Bonjour {parent_name},
 
-Nous avons bien enregistré votre demande d'accompagnement scolaire gratuit pour votre enfant sur Je Mentor (jementore.fr).
+Nous avons bien enregistré votre demande d'accompagnement scolaire gratuit pour votre enfant sur JeMentore (jementore.fr).
 
 Récapitulatif confidentiel de votre dossier :
 - Code élève anonymisé : {student.anonymous_code} (à conserver)
@@ -514,14 +514,14 @@ Notre coordination pédagogique analyse votre demande et vous attribue un tuteur
 Suivez l'avancement du dossier sur : https://jementore.fr/dashboard
 
 Bien cordialement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement). Contact : {_get_contact_recipient()}
 """
         _safe_send_mail(subject, body, [parent.email], from_email=_get_noreply_sender())
 
     _safe_send_mail(
-        f"[Je Mentor - Coordination] Nouvel élève {student.anonymous_code} ({student.grade})",
+        f"[JeMentore - Coordination] Nouvel élève {student.anonymous_code} ({student.grade})",
         f"""Nouvelle demande d'accompagnement scolaire déposée :
 
 - Code anonymisé : {student.anonymous_code}
@@ -545,10 +545,10 @@ def send_donation_pledge_confirmation(donation):
     contact_email = _get_contact_recipient()
     if donation.donor_email:
         _safe_send_mail(
-            "[Je Mentor] Merci pour votre promesse de don",
+            "[JeMentore] Merci pour votre promesse de don",
             f"""Bonjour {donation.donor_name},
 
-Nous vous remercions chaleureusement pour votre promesse de soutien en faveur des élèves accompagnés par Je Mentor (jementore.fr).
+Nous vous remercions chaleureusement pour votre promesse de soutien en faveur des élèves accompagnés par JeMentore (jementore.fr).
 
 Récapitulatif :
 - Montant / Nature : {donation.amount} {donation.currency}
@@ -557,7 +557,7 @@ Récapitulatif :
 Notre équipe va vous recontacter très prochainement depuis {contact_email} avec les modalités pratiques.
 
 Avec toute notre gratitude,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement).
 """,
@@ -566,7 +566,7 @@ E-mail automatique (ne pas répondre directement).
         )
 
     _safe_send_mail(
-        f"[Je Mentor - Admin / Don] Promesse de {donation.donor_name} ({donation.amount} {donation.currency})",
+        f"[JeMentore - Admin / Don] Promesse de {donation.donor_name} ({donation.amount} {donation.currency})",
         f"""Nouvelle promesse de don reçue :
 - Donateur : {donation.donor_name} ({donation.donor_email or 'e-mail non fourni'})
 - Montant : {donation.amount} {donation.currency}
@@ -584,7 +584,7 @@ def send_tech_alert(title: str, details: str):
     Alerte dédiée à l'équipe technique (EMAIL_TO_TECH).
     """
     return _safe_send_mail(
-        f"[Je Mentor - Technique] {title}",
+        f"[JeMentore - Technique] {title}",
         f"""Alerte technique de la plateforme jementore.fr :
 
 {details}
@@ -607,10 +607,10 @@ def send_login_otp_email(user, otp_code: str, expiry_minutes: int = 10, user_age
     device_line = user_agent[:120] if user_agent else "Appareil non identifié"
     ip_line = ip_address or "Inconnue"
 
-    subject = f"[Je Mentor] Code de vérification : {otp_code}"
+    subject = f"[JeMentore] Code de vérification : {otp_code}"
     body = f"""Bonjour {full_name},
 
-Une connexion à votre compte Je Mentor (jementore.fr) a été détectée depuis un nouvel appareil ou navigateur.
+Une connexion à votre compte JeMentore (jementore.fr) a été détectée depuis un nouvel appareil ou navigateur.
 
 Voici votre code de sécurité à usage unique (valable {duration_label}) :
 
@@ -623,7 +623,7 @@ Détails de la tentative :
 Si vous n'êtes pas à l'origine de cette connexion, ignorez cet e-mail et contactez immédiatement notre équipe à {contact_email} afin de changer votre mot de passe.
 
 Bien cordialement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement).
 """
@@ -641,10 +641,10 @@ def send_password_reset_email(user, token: str, expiry_minutes: int = 60):
     contact_email = _get_contact_recipient()
     reset_url = f"https://jementore.fr/reinitialiser-mot-de-passe?token={token}"
 
-    subject = "[Je Mentor] Réinitialisation de votre mot de passe"
+    subject = "[JeMentore] Réinitialisation de votre mot de passe"
     body = f"""Bonjour {full_name},
 
-Vous avez demandé à réinitialiser le mot de passe de votre compte Je Mentor (jementore.fr).
+Vous avez demandé à réinitialiser le mot de passe de votre compte JeMentore (jementore.fr).
 
 Cliquez sur le lien ci-dessous pour choisir un nouveau mot de passe (valable {expiry_minutes} minutes) :
 {reset_url}
@@ -652,7 +652,7 @@ Cliquez sur le lien ci-dessous pour choisir un nouveau mot de passe (valable {ex
 Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail en toute sécurité : votre mot de passe actuel reste inchangé.
 
 Bien cordialement,
-L'équipe Je Mentor (jementore.fr)
+L'équipe JeMentore (jementore.fr)
 ---
 E-mail automatique (ne pas répondre directement). Contact : {contact_email}
 """

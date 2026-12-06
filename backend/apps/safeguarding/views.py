@@ -35,14 +35,21 @@ from apps.core.emails import send_safeguarding_alert_notification
 
 class PublicConfidentialReportCreateView(generics.CreateAPIView):
     """
-    Endpoint public permettant à quiconque (élève, parent, témoin)
-    de déposer un signalement de manière sécurisée et confidentielle.
+    Endpoint réservé aux membres connectés (parent, bénévole, encadrant)
+    permettant de déposer un signalement de manière sécurisée et confidentielle.
     """
     serializer_class = PublicConfidentialReportCreateSerializer
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def perform_create(self, serializer):
-        report = serializer.save()
+        user = self.request.user
+        extra = {}
+        if not serializer.validated_data.get('reporter_name'):
+            full_name = f"{user.first_name} {user.last_name}".strip() or user.email
+            extra['reporter_name'] = full_name
+        if not serializer.validated_data.get('reporter_contact'):
+            extra['reporter_contact'] = user.email or user.phone or ''
+        report = serializer.save(**extra)
         send_safeguarding_alert_notification(report)
 
 class ConfidentialReportListView(generics.ListAPIView):
