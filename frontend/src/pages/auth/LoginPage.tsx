@@ -2,7 +2,15 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/client';
-import { BookOpen, Lock, Mail, AlertCircle, ArrowRight, UserCheck } from 'lucide-react';
+import {
+  Lock,
+  Mail,
+  AlertCircle,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+} from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -12,6 +20,7 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,137 +36,135 @@ export const LoginPage: React.FC = () => {
     } catch (err: any) {
       setErrorMsg(
         err.response?.data?.detail ||
-        "Identifiants incorrects. Veuillez vérifier votre adresse e-mail et votre mot de passe."
+          "Identifiants incorrects. Veuillez vérifier votre adresse e-mail et votre mot de passe."
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const selectDemoAccount = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-  };
+  const forgotPasswordPath = email.trim()
+    ? `/mot-de-passe-oublie?email=${encodeURIComponent(email.trim())}`
+    : '/mot-de-passe-oublie';
 
   return (
-    <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-slate-100">
-      <div className="text-center space-y-2">
+    <div className="max-w-md mx-auto px-4 py-12 sm:py-16 space-y-6">
+      {/* En-tête centré avec logo */}
+      <div className="jm-hero-enter text-center space-y-2.5">
         <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
           <img
-            src="/logo-white.png"
+            src="/logo.png"
             alt="Je Mentor"
-            className="h-14 sm:h-16 w-auto mx-auto object-contain"
+            className="h-14 w-auto mx-auto object-contain"
           />
         </Link>
-        <h1 className="text-2xl font-extrabold text-white tracking-tight pt-2">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B] tracking-tight pt-1">
           Connexion à votre espace
         </h1>
-        <p className="text-xs text-slate-400">
-          Accédez à votre espace sécurisé selon votre rôle.
-        </p>
+        <div className="inline-flex items-center justify-center gap-1.5" aria-hidden="true">
+          <span className="w-4 h-1 rounded-full bg-[#12355B]" />
+          <span className="w-4 h-1 rounded-full bg-[#0E7C86]" />
+          <span className="w-4 h-1 rounded-full bg-[#FFB627]" />
+          <span className="w-4 h-1 rounded-full bg-[#F26B4F]" />
+        </div>
       </div>
 
-      {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {/* Carte du formulaire */}
+      <div className="jm-hero-enter jm-delay-100 bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-[0_24px_60px_-22px_rgba(18,53,91,0.16)]">
+        <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
 
-      <form onSubmit={handleSubmit} className="bg-[#140F2D] rounded-3xl border border-[#281F4B] p-6 shadow-xl space-y-4">
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Adresse e-mail</label>
-          <div className="relative">
-            <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nom@exemple.com"
-              className="w-full text-xs sm:text-sm pl-9 pr-4 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none"
-            />
+        <div className="p-6 sm:p-8 space-y-5">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="jm-tab-panel p-3.5 rounded-xl bg-[#FFF4F1] border border-[#F26B4F] text-[#12355B] text-xs sm:text-sm flex items-center gap-2.5 font-medium"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#F26B4F]" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="login-email" className="block text-xs font-semibold text-[#12355B] mb-1.5">
+                Adresse e-mail
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nom@exemple.com"
+                  className="w-full text-sm pl-10 pr-4 py-3 border border-slate-300 bg-white text-[#12355B] placeholder:text-slate-400 rounded-xl focus:border-[#0E7C86] focus:outline-none transition-colors"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label htmlFor="login-password" className="block text-xs font-semibold text-[#12355B]">
+                  Mot de passe
+                </label>
+                <Link
+                  to={forgotPasswordPath}
+                  className="text-xs font-semibold text-[#0A6B74] hover:text-[#12355B] hover:underline transition-colors"
+                >
+                  Mot de passe oublié ?
+                </Link>
+              </div>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full text-sm pl-10 pr-11 py-3 border border-slate-300 bg-white text-[#12355B] placeholder:text-slate-400 rounded-xl focus:border-[#0E7C86] focus:outline-none transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#12355B] transition-colors cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="jm-btn-shine group w-full py-3.5 px-6 rounded-full bg-[#FFB627] hover:bg-[#F0A412] disabled:opacity-50 text-[#12355B] font-bold text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>{loading ? 'Connexion en cours...' : 'Se connecter'}</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            </button>
+
+            <div className="text-center text-xs text-slate-600 pt-2">
+              Pas encore de compte ?{' '}
+              <Link to="/demande-soutien" className="text-[#0A6B74] font-bold hover:underline">
+                Inscrire un élève
+              </Link>{' '}
+              ou{' '}
+              <Link
+                to="/devenir-benevole"
+                className="text-[#12355B] font-bold underline decoration-[#FFB627] decoration-2 underline-offset-4 hover:text-[#0E7C86]"
+              >
+                Devenir bénévole
+              </Link>
+            </div>
+          </form>
+
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-center gap-2 text-[11px] text-slate-500">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
+            <span>Connexion chiffrée &bull; Données protégées</span>
           </div>
-        </div>
-
-        <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Mot de passe</label>
-          <div className="relative">
-            <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full text-xs sm:text-sm pl-9 pr-4 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs sm:text-sm shadow-md shadow-purple-900/40 transition-colors"
-        >
-          {loading ? "Connexion en cours..." : "Se connecter"}
-        </button>
-
-        <div className="text-center text-xs text-slate-400 pt-2">
-          Pas encore de compte ?{' '}
-          <Link to="/demande-soutien" className="text-purple-400 font-semibold hover:underline">
-            Inscrire un élève
-          </Link>{' '}
-          ou{' '}
-          <Link to="/devenir-benevole" className="text-purple-400 font-semibold hover:underline">
-            Devenir bénévole
-          </Link>
-        </div>
-      </form>
-
-      {/* Comptes Démo en 1 Clic */}
-      <div className="bg-[#140F2D] border border-[#281F4B] rounded-2xl p-4 space-y-3">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-300">
-          <UserCheck className="w-4 h-4 text-purple-400" />
-          <span>Comptes de démonstration pré-configurés (1 clic) :</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 text-[11px]">
-          <button
-            type="button"
-            onClick={() => selectDemoAccount('coordinateur@benevolat.km', 'pass1234')}
-            className="p-2.5 text-left rounded-xl bg-[#0E0A20] border border-[#281F4B] hover:border-purple-500/50 hover:bg-[#1A133A] transition-all"
-          >
-            <strong className="block text-white">Coordinateur</strong>
-            <span className="text-slate-400 text-[10px]">Matching, demandes</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => selectDemoAccount('aminata.benevole@benevolat.km', 'pass1234')}
-            className="p-2.5 text-left rounded-xl bg-[#0E0A20] border border-[#281F4B] hover:border-purple-500/50 hover:bg-[#1A133A] transition-all"
-          >
-            <strong className="block text-purple-300">Bénévole</strong>
-            <span className="text-slate-400 text-[10px]">Séances, comptes rendus</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => selectDemoAccount('fatima.parent@benevolat.km', 'pass1234')}
-            className="p-2.5 text-left rounded-xl bg-[#0E0A20] border border-[#281F4B] hover:border-purple-500/50 hover:bg-[#1A133A] transition-all"
-          >
-            <strong className="block text-cyan-300">Parent d'élève</strong>
-            <span className="text-slate-400 text-[10px]">Suivi de son enfant</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => selectDemoAccount('protection@benevolat.km', 'pass1234')}
-            className="p-2.5 text-left rounded-xl bg-[#0E0A20] border border-[#281F4B] hover:border-rose-500/50 hover:bg-[#1A133A] transition-all"
-          >
-            <strong className="block text-rose-400">Protection Mineurs</strong>
-            <span className="text-slate-400 text-[10px]">Signalements sensibles</span>
-          </button>
         </div>
       </div>
     </div>

@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { apiClient, extractResults, formatApiError } from '../../api/client';
 import { Subject, DEFAULT_SUBJECTS } from '../../types';
 import {
-  BookOpen,
   ShieldCheck,
   CheckCircle2,
   AlertCircle,
@@ -11,8 +10,6 @@ import {
   GraduationCap,
   MapPin,
   BookMarked,
-  ChevronRight,
-  ChevronLeft,
   Sparkles,
   Clock,
   Wifi,
@@ -20,71 +17,58 @@ import {
   Lock,
   Phone,
   Mail,
-  CalendarDays,
-  School,
+  Send,
+  HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { BeneficiaryTestimonials } from '../../components/BeneficiaryTestimonials';
-import { SponsorLogos } from '../../components/SponsorLogos';
 
-/* ─── helpers ─── */
-const inputCls =
-  'w-full text-sm px-4 py-3 border border-[#281F4B] rounded-xl bg-[#0B0817] focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 focus:outline-none transition-all placeholder:text-slate-400';
-const labelCls = 'block text-xs font-bold text-slate-100 mb-1.5 uppercase tracking-wide';
-const selectCls =
-  'w-full text-sm px-4 py-3 border border-[#281F4B] rounded-xl bg-[#0B0817] focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 focus:outline-none transition-all appearance-none';
+const inputCls = (hasError?: boolean) =>
+  `w-full text-sm px-4 py-3 border rounded-xl bg-white text-[#12355B] focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400 ${
+    hasError
+      ? 'border-[#D95338] focus:border-[#D95338] focus:ring-[#D95338]/15'
+      : 'border-slate-300 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+  }`;
 
-const STEPS = [
-  { id: 1, label: 'Votre profil',   icon: User },
-  { id: 2, label: "L'élève",        icon: GraduationCap },
-  { id: 3, label: 'Les besoins',    icon: BookMarked },
-  { id: 4, label: 'Confirmation',   icon: ShieldCheck },
-];
-
-const URGENCY_OPTIONS = [
-  { value: 'LOW',  label: 'Soutien régulier',        sub: "Accompagnement continu tout au long de l'année", color: 'emerald' },
-  { value: 'MEDIUM', label: 'Difficultés notables',  sub: 'Baisse des résultats constatée récemment',        color: 'amber'   },
-  { value: 'HIGH', label: 'Risque de décrochage',    sub: 'Situation préoccupante nécessitant une prise en charge rapide', color: 'orange' },
-  { value: 'EXAM', label: 'Urgence Examen',           sub: 'Préparation Brevet, Bac ou concours imminent',   color: 'rose'    },
-];
+const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
 
 const FORMAT_OPTIONS = [
-  { value: 'EITHER',    label: 'Au choix',      sub: 'Présentiel ou à distance selon disponibilités', icon: Users },
-  { value: 'REMOTE',    label: 'À distance',    sub: 'Visio / WhatsApp / appels', icon: Wifi },
-  { value: 'IN_PERSON', label: 'En présentiel', sub: 'Cours physiques uniquement', icon: MapPin },
+  { value: 'EITHER', label: 'Présentiel ou visio (au choix)', icon: Users },
+  { value: 'IN_PERSON', label: 'En présentiel uniquement', icon: MapPin },
+  { value: 'REMOTE', label: 'En visio (à distance)', icon: Wifi },
 ];
+
+type FieldErrors = Partial<Record<string, string>>;
 
 export const RequestSupportPage: React.FC = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
 
-  const [step, setStep] = useState(1);
   const [subjects, setSubjects] = useState<Subject[]>(DEFAULT_SUBJECTS);
   const [submitting, setSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [generatedCode, setGeneratedCode] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [globalError, setGlobalError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const [form, setForm] = useState({
-    parent_first_name: '',
-    parent_last_name: '',
+    parent_full_name: '',
+    parent_phone: '',
     parent_email: '',
     parent_password: '',
-    parent_phone: '',
     student_first_name: '',
     student_last_name_initial: '',
-    birth_year: 2012,
+    birth_year: '',
     school_level: 'COLLEGE',
     grade: '',
+    school_name: '',
     island: 'NGAZIDJA',
     city: '',
-    school_name: '',
     selected_subjects: [] as number[],
+    format_preference: 'EITHER',
+    urgency: 'MEDIUM',
+    availabilities: '',
     difficulties_description: '',
     pedagogical_goals: '',
-    format_preference: 'EITHER',
-    availabilities: '',
-    urgency: 'MEDIUM',
     parental_consent: false,
   });
 
@@ -102,100 +86,158 @@ export const RequestSupportPage: React.FC = () => {
           });
         }
       })
-      .catch((err) => {
-        console.warn('Impossible de charger les matières distantes, maintien des matières par défaut', err);
-      });
+      .catch(() => {});
 
     if (user) {
       setForm((prev) => ({
         ...prev,
-        parent_first_name: user.first_name,
-        parent_last_name: user.last_name,
+        parent_full_name: `${user.first_name} ${user.last_name}`.trim(),
         parent_email: user.email,
         parent_phone: user.phone || '',
-        island: user.island,
+        island: user.island || 'NGAZIDJA',
         city: user.city || '',
       }));
     }
   }, [user]);
 
-  const set = (field: string, value: any) => setForm((prev) => ({ ...prev, [field]: value }));
+  const setField = (field: string, value: any) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
 
   const toggleSubject = (id: number) => {
-    set(
-      'selected_subjects',
-      form.selected_subjects.includes(id)
-        ? form.selected_subjects.filter((s) => s !== id)
-        : [...form.selected_subjects, id]
-    );
+    const next = form.selected_subjects.includes(id)
+      ? form.selected_subjects.filter((s) => s !== id)
+      : [...form.selected_subjects, id];
+    setField('selected_subjects', next);
   };
 
-  /* Step validation */
-  const canNext = (): boolean => {
-    if (step === 1 && !user) {
-      return (
-        form.parent_first_name.trim() !== '' &&
-        form.parent_last_name.trim() !== '' &&
-        form.parent_email.includes('@') &&
-        form.parent_password.length >= 6 &&
-        form.parent_phone.trim() !== ''
-      );
-    }
-    if (step === 2) {
-      return (
-        form.student_first_name.trim() !== '' &&
-        form.student_last_name_initial.trim() !== '' &&
-        form.grade.trim() !== '' &&
-        form.city.trim() !== ''
-      );
-    }
-    if (step === 3) {
-      return (
-        form.selected_subjects.length > 0 &&
-        form.difficulties_description.trim().length >= 20
-      );
-    }
-    return true;
-  };
+  const validateForm = (): FieldErrors => {
+    const errors: FieldErrors = {};
 
-  const handleSubmit = async () => {
+    if (!form.parent_full_name.trim()) {
+      errors.parent_full_name = 'Veuillez indiquer le nom et prénom du parent ou responsable.';
+    }
+    if (!form.parent_phone.trim()) {
+      errors.parent_phone = 'Veuillez indiquer un numéro de téléphone ou WhatsApp.';
+    }
+    if (!user) {
+      if (!form.parent_email.trim() || !form.parent_email.includes('@')) {
+        errors.parent_email = 'Veuillez saisir une adresse e-mail valide.';
+      }
+      if (form.parent_password.length < 6) {
+        errors.parent_password = 'Le mot de passe doit contenir au moins 6 caractères.';
+      }
+    }
+
+    if (!form.student_first_name.trim()) {
+      errors.student_first_name = "Veuillez indiquer le prénom de l'élève.";
+    }
+    if (!form.student_last_name_initial.trim()) {
+      errors.student_last_name_initial = "Veuillez indiquer l'initiale du nom (1 lettre).";
+    }
+    if (!form.grade.trim()) {
+      errors.grade = 'Veuillez préciser la classe (ex : CM2, 3ème, Terminale).';
+    }
+    if (!form.city.trim()) {
+      errors.city = 'Veuillez indiquer la ville ou le village.';
+    }
+
+    if (form.selected_subjects.length === 0) {
+      errors.selected_subjects = 'Veuillez sélectionner au moins une matière.';
+    }
+    if (form.difficulties_description.trim().length < 20) {
+      errors.difficulties_description =
+        'Veuillez décrire brièvement le besoin (au moins 20 caractères).';
+    }
     if (!form.parental_consent) {
-      setErrorMsg("L'autorisation parentale est indispensable pour inscrire un élève mineur.");
+      errors.parental_consent =
+        "L'accord parental est obligatoire pour inscrire un élève mineur.";
+    }
+
+    return errors;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGlobalError('');
+
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      const firstKey = Object.keys(errors)[0];
+      const el = document.getElementById(`field-${firstKey}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
-    setErrorMsg('');
+
     setSubmitting(true);
     try {
       if (!user) {
+        const parts = form.parent_full_name.trim().split(/\s+/);
+        const firstName = parts[0] || 'Parent';
+        const lastName = parts.slice(1).join(' ') || parts[0] || 'Responsable';
+
         await apiClient.post('/auth/register/', {
           username: form.parent_email.split('@')[0] + '_' + Math.floor(Math.random() * 1000),
-          email: form.parent_email,
+          email: form.parent_email.trim().toLowerCase(),
           password: form.parent_password,
-          first_name: form.parent_first_name,
-          last_name: form.parent_last_name,
+          first_name: firstName,
+          last_name: lastName,
           role: 'PARENT',
-          phone: form.parent_phone,
+          phone: form.parent_phone.trim(),
           island: form.island,
-          city: form.city,
+          city: form.city.trim(),
         });
+
         const loginRes = await apiClient.post('/auth/login/', {
-          email: form.parent_email,
+          email: form.parent_email.trim().toLowerCase(),
           password: form.parent_password,
         });
         login(loginRes.data);
+      } else {
+        const parts = form.parent_full_name.trim().split(/\s+/);
+        const firstName = parts[0] || user.first_name || 'Parent';
+        const lastName = parts.slice(1).join(' ') || user.last_name || firstName;
+        try {
+          await apiClient.patch('/auth/me/', {
+            first_name: firstName,
+            last_name: lastName,
+            phone: form.parent_phone.trim(),
+            island: form.island,
+            city: form.city.trim(),
+          });
+        } catch {
+          // Mise à jour non bloquante si profil déjà renseigné
+        }
       }
 
-      const studentRes = await apiClient.post('/pedagogy/students/', {
-        first_name: form.student_first_name,
-        last_name_initial: form.student_last_name_initial.toUpperCase().slice(0, 1) + '.',
-        birth_year: form.birth_year,
+      const studentPayload: Record<string, any> = {
+        first_name: form.student_first_name.trim(),
+        last_name_initial: form.student_last_name_initial.trim().toUpperCase().slice(0, 1) + '.',
         school_level: form.school_level,
-        grade: form.grade,
+        grade: form.grade.trim(),
         island: form.island,
-        city: form.city,
-        school_name: form.school_name,
+        city: form.city.trim(),
         parental_consent_granted: true,
-      });
+      };
+      if (form.birth_year.trim()) {
+        const parsedYear = parseInt(form.birth_year.trim(), 10);
+        if (!Number.isNaN(parsedYear)) {
+          studentPayload.birth_year = parsedYear;
+        }
+      }
+      if (form.school_name.trim()) {
+        studentPayload.school_name = form.school_name.trim();
+      }
+
+      const studentRes = await apiClient.post('/pedagogy/students/', studentPayload);
 
       const newStudent = studentRes.data;
       setGeneratedCode(newStudent.anonymous_code);
@@ -203,187 +245,189 @@ export const RequestSupportPage: React.FC = () => {
       await apiClient.post('/pedagogy/requests/', {
         student: newStudent.id,
         subjects_ids: form.selected_subjects,
-        difficulties_description: form.difficulties_description,
-        pedagogical_goals: form.pedagogical_goals,
+        difficulties_description: form.difficulties_description.trim(),
+        pedagogical_goals: form.pedagogical_goals.trim(),
         format_preference: form.format_preference,
-        availabilities: form.availabilities,
-        urgency: form.urgency,
+        availabilities: form.availabilities.trim(),
+        urgency: form.urgency || 'MEDIUM',
       });
 
       setIsSuccess(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      setErrorMsg(formatApiError(err, "Une erreur est survenue. Veuillez vérifier les informations."));
+      setGlobalError(
+        formatApiError(err, "Une erreur est survenue lors de l'envoi. Veuillez vérifier vos informations.")
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  /* ── Écran de succès ── */
+  /* ── Message de confirmation après envoi ── */
   if (isSuccess) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-        <div className="max-w-lg w-full text-center space-y-6">
-          <div className="relative mx-auto w-24 h-24">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-teal-400 to-brand-teal flex items-center justify-center shadow-lg">
-              <CheckCircle2 className="w-12 h-12 text-white" />
+      <div className="min-h-[70vh] flex items-center justify-center px-4 py-14">
+        <div className="jm-hero-scale max-w-lg w-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)]">
+          <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
+          <div className="p-7 sm:p-9 text-center space-y-6">
+            <div className="relative mx-auto w-20 h-20">
+              <div className="w-20 h-20 rounded-full bg-[#0E7C86] flex items-center justify-center shadow-lg">
+                <CheckCircle2 className="w-10 h-10 text-white" />
+              </div>
+              <div className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-[#FFB627] border-2 border-white flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5 text-[#12355B]" />
+              </div>
             </div>
-            <div className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-emerald-400 border-2 border-white flex items-center justify-center">
-              <Sparkles className="w-3.5 h-3.5 text-white" />
+
+            <div className="space-y-2">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
+                Demande enregistrée !
+              </h1>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Votre demande de soutien scolaire gratuit a bien été transmise à notre équipe de coordination.
+              </p>
             </div>
-          </div>
 
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-brand-blue">
-              Demande enregistrée !
-            </h1>
-            <p className="text-slate-100 text-sm leading-relaxed">
-              Le dossier de votre enfant a bien été transmis à notre équipe de coordination.
-            </p>
-          </div>
+            <div className="bg-[#F7FAFC] border border-slate-200 rounded-2xl p-5 space-y-2">
+              <p className="text-xs font-bold text-[#0A6B74] uppercase tracking-wider">
+                Identifiant confidentiel du dossier
+              </p>
+              <p className="text-2xl font-mono font-extrabold text-[#12355B] tracking-widest bg-white border border-slate-200 rounded-xl py-3 px-4">
+                {generatedCode}
+              </p>
+              <p className="text-xs text-slate-600">
+                Conservez ce code : il protège l'identité de l'élève et permet de suivre le dossier.
+              </p>
+            </div>
 
-          <div className="bg-[#0B0817] border border-[#281F4B] rounded-2xl p-5 space-y-2">
-            <p className="text-xs font-bold text-slate-100 uppercase tracking-wider">
-              Identifiant confidentiel du dossier
-            </p>
-            <p className="text-2xl font-mono font-extrabold text-brand-blue tracking-widest bg-[#0B0817] border border-[#281F4B] rounded-xl py-3 px-4">
-              {generatedCode}
-            </p>
-            <p className="text-xs text-slate-100">
-              Conservez ce code. Il protège l'identité de votre enfant et permet de suivre son dossier.
-            </p>
-          </div>
-
-          <div className="bg-cyan-50 border border-cyan-200 rounded-2xl p-4 text-left space-y-2">
-            <p className="text-xs font-bold text-brand-blue">Ce qui se passe maintenant :</p>
-            <div className="space-y-1.5">
-              {[
-                'Notre équipe examine votre dossier sous 48h',
-                'Un bénévole qualifié vous est proposé',
-                'Vous recevez les détails par email ou WhatsApp',
-              ].map((t, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-slate-100">
-                  <div className="w-4 h-4 rounded-full bg-brand-teal text-white flex items-center justify-center text-[10px] font-bold shrink-0">
-                    {i + 1}
+            <div className="bg-[#0E7C86]/10 border border-[#0E7C86]/25 rounded-2xl p-4 text-left space-y-2.5">
+              <p className="text-xs font-bold text-[#12355B]">Prochaines étapes :</p>
+              <div className="space-y-2">
+                {[
+                  'Échange rapide avec notre coordination sous 48h',
+                  'Mise en relation avec un mentor bénévole qualifié',
+                  'Démarrage des séances en présentiel ou en visio',
+                ].map((t, i) => (
+                  <div key={i} className="flex items-center gap-2.5 text-xs text-[#12355B]">
+                    <div className="w-5 h-5 rounded-full bg-[#0E7C86] text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                      {i + 1}
+                    </div>
+                    <span>{t}</span>
                   </div>
-                  {t}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
 
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="w-full py-3.5 rounded-xl bg-brand-teal hover:bg-teal-700 text-white font-bold text-sm shadow transition-colors"
-          >
-            Accéder à mon espace famille
-          </button>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="jm-btn-shine w-full py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-sm shadow-md transition-all cursor-pointer"
+            >
+              Accéder à mon espace famille
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  /* ── Page principale ── */
   return (
-    <div className="bg-[#140F2D] min-h-screen">
+    <div className="pb-16">
+      {/* ═══════════════════════════════════════════════════════════════════════
+          2. TITRE ET INTRODUCTION (Logo en filigrane sur un côté seulement)
+      ════════════════════════════════════════════════════════════════════════ */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80">
+        {/* Logo en filigrane sur un côté seulement (droite), jamais derrière les champs */}
+        <img
+          src="/logo-icon.png"
+          alt=""
+          aria-hidden="true"
+          className="jm-watermark-drift pointer-events-none select-none absolute -right-12 top-1/2 -translate-y-1/2 w-56 sm:w-72 h-auto opacity-[0.12]"
+        />
 
-      {/* ── Hero ── */}
-      <div className="bg-gradient-to-br from-brand-blue via-slate-800 to-teal-900 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-            <div className="w-16 h-16 rounded-2xl bg-[#0B0817]/10 border border-white/20 flex items-center justify-center shrink-0">
-              <BookOpen className="w-8 h-8 text-teal-300" />
-            </div>
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 text-xs font-semibold">
-                <Lock className="w-3 h-3" />
-                Formulaire sécurisé · Soutien 100% gratuit · Confidentiel
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Demander un accompagnement scolaire
-              </h1>
-              <p className="text-slate-300 text-sm leading-relaxed max-w-xl">
-                Inscrivez votre enfant pour bénéficier d'un soutien scolaire bénévole et gratuit aux Comores.
-                Notre équipe vous attribue un tuteur qualifié sous 48h.
-              </p>
-              <div className="pt-2">
-                <a
-                  href="#temoignages"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B0817]/10 hover:bg-[#0B0817]/20 border border-white/20 text-teal-200 hover:text-white text-xs font-semibold transition-all shadow-xs"
-                >
-                  <Users className="w-3.5 h-3.5 text-teal-300" />
-                  <span>Voir les témoignages des familles aidées ↓</span>
-                </a>
-              </div>
-            </div>
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-10 relative z-10 space-y-4">
+          <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#0E7C86]/25 text-[#0A6B74] text-xs font-semibold shadow-2xs">
+            <Lock className="w-3.5 h-3.5 text-[#0E7C86]" />
+            <span>Soutien scolaire 100 % gratuit &bull; Confidentiel</span>
           </div>
 
-          {/* Parcours 4 étapes */}
-          <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl font-bold text-[#12355B] tracking-[-0.02em]">
+            Demande de soutien scolaire
+          </h1>
+
+          {/* Signature 4 pétales du logo */}
+          <div className="jm-hero-enter jm-delay-100 inline-flex items-center gap-1.5" aria-hidden="true">
+            <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
+          </div>
+
+          <p className="jm-hero-enter jm-delay-200 text-sm sm:text-base text-slate-700 leading-relaxed">
+            Ce formulaire s’adresse aux <strong>parents et responsables légaux</strong> souhaitant inscrire un élève du primaire, du collège ou du lycée à un accompagnement scolaire bénévole et <strong>entièrement gratuit</strong>.
+          </p>
+        </div>
+
+        {/* ═══════════════════════════════════════════════════════════════════════
+            3. ÉTAPES APRÈS L'ENVOI (Courte frise : demande, échange, binôme, séances)
+        ════════════════════════════════════════════════════════════════════════ */}
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 pb-10 relative z-10">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0A6B74] mb-3">
+            Ce qui se passe après l’envoi
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { icon: User,          label: 'Demande',        sub: 'Formulaire & profil' },
-              { icon: Lock,          label: 'Code anonymisé', sub: 'Protection identité' },
-              { icon: Users,         label: 'Attribution',    sub: 'Bénévole qualifié' },
-              { icon: CalendarDays,  label: 'Cours & Suivi',  sub: 'Séances régulières' },
-            ].map((item, i) => (
-              <div key={i} className={`p-3.5 rounded-xl border ${i === 0 ? 'bg-teal-500/20 border-teal-400/40' : 'bg-[#0B0817]/5 border-white/10'}`}>
+              { step: '1', label: 'Demande', desc: 'Envoi du formulaire' },
+              { step: '2', label: 'Échange', desc: 'Contact sous 48h' },
+              { step: '3', label: 'Binôme', desc: 'Choix d’un mentor' },
+              { step: '4', label: 'Séances', desc: 'Suivi régulier' },
+            ].map((item, idx) => (
+              <div
+                key={item.step}
+                className="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xs"
+              >
                 <div className="flex items-center gap-2 mb-1">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-extrabold shrink-0 ${i === 0 ? 'bg-teal-400 text-white' : 'bg-[#0B0817]/20 text-white/70'}`}>
-                    {i + 1}
+                  <span
+                    className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                      idx === 0
+                        ? 'bg-[#0E7C86] text-white'
+                        : idx === 1
+                        ? 'bg-[#FFB627] text-[#12355B]'
+                        : idx === 2
+                        ? 'bg-[#12355B] text-white'
+                        : 'bg-[#F26B4F] text-[#12355B]'
+                    }`}
+                  >
+                    {item.step}
                   </span>
-                  <span className={`text-xs font-bold ${i === 0 ? 'text-teal-300' : 'text-white/80'}`}>{item.label}</span>
+                  <span className="font-display text-xs font-bold text-[#12355B]">{item.label}</span>
                 </div>
-                <p className="text-[11px] text-white/50 leading-snug">{item.sub}</p>
+                <p className="text-[11px] text-slate-600">{item.desc}</p>
               </div>
             ))}
           </div>
         </div>
-      </div>
 
-      {/* ── Stepper ── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="bg-[#140F2D] border-b border-[#281F4B] rounded-b-2xl shadow-sm px-6 py-4">
-          <div className="flex items-center gap-2">
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              const active = step === s.id;
-              const done = step > s.id;
-              return (
-                <React.Fragment key={s.id}>
-                  <div className="flex items-center gap-2">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                      done ? 'bg-brand-teal text-white' : active ? 'bg-brand-blue text-white shadow-md' : 'bg-slate-100 text-slate-400'
-                    }`}>
-                      {done ? <CheckCircle2 className="w-4 h-4" /> : <Icon className="w-4 h-4" />}
-                    </div>
-                    <span className={`hidden sm:block text-xs font-bold transition-colors ${
-                      active ? 'text-brand-blue' : done ? 'text-brand-teal' : 'text-slate-400'
-                    }`}>
-                      {s.label}
-                    </span>
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div className={`flex-1 h-0.5 rounded-full transition-all ${done ? 'bg-brand-teal' : 'bg-slate-100'}`} />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
+      </section>
 
-      {/* ── Contenu du formulaire ── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-
-        {errorMsg && (
-          <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{errorMsg}</span>
+      {/* ═══════════════════════════════════════════════════════════════════════
+          4. FORMULAIRE EN UNE SEULE COLONNE (Fond blanc opaque, aucun filigrane derrière les champs)
+      ════════════════════════════════════════════════════════════════════════ */}
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-10 space-y-8 relative z-10">
+        {globalError && (
+          <div
+            role="alert"
+            className="p-4 rounded-2xl bg-[#FFF4F1] border border-[#F26B4F] text-[#12355B] text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-medium"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#F26B4F]" />
+              <span>{globalError}</span>
             </div>
-            {(errorMsg.includes('connecter') || errorMsg.includes('associée')) && (
+            {(globalError.includes('connecter') || globalError.includes('associée')) && (
               <Link
                 to="/login"
-                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shrink-0 text-center"
+                className="px-4 py-1.5 rounded-full bg-[#12355B] text-white font-bold text-xs shrink-0 text-center"
               >
                 Se connecter
               </Link>
@@ -391,462 +435,553 @@ export const RequestSupportPage: React.FC = () => {
           </div>
         )}
 
-        <div className="bg-[#0B0817] rounded-3xl border border-[#281F4B] shadow-sm overflow-hidden">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {/* ── Groupe 1 : Parent ou responsable ── */}
+          <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#12355B]/10 text-[#12355B] flex items-center justify-center shrink-0">
+                <User className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  1. Parent ou responsable
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Vos coordonnées pour suivre la demande et organiser l’accompagnement.
+                </p>
+              </div>
+            </div>
 
-          {/* ────────────────── ÉTAPE 1 : Profil parent ────────────────── */}
-          {step === 1 && (
-            <div className="p-6 sm:p-10 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-brand-blue/10 flex items-center justify-center">
-                  <User className="w-5 h-5 text-brand-blue" />
+            {user && (
+              <div className="p-4 rounded-2xl bg-[#0E7C86]/10 border border-[#0E7C86]/25 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#0E7C86] text-white flex items-center justify-center font-bold text-sm shrink-0">
+                  {user.first_name?.[0]}
+                  {user.last_name?.[0]}
                 </div>
                 <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">Votre profil</h2>
-                  <p className="text-xs text-slate-100">Informations du parent ou responsable légal</p>
+                  <p className="text-sm font-bold text-[#12355B]">
+                    {user.first_name} {user.last_name}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {user.email} &bull; Compte connecté (coordonnées pré-remplies ci-dessous)
+                  </p>
                 </div>
+                <CheckCircle2 className="w-5 h-5 text-[#0E7C86] ml-auto shrink-0" />
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div id="field-parent_full_name">
+                <label htmlFor="input-parent-name" className={labelCls}>
+                  Nom et prénom *
+                </label>
+                <input
+                  id="input-parent-name"
+                  type="text"
+                  required
+                  value={form.parent_full_name}
+                  onChange={(e) => setField('parent_full_name', e.target.value)}
+                  placeholder="Ex : Fatima Mohamed"
+                  className={inputCls(!!fieldErrors.parent_full_name)}
+                />
+                {fieldErrors.parent_full_name && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.parent_full_name}
+                  </p>
+                )}
               </div>
 
-              {user ? (
-                <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-brand-teal text-white flex items-center justify-center font-bold text-sm shrink-0">
-                    {user.first_name?.[0]}{user.last_name?.[0]}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-brand-blue">{user.first_name} {user.last_name}</p>
-                    <p className="text-xs text-slate-100">{user.email} · Compte connecté</p>
-                  </div>
-                  <CheckCircle2 className="w-5 h-5 text-brand-teal ml-auto shrink-0" />
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
-                    <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600" />
-                    <span>Un compte sera créé pour vous permettre de suivre le dossier de votre enfant.</span>
+              <div id="field-parent_phone">
+                <label htmlFor="input-parent-phone" className={labelCls}>
+                  Téléphone ou WhatsApp *
+                </label>
+                <input
+                  id="input-parent-phone"
+                  type="tel"
+                  required
+                  value={form.parent_phone}
+                  onChange={(e) => setField('parent_phone', e.target.value)}
+                  placeholder="Ex : +269 321 00 00"
+                  className={inputCls(!!fieldErrors.parent_phone)}
+                />
+                {fieldErrors.parent_phone && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.parent_phone}
+                  </p>
+                )}
+              </div>
+
+              {!user && (
+                <>
+                  <div id="field-parent_email">
+                    <label htmlFor="input-parent-email" className={labelCls}>
+                      Adresse e-mail *
+                    </label>
+                    <input
+                      id="input-parent-email"
+                      type="email"
+                      required
+                      value={form.parent_email}
+                      onChange={(e) => setField('parent_email', e.target.value)}
+                      placeholder="votre@email.com"
+                      className={inputCls(!!fieldErrors.parent_email)}
+                    />
+                    {fieldErrors.parent_email && (
+                      <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                        {fieldErrors.parent_email}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className={labelCls}>Prénom *</label>
-                      <div className="relative">
-                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <input type="text" required placeholder="Votre prénom"
-                          value={form.parent_first_name} onChange={(e) => set('parent_first_name', e.target.value)}
-                          className={inputCls + ' pl-10'} />
-                      </div>
-                    </div>
-                    <div>
-                      <label className={labelCls}>Nom *</label>
-                      <input type="text" required placeholder="Votre nom de famille"
-                        value={form.parent_last_name} onChange={(e) => set('parent_last_name', e.target.value)}
-                        className={inputCls} />
-                    </div>
+                  <div id="field-parent_password">
+                    <label htmlFor="input-parent-password" className={labelCls}>
+                      Mot de passe pour suivre le dossier (6 caractères min.) *
+                    </label>
+                    <input
+                      id="input-parent-password"
+                      type="password"
+                      required
+                      minLength={6}
+                      value={form.parent_password}
+                      onChange={(e) => setField('parent_password', e.target.value)}
+                      placeholder="Minimum 6 caractères"
+                      className={inputCls(!!fieldErrors.parent_password)}
+                    />
+                    {fieldErrors.parent_password && (
+                      <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                        {fieldErrors.parent_password}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className={labelCls}>Adresse e-mail *</label>
-                      <div className="relative">
-                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <input type="email" required placeholder="votre@email.com"
-                          value={form.parent_email} onChange={(e) => set('parent_email', e.target.value)}
-                          className={inputCls + ' pl-10'} />
-                      </div>
-                    </div>
-                    <div>
-                      <label className={labelCls}>Mot de passe (pour suivre le dossier) *</label>
-                      <input type="password" required minLength={6} placeholder="Minimum 6 caractères"
-                        value={form.parent_password} onChange={(e) => set('parent_password', e.target.value)}
-                        className={inputCls} />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className={labelCls}>Téléphone / WhatsApp *</label>
-                    <div className="relative">
-                      <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                      <input type="text" required placeholder="+269 321 00 00"
-                        value={form.parent_phone} onChange={(e) => set('parent_phone', e.target.value)}
-                        className={inputCls + ' pl-10'} />
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-1">Nous vous contacterons via ce numéro pour organiser les séances.</p>
-                  </div>
-
-                  <div className="pt-2 text-center text-xs text-slate-100">
+                  <p className="text-xs text-slate-600 pt-1">
                     Vous avez déjà un compte ?{' '}
-                    <Link to="/login" className="text-brand-teal font-semibold hover:underline">
+                    <Link to="/login" className="text-[#0A6B74] font-bold hover:underline">
                       Se connecter
                     </Link>
-                  </div>
-                </div>
+                  </p>
+                </>
               )}
             </div>
-          )}
+          </section>
 
-          {/* ────────────────── ÉTAPE 2 : L'élève ────────────────── */}
-          {step === 2 && (
-            <div className="p-6 sm:p-10 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-cyan-100 flex items-center justify-center">
-                  <GraduationCap className="w-5 h-5 text-cyan-700" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">Informations sur l'élève</h2>
-                  <p className="text-xs text-slate-100">Le prénom suffit — l'identité reste anonymisée dans notre système</p>
-                </div>
+          {/* ── Groupe 2 : Élève (collecte minimale pour protéger le mineur) ── */}
+          <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
+                <GraduationCap className="w-4 h-4" />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Prénom de l'élève *</label>
-                  <input type="text" required placeholder="Prénom uniquement"
-                    value={form.student_first_name} onChange={(e) => set('student_first_name', e.target.value)}
-                    className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Initiale du nom *</label>
-                  <input type="text" required maxLength={2} placeholder="Ex : M"
-                    value={form.student_last_name_initial} onChange={(e) => set('student_last_name_initial', e.target.value)}
-                    className={inputCls} />
-                  <p className="text-[11px] text-slate-400 mt-1">Une seule lettre pour protéger son identité.</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className={labelCls}>Niveau scolaire *</label>
-                  <select value={form.school_level} onChange={(e) => set('school_level', e.target.value)} className={selectCls}>
-                    <option value="PRIMAIRE">Primaire</option>
-                    <option value="COLLEGE">Collège</option>
-                    <option value="LYCEE">Lycée</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={labelCls}>Classe *</label>
-                  <input type="text" required placeholder="Ex : CM2, 3ème, Terminale"
-                    value={form.grade} onChange={(e) => set('grade', e.target.value)}
-                    className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Année de naissance</label>
-                  <input type="number" min={2004} max={2020}
-                    value={form.birth_year} onChange={(e) => set('birth_year', parseInt(e.target.value))}
-                    className={inputCls} />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>Île de résidence *</label>
-                  <select value={form.island} onChange={(e) => set('island', e.target.value)} className={selectCls}>
-                    <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                    <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                    <option value="MWALI">Mohéli (Mwali)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className={labelCls}>Ville / Village *</label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input type="text" required placeholder="Ex : Moroni, Mutsamudu…"
-                      value={form.city} onChange={(e) => set('city', e.target.value)}
-                      className={inputCls + ' pl-10'} />
-                  </div>
-                </div>
-              </div>
-
               <div>
-                <label className={labelCls}>École fréquentée (optionnel)</label>
-                <div className="relative">
-                  <School className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                  <input type="text" placeholder="Nom de l'établissement scolaire"
-                    value={form.school_name} onChange={(e) => set('school_name', e.target.value)}
-                    className={inputCls + ' pl-10'} />
-                </div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  2. Élève
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Nous demandons uniquement les informations essentielles afin de protéger l’anonymat du mineur.
+                </p>
               </div>
             </div>
-          )}
 
-          {/* ────────────────── ÉTAPE 3 : Besoins ────────────────── */}
-          {step === 3 && (
-            <div className="p-6 sm:p-10 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-                  <BookMarked className="w-5 h-5 text-emerald-700" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">Besoins pédagogiques</h2>
-                  <p className="text-xs text-slate-100">Matières, difficultés et disponibilités</p>
-                </div>
+            <div className="space-y-4">
+              <div id="field-student_first_name">
+                <label htmlFor="input-student-first" className={labelCls}>
+                  Prénom de l’élève *
+                </label>
+                <input
+                  id="input-student-first"
+                  type="text"
+                  required
+                  value={form.student_first_name}
+                  onChange={(e) => setField('student_first_name', e.target.value)}
+                  placeholder="Prénom uniquement"
+                  className={inputCls(!!fieldErrors.student_first_name)}
+                />
+                {fieldErrors.student_first_name && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.student_first_name}
+                  </p>
+                )}
               </div>
 
-              {/* Matières */}
+              <div id="field-student_last_name_initial">
+                <label htmlFor="input-student-initial" className={labelCls}>
+                  Initiale du nom de famille *
+                </label>
+                <input
+                  id="input-student-initial"
+                  type="text"
+                  required
+                  maxLength={2}
+                  value={form.student_last_name_initial}
+                  onChange={(e) => setField('student_last_name_initial', e.target.value)}
+                  placeholder="Une seule lettre (ex : M)"
+                  className={inputCls(!!fieldErrors.student_last_name_initial)}
+                />
+                {fieldErrors.student_last_name_initial && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.student_last_name_initial}
+                  </p>
+                )}
+              </div>
+
               <div>
-                <label className={labelCls}>Matières nécessitant un soutien * <span className="normal-case font-normal text-slate-400">(plusieurs choix possibles)</span></label>
+                <label htmlFor="input-school-level" className={labelCls}>
+                  Niveau scolaire *
+                </label>
+                <select
+                  id="input-school-level"
+                  value={form.school_level}
+                  onChange={(e) => setField('school_level', e.target.value)}
+                  className={inputCls(false)}
+                >
+                  <option value="PRIMAIRE">Primaire</option>
+                  <option value="COLLEGE">Collège</option>
+                  <option value="LYCEE">Lycée</option>
+                </select>
+              </div>
+
+              <div id="field-grade">
+                <label htmlFor="input-grade" className={labelCls}>
+                  Classe *
+                </label>
+                <input
+                  id="input-grade"
+                  type="text"
+                  required
+                  value={form.grade}
+                  onChange={(e) => setField('grade', e.target.value)}
+                  placeholder="Ex : CM2, 3ème, Terminale"
+                  className={inputCls(!!fieldErrors.grade)}
+                />
+                {fieldErrors.grade && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.grade}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="input-island" className={labelCls}>
+                  Île *
+                </label>
+                <select
+                  id="input-island"
+                  value={form.island}
+                  onChange={(e) => setField('island', e.target.value)}
+                  className={inputCls(false)}
+                >
+                  <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                  <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                  <option value="MWALI">Mohéli (Mwali)</option>
+                </select>
+              </div>
+
+              <div id="field-city">
+                <label htmlFor="input-city" className={labelCls}>
+                  Localité (ville ou village) *
+                </label>
+                <input
+                  id="input-city"
+                  type="text"
+                  required
+                  value={form.city}
+                  onChange={(e) => setField('city', e.target.value)}
+                  placeholder="Ex : Moroni, Mutsamudu, Fomboni"
+                  className={inputCls(!!fieldErrors.city)}
+                />
+                {fieldErrors.city && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.city}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="input-birth-year" className={labelCls}>
+                  Année de naissance{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <input
+                  id="input-birth-year"
+                  type="number"
+                  min={2002}
+                  max={2022}
+                  value={form.birth_year}
+                  onChange={(e) => setField('birth_year', e.target.value)}
+                  placeholder="Ex : 2011"
+                  className={inputCls(false)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="input-school-name" className={labelCls}>
+                  Établissement scolaire{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <input
+                  id="input-school-name"
+                  type="text"
+                  value={form.school_name}
+                  onChange={(e) => setField('school_name', e.target.value)}
+                  placeholder="Ex : Collège de Moroni Sud"
+                  className={inputCls(false)}
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* ── Groupe 3 : Besoin ── */}
+          <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#FFB627]/25 text-[#12355B] flex items-center justify-center shrink-0">
+                <BookMarked className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  3. Besoin pédagogique
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Matières, format souhaité et créneaux disponibles.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <div id="field-selected_subjects">
+                <span className={labelCls}>Matières souhaitées *</span>
                 <div className="flex flex-wrap gap-2">
                   {subjects.map((s) => {
                     const selected = form.selected_subjects.includes(s.id);
                     return (
-                      <button key={s.id} type="button" onClick={() => toggleSubject(s.id)}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold border-2 transition-all ${
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => toggleSubject(s.id)}
+                        className={`px-4 py-2 rounded-full text-xs font-bold border-2 transition-all cursor-pointer ${
                           selected
-                            ? 'bg-brand-blue text-white border-brand-blue shadow-sm scale-[1.03]'
-                            : 'bg-[#0B0817] text-slate-100 border-[#281F4B] hover:border-brand-teal hover:text-brand-teal'
-                        }`}>
-                        {selected && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
+                            ? 'bg-[#0E7C86] text-white border-[#0E7C86] shadow-xs'
+                            : 'bg-[#F7FAFC] text-[#12355B] border-slate-200 hover:border-[#0E7C86]'
+                        }`}
+                      >
+                        {selected && <CheckCircle2 className="w-3.5 h-3.5 inline mr-1.5" />}
                         {s.name}
                       </button>
                     );
                   })}
                 </div>
+                {fieldErrors.selected_subjects && (
+                  <p className="mt-2 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.selected_subjects}
+                  </p>
+                )}
               </div>
 
-              {/* Difficultés */}
               <div>
-                <label className={labelCls}>Difficultés précises de l'élève * <span className="normal-case font-normal text-slate-400">(min. 20 caractères)</span></label>
-                <textarea required rows={4}
-                  placeholder="Ex : Difficultés à résoudre des équations du 2nd degré, blocage en rédaction, méthode de révision inefficace…"
-                  value={form.difficulties_description} onChange={(e) => set('difficulties_description', e.target.value)}
-                  className="w-full text-sm p-4 border border-[#281F4B] rounded-xl focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 focus:outline-none transition-all placeholder:text-slate-400 resize-none" />
-                <div className="flex justify-between mt-1">
-                  <p className="text-[11px] text-slate-400">Soyez précis — cela aide le bénévole à mieux préparer ses séances.</p>
-                  <span className={`text-[11px] font-mono ${form.difficulties_description.length < 20 ? 'text-rose-400' : 'text-emerald-500'}`}>
-                    {form.difficulties_description.length}/20
-                  </span>
-                </div>
-              </div>
-
-              {/* Objectifs */}
-              <div>
-                <label className={labelCls}>Objectifs pédagogiques <span className="normal-case font-normal text-slate-400">(optionnel)</span></label>
-                <textarea rows={2}
-                  placeholder="Ex : Remonter la moyenne en maths à 12/20, préparer l'épreuve de français du Brevet…"
-                  value={form.pedagogical_goals} onChange={(e) => set('pedagogical_goals', e.target.value)}
-                  className="w-full text-sm p-4 border border-[#281F4B] rounded-xl focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 focus:outline-none transition-all placeholder:text-slate-400 resize-none" />
-              </div>
-
-              {/* Format */}
-              <div>
-                <label className={labelCls}>Format de cours préféré</label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <span className={labelCls}>Présentiel ou visio *</span>
+                <div className="space-y-2">
                   {FORMAT_OPTIONS.map((opt) => {
                     const Icon = opt.icon;
                     const sel = form.format_preference === opt.value;
                     return (
-                      <button key={opt.value} type="button" onClick={() => set('format_preference', opt.value)}
-                        className={`p-4 rounded-xl border-2 text-left transition-all ${
-                          sel ? 'border-brand-teal bg-teal-50' : 'border-[#281F4B] bg-[#0B0817] hover:border-slate-300'
-                        }`}>
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <Icon className={`w-4 h-4 ${sel ? 'text-brand-teal' : 'text-slate-400'}`} />
-                          <span className={`text-xs font-bold ${sel ? 'text-brand-teal' : 'text-slate-700'}`}>{opt.label}</span>
-                          {sel && <CheckCircle2 className="w-3.5 h-3.5 text-brand-teal ml-auto" />}
-                        </div>
-                        <p className="text-[11px] text-slate-100 leading-snug">{opt.sub}</p>
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setField('format_preference', opt.value)}
+                        className={`w-full p-3.5 rounded-xl border-2 text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                          sel
+                            ? 'border-[#0E7C86] bg-[#0E7C86]/10'
+                            : 'border-slate-200 bg-[#F7FAFC] hover:border-[#0E7C86]/50'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-[#12355B]">
+                          <Icon className={`w-4 h-4 ${sel ? 'text-[#0E7C86]' : 'text-slate-500'}`} />
+                          <span>{opt.label}</span>
+                        </span>
+                        {sel && <CheckCircle2 className="w-4 h-4 text-[#0E7C86] shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Urgence */}
-              <div>
-                <label className={labelCls}>Situation de l'élève</label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {URGENCY_OPTIONS.map((opt) => {
-                    const sel = form.urgency === opt.value;
-                    const colors: Record<string, string> = {
-                      emerald: 'border-emerald-400 bg-emerald-50',
-                      amber:   'border-amber-400 bg-amber-50',
-                      orange:  'border-orange-400 bg-orange-50',
-                      rose:    'border-rose-400 bg-rose-50',
-                    };
-                    const textColors: Record<string, string> = {
-                      emerald: 'text-emerald-700',
-                      amber:   'text-amber-700',
-                      orange:  'text-orange-700',
-                      rose:    'text-rose-700',
-                    };
-                    return (
-                      <button key={opt.value} type="button" onClick={() => set('urgency', opt.value)}
-                        className={`p-4 rounded-xl border-2 text-left transition-all ${
-                          sel ? colors[opt.color] : 'border-[#281F4B] bg-[#0B0817] hover:border-slate-300'
-                        }`}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className={`text-xs font-bold ${sel ? textColors[opt.color] : 'text-slate-700'}`}>{opt.label}</span>
-                          {sel && <CheckCircle2 className={`w-3.5 h-3.5 ${textColors[opt.color]}`} />}
-                        </div>
-                        <p className="text-[11px] text-slate-100 leading-snug">{opt.sub}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Disponibilités */}
-              <div>
-                <label className={labelCls}>Créneaux de disponibilité <span className="normal-case font-normal text-slate-400">(optionnel)</span></label>
-                <div className="relative">
-                  <Clock className="absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
-                  <textarea rows={2}
-                    placeholder="Ex : Mercredi après-midi, Samedi matin, les soirs après 18h…"
-                    value={form.availabilities} onChange={(e) => set('availabilities', e.target.value)}
-                    className="w-full text-sm pl-10 pr-4 py-3 border border-[#281F4B] rounded-xl focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20 focus:outline-none transition-all placeholder:text-slate-400 resize-none" />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ────────────────── ÉTAPE 4 : Confirmation ────────────────── */}
-          {step === 4 && (
-            <div className="p-6 sm:p-10 space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5 text-rose-600" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-extrabold text-slate-900">Récapitulatif & Consentement</h2>
-                  <p className="text-xs text-slate-100">Vérifiez les informations avant d'envoyer</p>
-                </div>
-              </div>
-
-              {/* Récap */}
-              <div className="bg-[#0B0817] rounded-2xl border border-[#281F4B] divide-y divide-[#281F4B] overflow-hidden text-sm text-slate-100">
-                {[
-                  {
-                    icon: User, label: 'Responsable légal',
-                    value: user
-                      ? `${user.first_name} ${user.last_name} (connecté)`
-                      : `${form.parent_first_name} ${form.parent_last_name} · ${form.parent_email}`
-                  },
-                  {
-                    icon: GraduationCap, label: 'Élève',
-                    value: `${form.student_first_name} ${form.student_last_name_initial.toUpperCase()}.  ·  ${form.grade}  ·  ${form.school_level}`
-                  },
-                  {
-                    icon: MapPin, label: 'Localisation',
-                    value: `${form.city}, ${form.island === 'NGAZIDJA' ? 'Grande Comore' : form.island === 'NDZUWANI' ? 'Anjouan' : 'Mohéli'}`
-                  },
-                  {
-                    icon: BookMarked, label: 'Matières',
-                    value: form.selected_subjects.length > 0
-                      ? subjects.filter(s => form.selected_subjects.includes(s.id)).map(s => s.name).join(', ')
-                      : 'Aucune matière sélectionnée'
-                  },
-                  {
-                    icon: Wifi, label: 'Format',
-                    value: FORMAT_OPTIONS.find(f => f.value === form.format_preference)?.label || ''
-                  },
-                  {
-                    icon: Sparkles, label: 'Situation',
-                    value: URGENCY_OPTIONS.find(u => u.value === form.urgency)?.label || ''
-                  },
-                ].map((row, i) => {
-                  const Icon = row.icon;
-                  return (
-                    <div key={i} className="flex items-start gap-3 px-4 py-3">
-                      <Icon className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                      <div className="min-w-[120px] text-xs font-bold text-slate-100">{row.label}</div>
-                      <div className="text-xs text-slate-800 flex-1">{row.value}</div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Consentement */}
-              <div className="p-5 rounded-2xl bg-gradient-to-br from-cyan-50 to-teal-50/50 border border-cyan-200 space-y-4">
-                <div className="flex items-center gap-2 text-brand-blue font-bold text-sm">
-                  <ShieldCheck className="w-5 h-5 text-brand-teal shrink-0" />
-                  <span>Consentement parental légal (F14)</span>
-                </div>
-                <p className="text-xs text-slate-100 leading-relaxed">
-                  En tant que parent ou représentant légal, j'autorise expressément l'inscription de l'élève sur
-                  la plateforme, l'échange avec le bénévole désigné dans le cadre des séances scolaires encadrées
-                  et l'analyse pédagogique par l'équipe de coordination. Les données sont traitées conformément
-                  au cadre de protection des mineurs de l'association.
-                </p>
-                <label className="flex items-start gap-3 cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={form.parental_consent}
-                    onChange={(e) => set('parental_consent', e.target.checked)}
-                  />
-                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 mt-0.5 transition-all ${
-                    form.parental_consent ? 'bg-brand-teal border-brand-teal' : 'border-slate-300 group-hover:border-brand-teal'
-                  }`}>
-                    {form.parental_consent && <CheckCircle2 className="w-3.5 h-3.5 text-white" />}
-                  </div>
-                  <span className="text-xs font-bold text-brand-blue leading-relaxed">
-                    Je confirme être le représentant légal de l'élève et donne mon consentement éclairé pour son inscription et son suivi pédagogique. *
-                  </span>
+              <div id="field-difficulties_description">
+                <label htmlFor="input-difficulties" className={labelCls}>
+                  Difficultés ou besoins constatés (20 caractères min.) *
                 </label>
+                <textarea
+                  id="input-difficulties"
+                  required
+                  rows={3}
+                  value={form.difficulties_description}
+                  onChange={(e) => setField('difficulties_description', e.target.value)}
+                  placeholder="Ex : Besoin d’aide en mathématiques et en méthode de révision pour le Brevet…"
+                  className={inputCls(!!fieldErrors.difficulties_description) + ' resize-none'}
+                />
+                {fieldErrors.difficulties_description && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.difficulties_description}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="input-availabilities" className={labelCls}>
+                  Disponibilités{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <div className="relative">
+                  <Clock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none" />
+                  <input
+                    id="input-availabilities"
+                    type="text"
+                    value={form.availabilities}
+                    onChange={(e) => setField('availabilities', e.target.value)}
+                    placeholder="Ex : Mercredi après-midi, samedi matin…"
+                    className={inputCls(false) + ' pl-10'}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="input-goals" className={labelCls}>
+                  Objectifs souhaités{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <input
+                  id="input-goals"
+                  type="text"
+                  value={form.pedagogical_goals}
+                  onChange={(e) => setField('pedagogical_goals', e.target.value)}
+                  placeholder="Ex : Reprendre confiance, préparer un examen…"
+                  className={inputCls(false)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="input-urgency" className={labelCls}>
+                  Degré d’urgence{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <select
+                  id="input-urgency"
+                  value={form.urgency}
+                  onChange={(e) => setField('urgency', e.target.value)}
+                  className={inputCls(false)}
+                >
+                  <option value="MEDIUM">Standard — dès qu’un mentor est disponible</option>
+                  <option value="LOW">Souple — sans urgence particulière</option>
+                  <option value="HIGH">Prioritaire — difficultés marquées en cours d’année</option>
+                  <option value="EXAM">Examen proche (Brevet, Baccalauréat…)</option>
+                </select>
               </div>
             </div>
-          )}
+          </section>
 
-          {/* ── Footer navigation ── */}
-          <div className="bg-[#0B0817] border-t border-[#281F4B] flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={() => { setErrorMsg(''); setStep(step - 1); }}
-              disabled={step === 1}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-[#281F4B] text-slate-100 text-sm font-semibold hover:bg-[#0B0817] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Retour
-            </button>
-
-            <div className="flex items-center gap-1.5">
-              {STEPS.map((s) => (
-                <div key={s.id} className={`h-1.5 rounded-full transition-all ${
-                  s.id === step ? 'w-6 bg-brand-blue' : s.id < step ? 'w-2 bg-brand-teal' : 'w-2 bg-slate-200'
-                }`} />
-              ))}
+          {/* ── Groupe 4 : Consentement ── */}
+          <section
+            id="field-parental_consent"
+            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4"
+          >
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#F26B4F]/15 text-[#F26B4F] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  4. Consentement parental
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Accord obligatoire pour l’accompagnement d’un élève mineur.
+                </p>
+              </div>
             </div>
 
-            {step < 4 ? (
-              <button
-                type="button"
-                onClick={() => { setErrorMsg(''); setStep(step + 1); }}
-                disabled={!canNext()}
-                className="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-brand-blue hover:bg-slate-900 text-white text-sm font-bold shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Continuer
-                <ChevronRight className="w-4 h-4" />
-              </button>
+            <div className="p-4 rounded-2xl bg-[#0E7C86]/10 border border-[#0E7C86]/25 space-y-3">
+              <p className="text-xs text-[#12355B] leading-relaxed">
+                En validant cette demande, vous autorisez l’inscription de l’élève et la mise en relation encadrée avec un mentor bénévole, conformément à notre{' '}
+                <Link to="/charte-ethique" className="text-[#0A6B74] font-bold underline">
+                  charte éthique et de protection des mineurs
+                </Link>{' '}
+                et à notre{' '}
+                <Link to="/transparence" className="text-[#0A6B74] font-bold underline">
+                  politique de transparence et de confidentialité
+                </Link>
+                .
+              </p>
+
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.parental_consent}
+                  onChange={(e) => setField('parental_consent', e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0E7C86] focus:ring-[#0E7C86]"
+                />
+                <span className="text-xs sm:text-sm font-bold text-[#12355B] leading-snug">
+                  Je confirme être le parent ou représentant légal de l’élève et donne mon accord parental obligatoire. *
+                </span>
+              </label>
+
+              {fieldErrors.parental_consent && (
+                <p className="text-xs font-semibold text-[#D95338]" role="alert">
+                  {fieldErrors.parental_consent}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* ═══════════════════════════════════════════════════════════════════════
+              5. BOUTON D'ENVOI UNIQUE ET BIEN VISIBLE
+          ════════════════════════════════════════════════════════════════════════ */}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="jm-btn-shine w-full py-4 px-6 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] disabled:opacity-50 text-white font-bold text-sm sm:text-base shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+          >
+            {submitting ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Envoi de la demande en cours…</span>
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={submitting || !form.parental_consent}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-teal hover:bg-teal-700 text-white text-sm font-bold shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                {submitting ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Envoi en cours…
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    Envoyer la demande
-                  </>
-                )}
-              </button>
+              <>
+                <Send className="w-4 h-4" />
+                <span>Envoyer la demande de soutien gratuit</span>
+              </>
             )}
+          </button>
+        </form>
+
+        {/* ═══════════════════════════════════════════════════════════════════════
+            6. AIDE AUX FAMILLES
+        ════════════════════════════════════════════════════════════════════════ */}
+        <aside className="bg-[#F7FAFC] rounded-2xl border border-slate-200 p-6 space-y-3">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#12355B]">
+            <HelpCircle className="w-4 h-4 text-[#0E7C86] shrink-0" />
+            <span>Besoin d’aide pour remplir le formulaire ?</span>
           </div>
-        </div>
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            Si vous rencontrez une difficulté, notre équipe peut enregistrer la demande avec vous par téléphone, WhatsApp ou e-mail :
+          </p>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#12355B]">
+            <a
+              href="tel:+2693321122"
+              className="inline-flex items-center gap-1.5 text-[#0A6B74] hover:underline"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              +269 332 11 22
+            </a>
+            <a
+              href="mailto:contact@jementore.fr"
+              className="inline-flex items-center gap-1.5 text-[#0A6B74] hover:underline"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              contact@jementore.fr
+            </a>
+            <Link to="/contact" className="text-[#12355B] underline hover:text-[#0E7C86]">
+              Page de contact &rarr;
+            </Link>
+          </div>
+        </aside>
       </div>
-
-      {/* ── Section Témoignages des personnes & familles aidées ── */}
-      <section id="temoignages" className="max-w-4xl mx-auto px-4 sm:px-6 pb-8 pt-4 scroll-mt-8">
-        <BeneficiaryTestimonials />
-      </section>
-
-      {/* ── Section Entreprises & Partenaires (CMS) ── */}
-      <section id="entreprises-soutiens" className="max-w-4xl mx-auto px-4 sm:px-6 pb-20 pt-2 scroll-mt-8">
-        <SponsorLogos />
-      </section>
     </div>
   );
 };

@@ -16,6 +16,9 @@ import { SafeguardingCharterPage } from './pages/public/SafeguardingCharterPage'
 import { ContactPage } from './pages/public/ContactPage';
 import { ImpactReportPage } from './pages/public/ImpactReportPage';
 import { LoginPage } from './pages/auth/LoginPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
 import { DashboardRouter } from './pages/dashboard/DashboardRouter';
 import { MaintenancePage } from './pages/public/MaintenancePage';
 import { PublishMissionPage } from './pages/public/PublishMissionPage';
@@ -42,6 +45,9 @@ export const App: React.FC = () => {
             <Route path="signalement-protection" element={<ConfidentialReportPage />} />
             <Route path="maintenance" element={<MaintenancePage />} />
             <Route path="login" element={<LoginPage />} />
+            <Route path="mot-de-passe-oublie" element={<ForgotPasswordPage />} />
+            <Route path="reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
+            <Route path="confirmer-inscription" element={<ConfirmEmailPage />} />
             <Route path="dashboard" element={<DashboardRouter />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

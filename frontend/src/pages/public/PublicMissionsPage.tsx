@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
 import { PublicMission, Subject } from '../../types';
+import { Reveal } from '../../components/Reveal';
 import {
   HeartHandshake,
   MapPin,
@@ -15,21 +16,17 @@ import {
   Laptop,
   RotateCcw,
   ArrowRight,
-  Sparkles,
-  Info,
-  Calendar,
-  Users,
-  GraduationCap,
 } from 'lucide-react';
 
-// Missions initiales de démonstration ultra-complètes au format JeVeuxAider / CMS
+// Missions initiales de démonstration au format CMS
 const INITIAL_DEMO_MISSIONS: PublicMission[] = [
   {
     id: 1,
     title: 'Je suis étudiant et je réalise du tutorat en collège 2h/semaine',
     published_by: 'Ebru B., Ayoub B.',
     organization_name: 'ZUPdeCO & Solidarité Éducative',
-    organization_description: "Créée pour lutter contre les inégalités scolaires à travers des programmes d'accompagnement en ligne et en présentiel dans les établissements scolaires partenaires. L'association défend l'idée que nous ne pourrons pas résoudre les inégalités sociales sans résoudre les inégalités scolaires.\n\nChaque année, de nombreux jeunes ont besoin d'un coup de pouce décisif : un bénévole accompagne dans la durée, 1h ou 2h par semaine, un élève jusqu'à l'amélioration de ses résultats. Le bénévole aide l'élève à faire ses devoirs, solidifier ses bases, reprendre confiance en lui et lui ouvre le champ des possibles.",
+    organization_description:
+      "Créée pour lutter contre les inégalités scolaires à travers des programmes d'accompagnement en ligne et en présentiel dans les établissements scolaires partenaires. L'association défend l'idée que nous ne pourrons pas résoudre les inégalités sociales sans résoudre les inégalités scolaires.\n\nChaque année, de nombreux jeunes ont besoin d'un coup de pouce décisif : un bénévole accompagne dans la durée, 1h ou 2h par semaine, un élève jusqu'à l'amélioration de ses résultats. Le bénévole aide l'élève à faire ses devoirs, solidifier ses bases, reprendre confiance en lui et lui ouvre le champ des possibles.",
     activity_type: 'Soutien scolaire & Tutorat',
     target_public: 'Collégiens (6e à 3e - Préparation Brevet)',
     subject: 1,
@@ -37,11 +34,14 @@ const INITIAL_DEMO_MISSIONS: PublicMission[] = [
     school_level: 'Collège (6e à 3e)',
     island: 'Grande Comore (Ngazidja)',
     city: 'Moroni, Iconi, Mitsamiouli',
-    intervention_zone_details: 'Moroni : Collège Moroni Sud • Iconi : Collège Communal • Mitsamiouli : Collège Rural • Antenne numérique Comores-France',
+    intervention_zone_details:
+      'Moroni : Collège Moroni Sud • Iconi : Collège Communal • Mitsamiouli : Collège Rural • Antenne numérique Comores-France',
     format: 'EITHER',
     format_display: 'Sur le terrain ou à distance',
-    prerequisites: 'Offre ouverte aux étudiants, enseignants et professionnels diplômés du supérieur. Aisance dans les notions fondamentales du collège et pédagogie bienveillante.',
-    description: "Accompagnement hebdomadaire d'élèves de collège pour consolider la lecture, l'expression écrite et la méthodologie de révision.",
+    prerequisites:
+      'Offre ouverte aux étudiants, enseignants et professionnels diplômés du supérieur. Aisance dans les notions fondamentales du collège et pédagogie bienveillante.',
+    description:
+      "Accompagnement hebdomadaire d'élèves de collège pour consolider la lecture, l'expression écrite et la méthodologie de révision.",
     presentation_full: `Bonjour,
 Tout d'abord nous vous remercions de prendre ce temps pour nous lire :)
 
@@ -56,7 +56,8 @@ Une rapide formation sera dispensée pour perfectionner votre accompagnement ava
 Enfin, nous aidons nos bénévoles dans leur démarche de professionnalisation tout au long de l'année.`,
     practical_details: `Vous n'êtes pas seuls ! Notre équipe vous accueille dans l'établissement que vous avez choisi, suit votre accompagnement de manière bienveillante et partage des bonnes pratiques grâce à vos retours. Nous sommes à l'écoute et preneurs de temps d'échanges réguliers.
 Il n'y a pas d'accompagnement le week-end ni les jours fériés.`,
-    benefits: '⚡ PS : Ce qui va sans dire est mieux étant dit, on aime prendre soin de nos bénévoles. Vous recevrez une attestation des compétences transverses développées tout du long de cet engagement bénévole.',
+    benefits:
+      'PS : On aime prendre soin de nos bénévoles. Vous recevrez une attestation des compétences transverses développées tout du long de cet engagement bénévole.',
     expected_commitment: '2h par semaine',
     status: 'OPEN',
     status_display: 'Mission ouverte',
@@ -69,7 +70,8 @@ Il n'y a pas d'accompagnement le week-end ni les jours fériés.`,
     title: 'Accompagnement en Sciences Physiques - Lycée (Terminale C & D)',
     published_by: 'Dr. Nassim M., Équipe Pédagogique',
     organization_name: 'Lycée Saïd Mohamed Cheikh',
-    organization_description: "Grand établissement d'enseignement secondaire de référence aux Comores, engagé avec Solidarité Éducative pour démocratiser l'accès aux filières scientifiques d'excellence.",
+    organization_description:
+      "Grand établissement d'enseignement secondaire de référence aux Comores, engagé avec Solidarité Éducative pour démocratiser l'accès aux filières scientifiques d'excellence.",
     activity_type: 'Mentorat scientifique intensif',
     target_public: 'Lycéens en Terminale Scientifique (C & D)',
     subject: 2,
@@ -77,11 +79,14 @@ Il n'y a pas d'accompagnement le week-end ni les jours fériés.`,
     school_level: 'Lycée (Terminale)',
     island: 'Anjouan (Ndzuwani)',
     city: 'Mutsamudu, Domoni',
-    intervention_zone_details: 'Mutsamudu : Campus Lycée Saïd Mohamed Cheikh • Domoni : Salle communale de travail • Visiophonie pour la diaspora',
+    intervention_zone_details:
+      'Mutsamudu : Campus Lycée Saïd Mohamed Cheikh • Domoni : Salle communale de travail • Visiophonie pour la diaspora',
     format: 'EITHER',
     format_display: 'Sur le terrain ou à distance',
-    prerequisites: 'Étudiants en sciences, élèves-ingénieurs ou professeurs de physique-chimie. Maîtrise du programme de Terminale S.',
-    description: "Préparation intensive au Baccalauréat scientifique comorien : mécanique newtonienne, circuits électriques, chimie des solutions et optique.",
+    prerequisites:
+      'Étudiants en sciences, élèves-ingénieurs ou professeurs de physique-chimie. Maîtrise du programme de Terminale S.',
+    description:
+      'Préparation intensive au Baccalauréat scientifique comorien : mécanique newtonienne, circuits électriques, chimie des solutions et optique.',
     presentation_full: `Offrez à un futur bachelier l'accompagnement nécessaire pour décrocher sa mention au Bac et réussir son orientation vers l'enseignement supérieur.
 
 Le tutorat s'articule autour de la reprise des notions de cours difficiles, de l'entraînement sur des annales officielles du baccalauréat et de l'acquisition d'une rigueur de rédaction mathématique et physique.`,
@@ -102,7 +107,8 @@ Matériel de travail et fiches de révision mis à disposition.`,
     title: 'Aide aux Devoirs & Découverte de la Lecture - Primaire (CE2 à CM2)',
     published_by: 'Fatima Z., Coordinatrice Primaire',
     organization_name: 'École Primaire Moroni Sud',
-    organization_description: "École primaire publique accueillant plus de 450 élèves. Partenaire pilote pour le programme de lutte contre le décrochage précoce et l'apprentissage fondamental.",
+    organization_description:
+      "École primaire publique accueillant plus de 450 élèves. Partenaire pilote pour le programme de lutte contre le décrochage précoce et l'apprentissage fondamental.",
     activity_type: 'Aide aux devoirs & Éveil',
     target_public: 'Écoliers du primaire (8 à 11 ans)',
     subject: 3,
@@ -113,8 +119,10 @@ Matériel de travail et fiches de révision mis à disposition.`,
     intervention_zone_details: 'Moroni Sud : Bibliothèque de quartier Mtsangani et salles d’études encadrées',
     format: 'IN_PERSON',
     format_display: 'Mission sur le terrain',
-    prerequisites: 'Patience, bienveillance, sens de l’écoute et plaisir de transmettre le goût de la lecture aux plus jeunes.',
-    description: "Aide aux leçons du soir, entraînement à la lecture à voix haute et jeux éducatifs de calcul pour donner confiance aux écoliers.",
+    prerequisites:
+      'Patience, bienveillance, sens de l’écoute et plaisir de transmettre le goût de la lecture aux plus jeunes.',
+    description:
+      'Aide aux leçons du soir, entraînement à la lecture à voix haute et jeux éducatifs de calcul pour donner confiance aux écoliers.',
     presentation_full: `Aider un enfant à comprendre ses leçons et à lire avec plaisir, c'est lui ouvrir tout son avenir scolaire !
 
 Les séances se déroulent dans une ambiance calme et chaleureuse. Vous suivez un binôme de deux écoliers, vérifiez la compréhension des consignes et célébrez chaque petit progrès.`,
@@ -135,7 +143,8 @@ Aucune intervention le week-end.`,
     title: 'Atelier d’Oral & Conversation en Anglais - Collège & Lycée',
     published_by: 'Karim H., Pôle Langues Vivantes',
     organization_name: 'Relais Éducatif de Fomboni',
-    organization_description: "Antenne associative engagée sur l'île de Mohéli pour l'ouverture linguistique, culturelle et numérique de la jeunesse insulaire.",
+    organization_description:
+      "Antenne associative engagée sur l'île de Mohéli pour l'ouverture linguistique, culturelle et numérique de la jeunesse insulaire.",
     activity_type: 'Atelier de pratique linguistique',
     target_public: 'Élèves de 4ème, 3ème et Seconde',
     subject: 4,
@@ -143,11 +152,14 @@ Aucune intervention le week-end.`,
     school_level: 'Collège & Lycée',
     island: 'Mohéli (Mwali)',
     city: 'Fomboni',
-    intervention_zone_details: 'Fomboni centre : Médiathèque municipale • Sessions en visio pour les bénévoles de la diaspora',
+    intervention_zone_details:
+      'Fomboni centre : Médiathèque municipale • Sessions en visio pour les bénévoles de la diaspora',
     format: 'REMOTE',
     format_display: 'Mission à distance',
-    prerequisites: 'Bonne maîtrise de l’anglais parlé (niveau B2/C1 minimum), envie d’animer des échanges vivants et interactifs.',
-    description: "Pratique orale de l'anglais à travers des dialogues, jeux de rôle et thématiques d'actualité pour débloquer la timidité à l'oral.",
+    prerequisites:
+      'Bonne maîtrise de l’anglais parlé (niveau B2/C1 minimum), envie d’animer des échanges vivants et interactifs.',
+    description:
+      "Pratique orale de l'anglais à travers des dialogues, jeux de rôle et thématiques d'actualité pour débloquer la timidité à l'oral.",
     presentation_full: `L'anglais est souvent source d'appréhension pour les élèves comoriens par manque d'occasions de pratique orale.
 
 À travers ce tutorat bienveillant en visio ou présentiel, vous proposez des conversations guidées sur des thèmes qui passionnent les jeunes : musique, sport, sciences, études et projets d'avenir.`,
@@ -161,6 +173,13 @@ Aucune intervention le week-end.`,
     created_at: '2026-10-18',
     applications_count: 1,
   },
+];
+
+const AVAILABLE_ISLANDS = [
+  { key: 'Grande Comore (Ngazidja)', label: 'Grande Comore (Ngazidja)', alias: ['grande comore', 'ngazidja'] },
+  { key: 'Anjouan (Ndzuwani)', label: 'Anjouan (Ndzuwani)', alias: ['anjouan', 'ndzuwani'] },
+  { key: 'Mohéli (Mwali)', label: 'Mohéli (Mwali)', alias: ['mohéli', 'mwali', 'moheli'] },
+  { key: 'France & Diaspora', label: 'France & Diaspora (En ligne)', alias: ['france', 'diaspora', 'en ligne'] },
 ];
 
 export const PublicMissionsPage: React.FC = () => {
@@ -181,7 +200,6 @@ export const PublicMissionsPage: React.FC = () => {
 
   const filterContainerRef = useRef<HTMLDivElement>(null);
 
-  // Fermeture des popovers au clic extérieur
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (filterContainerRef.current && !filterContainerRef.current.contains(e.target as Node)) {
@@ -192,7 +210,6 @@ export const PublicMissionsPage: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Chargement des données
   useEffect(() => {
     Promise.all([
       apiClient.get('/pedagogy/subjects/').catch(() => ({ data: [] })),
@@ -217,23 +234,22 @@ export const PublicMissionsPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  // Options pour les listes
   const availableDomains = useMemo(() => {
     const list = new Set<string>();
     subjects.forEach((s) => list.add(s.name));
     missions.forEach((m) => {
       if (m.subject_name) list.add(m.subject_name);
     });
-    ['Français & Méthodologie', 'Mathématiques', 'Physique-Chimie', 'Anglais', 'Aide aux devoirs & Méthodologie', 'Sciences de la Vie et de la Terre'].forEach((d) => list.add(d));
+    [
+      'Français & Méthodologie',
+      'Mathématiques',
+      'Physique-Chimie',
+      'Anglais',
+      'Aide aux devoirs & Méthodologie',
+      'Sciences de la Vie et de la Terre',
+    ].forEach((d) => list.add(d));
     return Array.from(list);
   }, [subjects, missions]);
-
-  const availableIslands = [
-    { key: 'Grande Comore (Ngazidja)', label: 'Grande Comore (Ngazidja)', alias: ['grande comore', 'ngazidja'] },
-    { key: 'Anjouan (Ndzuwani)', label: 'Anjouan (Ndzuwani)', alias: ['anjouan', 'ndzuwani'] },
-    { key: 'Mohéli (Mwali)', label: 'Mohéli (Mwali)', alias: ['mohéli', 'mwali', 'moheli'] },
-    { key: 'France & Diaspora', label: 'France & Diaspora (En ligne)', alias: ['france', 'diaspora', 'en ligne'] },
-  ];
 
   const availableOrgs = useMemo(() => {
     const list = new Set<string>();
@@ -248,10 +264,8 @@ export const PublicMissionsPage: React.FC = () => {
     return Array.from(list);
   }, [missions]);
 
-  // Filtrage combiné en temps réel
   const filteredMissions = useMemo(() => {
     return missions.filter((m) => {
-      // 1. Ville
       if (cityFilter.trim()) {
         const queryCity = cityFilter.toLowerCase().trim();
         const missionCity = (m.city || '').toLowerCase();
@@ -262,44 +276,43 @@ export const PublicMissionsPage: React.FC = () => {
         }
       }
 
-      // 2. Format
       if (formatFilter === 'IN_PERSON') {
         if (m.format !== 'IN_PERSON' && m.format !== 'EITHER') return false;
       } else if (formatFilter === 'REMOTE') {
         if (m.format !== 'REMOTE' && m.format !== 'EITHER') return false;
       }
 
-      // 3. Domaines
       if (selectedDomains.length > 0) {
         const subjName = m.subject_name || '';
-        const match = selectedDomains.some((d) => subjName.toLowerCase().includes(d.toLowerCase()) || d.toLowerCase().includes(subjName.toLowerCase()));
+        const match = selectedDomains.some(
+          (d) =>
+            subjName.toLowerCase().includes(d.toLowerCase()) ||
+            d.toLowerCase().includes(subjName.toLowerCase())
+        );
         if (!match) return false;
       }
 
-      // 4. Îles
       if (selectedIslands.length > 0) {
         const missionIslandLower = (m.island || '').toLowerCase();
         const match = selectedIslands.some((islKey) => {
-          const item = availableIslands.find((i) => i.key === islKey);
+          const item = AVAILABLE_ISLANDS.find((i) => i.key === islKey);
           if (!item) return missionIslandLower.includes(islKey.toLowerCase());
           return item.alias.some((a) => missionIslandLower.includes(a));
         });
         if (!match) return false;
       }
 
-      // 5. Organisations
       if (selectedOrgs.length > 0) {
         const org = m.organization_name || 'Solidarité Éducative Comores';
         if (!selectedOrgs.includes(org)) return false;
       }
 
-      // 6. Mot-clé libre
       if (keyword.trim()) {
         const q = keyword.toLowerCase().trim();
         const matchTitle = m.title.toLowerCase().includes(q);
         const matchDesc = m.description.toLowerCase().includes(q);
         const matchPres = (m.presentation_full || '').toLowerCase().includes(q);
-        const matchZone = (m.intervention_zone_details || '').toLowerCase();
+        const matchZone = (m.intervention_zone_details || '').toLowerCase().includes(q);
         if (!matchTitle && !matchDesc && !matchPres && !matchZone) return false;
       }
 
@@ -345,52 +358,73 @@ export const PublicMissionsPage: React.FC = () => {
 
   return (
     <div className="space-y-8 pb-16">
-      {/* 1. HERO BANNER */}
-      <section className="bg-gradient-to-b from-brand-blue via-teal-900 to-slate-900 text-white pt-10 pb-16 px-4 sm:px-6 lg:px-8 border-b border-teal-800/40">
-        <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold border border-teal-500/30">
-            <HeartHandshake className="w-4 h-4 text-teal-300" />
+      {/* 1. HERO BANNER (Charte JeMentore claire avec logo en filigrane) */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80 pt-12 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="absolute inset-0 jm-dot-grid opacity-45 pointer-events-none" aria-hidden="true" />
+        <img
+          src="/logo-icon.png"
+          alt=""
+          aria-hidden="true"
+          className="jm-watermark-drift pointer-events-none select-none absolute -right-10 -top-10 w-64 sm:w-80 h-auto opacity-[0.12]"
+        />
+
+        <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left relative z-10">
+          <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0A6B74] text-xs font-semibold border border-[#0E7C86]/25 shadow-2xs">
+            <HeartHandshake className="w-4 h-4 text-[#0E7C86]" />
             <span>Missions d'accompagnement scolaire vérifiées</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.02em] text-[#12355B]">
             Trouver une mission de bénévolat
           </h1>
 
-          <p className="max-w-3xl text-sm sm:text-base text-slate-300 leading-relaxed">
+          {/* Signature 4 pétales du logo */}
+          <div className="jm-hero-enter jm-delay-100 inline-flex items-center gap-1.5" aria-hidden="true">
+            <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
+            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
+          </div>
+
+          <p className="jm-hero-enter jm-delay-200 max-w-3xl text-sm sm:text-base text-slate-700 leading-relaxed mx-auto sm:mx-0">
             Rejoignez un élève comorien en difficulté. Choisissez votre rythme, votre matière de prédilection,
             votre établissement partenaire ou accompagnez à distance depuis la France et la diaspora.
           </p>
         </div>
+
+        <div className="absolute bottom-0 left-0 right-0 h-[3px] jm-logo-bar" aria-hidden="true" />
       </section>
 
-      {/* 2. BARRE DE RECHERCHE ET DE FILTRES MULTICRITÈRES (Style JeVeuxAider) */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-30">
+      {/* 2. BARRE DE RECHERCHE ET DE FILTRES MULTICRITÈRES */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-30">
         <div
           ref={filterContainerRef}
-          className="bg-white rounded-3xl shadow-xl border border-slate-200/90 p-4 sm:p-5 space-y-4"
+          className="jm-hero-enter jm-delay-300 bg-white rounded-3xl shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)] border border-slate-200/90 p-4 sm:p-5 space-y-4"
         >
-          {/* Grille principale des filtres demandés */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-            
             {/* 1. VILLE */}
             <div className="lg:col-span-3">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 pl-1">
+              <label
+                htmlFor="filter-city"
+                className="block text-[11px] font-bold uppercase tracking-wider text-[#12355B]/70 mb-1 pl-1"
+              >
                 Ville
               </label>
               <div className="relative">
-                <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <MapPin className="w-4 h-4 text-[#0E7C86] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  id="filter-city"
                   type="text"
                   value={cityFilter}
                   onChange={(e) => setCityFilter(e.target.value)}
                   placeholder="Moroni, Mutsamudu..."
-                  className="w-full pl-9 pr-7 py-2.5 text-xs sm:text-sm font-medium bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-brand-teal transition-all"
+                  className="w-full pl-9 pr-7 py-2.5 text-xs sm:text-sm font-medium bg-[#F7FAFC] hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl text-[#12355B] placeholder:text-slate-400 focus:outline-none focus:border-[#0E7C86] transition-all"
                 />
                 {cityFilter && (
                   <button
+                    type="button"
                     onClick={() => setCityFilter('')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#12355B] p-0.5 cursor-pointer"
                     title="Effacer la ville"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -401,17 +435,17 @@ export const PublicMissionsPage: React.FC = () => {
 
             {/* 2. SUR PLACE / À DISTANCE */}
             <div className="lg:col-span-3">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 pl-1">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#12355B]/70 mb-1 pl-1">
                 Sur place / À distance
-              </label>
+              </span>
               <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setFormatFilter('ALL')}
-                  className={`flex-1 py-1.5 px-2 rounded-lg transition-colors cursor-pointer text-center ${
+                  className={`flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center ${
                     formatFilter === 'ALL'
-                      ? 'bg-white text-slate-900 shadow-sm font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-[#12355B] shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-[#12355B]'
                   }`}
                 >
                   Tous
@@ -419,10 +453,10 @@ export const PublicMissionsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFormatFilter('IN_PERSON')}
-                  className={`flex-1 py-1.5 px-2 rounded-lg transition-colors cursor-pointer text-center ${
+                  className={`flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center ${
                     formatFilter === 'IN_PERSON'
-                      ? 'bg-emerald-600 text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#0E7C86] text-white shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-[#12355B]'
                   }`}
                 >
                   Sur place
@@ -430,10 +464,10 @@ export const PublicMissionsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setFormatFilter('REMOTE')}
-                  className={`flex-1 py-1.5 px-2 rounded-lg transition-colors cursor-pointer text-center ${
+                  className={`flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center ${
                     formatFilter === 'REMOTE'
-                      ? 'bg-brand-blue text-white shadow-sm font-bold'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#12355B] text-white shadow-xs font-bold'
+                      : 'text-slate-600 hover:text-[#12355B]'
                   }`}
                 >
                   À distance
@@ -441,18 +475,18 @@ export const PublicMissionsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. DOMAINES (0 filtre sélectionné) */}
+            {/* 3. DOMAINES */}
             <div className="lg:col-span-2 relative">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 pl-1">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#12355B]/70 mb-1 pl-1">
                 Domaines
-              </label>
+              </span>
               <button
                 type="button"
                 onClick={() => setOpenDropdown(openDropdown === 'DOMAINS' ? null : 'DOMAINS')}
                 className={`w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer ${
                   selectedDomains.length > 0
-                    ? 'border-brand-teal bg-teal-50/60 text-brand-teal font-semibold'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-slate-700'
+                    ? 'border-[#0E7C86] bg-[#0E7C86]/10 text-[#0A6B74] font-semibold'
+                    : 'border-slate-200 bg-[#F7FAFC] hover:bg-slate-100/70 text-[#12355B]'
                 }`}
               >
                 <div className="truncate">
@@ -462,20 +496,20 @@ export const PublicMissionsPage: React.FC = () => {
                 </div>
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                    openDropdown === 'DOMAINS' ? 'rotate-180 text-brand-teal' : 'text-slate-400'
+                    openDropdown === 'DOMAINS' ? 'rotate-180 text-[#0E7C86]' : 'text-slate-400'
                   }`}
                 />
               </button>
 
-              {/* Popover Domaines */}
               {openDropdown === 'DOMAINS' && (
-                <div className="absolute left-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div className="jm-dropdown-in absolute left-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs font-bold text-slate-800">Matières & Domaines</span>
+                    <span className="text-xs font-bold text-[#12355B]">Matières &amp; Domaines</span>
                     {selectedDomains.length > 0 && (
                       <button
+                        type="button"
                         onClick={() => setSelectedDomains([])}
-                        className="text-[11px] font-semibold text-rose-600 hover:underline"
+                        className="text-[11px] font-semibold text-[#D95338] hover:underline cursor-pointer"
                       >
                         Effacer tout
                       </button>
@@ -485,29 +519,31 @@ export const PublicMissionsPage: React.FC = () => {
                     {availableDomains.map((dom) => {
                       const isSelected = selectedDomains.includes(dom);
                       return (
-                        <label
+                        <button
+                          type="button"
                           key={dom}
                           onClick={() => toggleDomain(dom)}
-                          className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
-                            isSelected ? 'bg-teal-50 text-brand-teal font-bold' : 'hover:bg-slate-50 text-slate-700'
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left ${
+                            isSelected ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'hover:bg-slate-50 text-[#12355B]'
                           }`}
                         >
                           <span className="truncate">{dom}</span>
                           <span
-                            className={`w-4 h-4 rounded flex items-center justify-center border text-white ${
-                              isSelected ? 'bg-brand-teal border-brand-teal' : 'border-slate-300'
+                            className={`w-4 h-4 rounded flex items-center justify-center border text-white shrink-0 ml-2 ${
+                              isSelected ? 'bg-[#0E7C86] border-[#0E7C86]' : 'border-slate-300'
                             }`}
                           >
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </span>
-                        </label>
+                        </button>
                       );
                     })}
                   </div>
                   <div className="pt-2 border-t border-slate-100 flex justify-end">
                     <button
+                      type="button"
                       onClick={() => setOpenDropdown(null)}
-                      className="px-3 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-bold hover:bg-slate-800"
+                      className="px-3.5 py-1.5 rounded-full bg-[#12355B] text-white text-xs font-bold hover:bg-[#0F2C4D] cursor-pointer"
                     >
                       Appliquer ({selectedDomains.length})
                     </button>
@@ -516,18 +552,18 @@ export const PublicMissionsPage: React.FC = () => {
               )}
             </div>
 
-            {/* 4. ILE (NGAZIDJA ETC) */}
+            {/* 4. ÎLES */}
             <div className="lg:col-span-2 relative">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 pl-1">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#12355B]/70 mb-1 pl-1">
                 Île (Ngazidja etc)
-              </label>
+              </span>
               <button
                 type="button"
                 onClick={() => setOpenDropdown(openDropdown === 'ISLANDS' ? null : 'ISLANDS')}
                 className={`w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer ${
                   selectedIslands.length > 0
-                    ? 'border-brand-teal bg-teal-50/60 text-brand-teal font-semibold'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-slate-700'
+                    ? 'border-[#0E7C86] bg-[#0E7C86]/10 text-[#0A6B74] font-semibold'
+                    : 'border-slate-200 bg-[#F7FAFC] hover:bg-slate-100/70 text-[#12355B]'
                 }`}
               >
                 <div className="truncate">
@@ -537,52 +573,54 @@ export const PublicMissionsPage: React.FC = () => {
                 </div>
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                    openDropdown === 'ISLANDS' ? 'rotate-180 text-brand-teal' : 'text-slate-400'
+                    openDropdown === 'ISLANDS' ? 'rotate-180 text-[#0E7C86]' : 'text-slate-400'
                   }`}
                 />
               </button>
 
-              {/* Popover Îles */}
               {openDropdown === 'ISLANDS' && (
-                <div className="absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div className="jm-dropdown-in absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs font-bold text-slate-800">Zone géographique</span>
+                    <span className="text-xs font-bold text-[#12355B]">Zone géographique</span>
                     {selectedIslands.length > 0 && (
                       <button
+                        type="button"
                         onClick={() => setSelectedIslands([])}
-                        className="text-[11px] font-semibold text-rose-600 hover:underline"
+                        className="text-[11px] font-semibold text-[#D95338] hover:underline cursor-pointer"
                       >
                         Effacer tout
                       </button>
                     )}
                   </div>
                   <div className="py-2 space-y-1">
-                    {availableIslands.map((isl) => {
+                    {AVAILABLE_ISLANDS.map((isl) => {
                       const isSelected = selectedIslands.includes(isl.key);
                       return (
-                        <label
+                        <button
+                          type="button"
                           key={isl.key}
                           onClick={() => toggleIsland(isl.key)}
-                          className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition-colors ${
-                            isSelected ? 'bg-teal-50 text-brand-teal font-bold' : 'hover:bg-slate-50 text-slate-700'
+                          className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs cursor-pointer transition-colors text-left ${
+                            isSelected ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'hover:bg-slate-50 text-[#12355B]'
                           }`}
                         >
                           <span>{isl.label}</span>
                           <span
-                            className={`w-4 h-4 rounded flex items-center justify-center border text-white ${
-                              isSelected ? 'bg-brand-teal border-brand-teal' : 'border-slate-300'
+                            className={`w-4 h-4 rounded flex items-center justify-center border text-white shrink-0 ml-2 ${
+                              isSelected ? 'bg-[#0E7C86] border-[#0E7C86]' : 'border-slate-300'
                             }`}
                           >
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </span>
-                        </label>
+                        </button>
                       );
                     })}
                   </div>
                   <div className="pt-2 border-t border-slate-100 flex justify-end">
                     <button
+                      type="button"
                       onClick={() => setOpenDropdown(null)}
-                      className="px-3 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-bold hover:bg-slate-800"
+                      className="px-3.5 py-1.5 rounded-full bg-[#12355B] text-white text-xs font-bold hover:bg-[#0F2C4D] cursor-pointer"
                     >
                       Appliquer ({selectedIslands.length})
                     </button>
@@ -593,16 +631,16 @@ export const PublicMissionsPage: React.FC = () => {
 
             {/* 5. ORGANISATIONS */}
             <div className="lg:col-span-2 relative">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 pl-1">
+              <span className="block text-[11px] font-bold uppercase tracking-wider text-[#12355B]/70 mb-1 pl-1">
                 Organisations
-              </label>
+              </span>
               <button
                 type="button"
                 onClick={() => setOpenDropdown(openDropdown === 'ORGS' ? null : 'ORGS')}
                 className={`w-full flex items-center justify-between gap-1.5 px-3 py-2.5 rounded-xl border text-left text-xs font-medium transition-all cursor-pointer ${
                   selectedOrgs.length > 0
-                    ? 'border-brand-teal bg-teal-50/60 text-brand-teal font-semibold'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100/70 text-slate-700'
+                    ? 'border-[#0E7C86] bg-[#0E7C86]/10 text-[#0A6B74] font-semibold'
+                    : 'border-slate-200 bg-[#F7FAFC] hover:bg-slate-100/70 text-[#12355B]'
                 }`}
               >
                 <div className="truncate">
@@ -612,20 +650,20 @@ export const PublicMissionsPage: React.FC = () => {
                 </div>
                 <ChevronDown
                   className={`w-3.5 h-3.5 shrink-0 transition-transform ${
-                    openDropdown === 'ORGS' ? 'rotate-180 text-brand-teal' : 'text-slate-400'
+                    openDropdown === 'ORGS' ? 'rotate-180 text-[#0E7C86]' : 'text-slate-400'
                   }`}
                 />
               </button>
 
-              {/* Popover Organisations */}
               {openDropdown === 'ORGS' && (
-                <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div className="jm-dropdown-in absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                    <span className="text-xs font-bold text-slate-800">Établissements & Associations</span>
+                    <span className="text-xs font-bold text-[#12355B]">Établissements &amp; Associations</span>
                     {selectedOrgs.length > 0 && (
                       <button
+                        type="button"
                         onClick={() => setSelectedOrgs([])}
-                        className="text-[11px] font-semibold text-rose-600 hover:underline"
+                        className="text-[11px] font-semibold text-[#D95338] hover:underline cursor-pointer"
                       >
                         Effacer tout
                       </button>
@@ -635,29 +673,31 @@ export const PublicMissionsPage: React.FC = () => {
                     {availableOrgs.map((org) => {
                       const isSelected = selectedOrgs.includes(org);
                       return (
-                        <label
+                        <button
+                          type="button"
                           key={org}
                           onClick={() => toggleOrg(org)}
-                          className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
-                            isSelected ? 'bg-teal-50 text-brand-teal font-bold' : 'hover:bg-slate-50 text-slate-700'
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors text-left ${
+                            isSelected ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'hover:bg-slate-50 text-[#12355B]'
                           }`}
                         >
                           <span className="truncate">{org}</span>
                           <span
                             className={`w-4 h-4 rounded flex items-center justify-center border text-white shrink-0 ml-2 ${
-                              isSelected ? 'bg-brand-teal border-brand-teal' : 'border-slate-300'
+                              isSelected ? 'bg-[#0E7C86] border-[#0E7C86]' : 'border-slate-300'
                             }`}
                           >
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </span>
-                        </label>
+                        </button>
                       );
                     })}
                   </div>
                   <div className="pt-2 border-t border-slate-100 flex justify-end">
                     <button
+                      type="button"
                       onClick={() => setOpenDropdown(null)}
-                      className="px-3 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-bold hover:bg-slate-800"
+                      className="px-3.5 py-1.5 rounded-full bg-[#12355B] text-white text-xs font-bold hover:bg-[#0F2C4D] cursor-pointer"
                     >
                       Appliquer ({selectedOrgs.length})
                     </button>
@@ -665,39 +705,41 @@ export const PublicMissionsPage: React.FC = () => {
                 </div>
               )}
             </div>
-
           </div>
 
-          {/* Recherche libre par mot-clé complémentaire */}
-          <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-3 items-center justify-between">
+          {/* Recherche libre par mot-clé */}
+          <div className="pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row gap-3 items-center justify-between">
             <div className="relative w-full sm:w-96">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
                 placeholder="Mot-clé (ex: Brevet, Bac, lecture, fraction...)"
-                className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-teal focus:bg-white transition-colors"
+                className="w-full pl-9 pr-8 py-2.5 text-xs sm:text-sm bg-[#F7FAFC] border border-slate-200 rounded-xl text-[#12355B] placeholder:text-slate-400 focus:outline-none focus:border-[#0E7C86] focus:bg-white transition-colors"
               />
               {keyword && (
                 <button
+                  type="button"
                   onClick={() => setKeyword('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#12355B] p-0.5 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-              <span className="text-xs font-semibold text-slate-500">
-                <strong className="text-slate-900">{filteredMissions.length}</strong> mission{filteredMissions.length > 1 ? 's' : ''} trouvée{filteredMissions.length > 1 ? 's' : ''}
+            <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
+              <span className="text-xs font-semibold text-slate-600">
+                <strong className="text-[#12355B]">{filteredMissions.length}</strong> mission
+                {filteredMissions.length > 1 ? 's' : ''} trouvée{filteredMissions.length > 1 ? 's' : ''}
               </span>
 
               {totalActiveFiltersCount > 0 && (
                 <button
+                  type="button"
                   onClick={resetAllFilters}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold text-[#D95338] bg-[#FFF4F1] hover:bg-[#F26B4F]/15 border border-[#F26B4F]/40 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Réinitialiser</span>
@@ -712,23 +754,23 @@ export const PublicMissionsPage: React.FC = () => {
       {totalActiveFiltersCount > 0 && (
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-xs font-bold text-slate-400 mr-1">Filtres actifs :</span>
+            <span className="text-xs font-bold text-slate-500 mr-1">Filtres actifs :</span>
 
             {cityFilter && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                <MapPin className="w-3 h-3 text-brand-teal" />
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-[#12355B] border border-slate-200">
+                <MapPin className="w-3 h-3 text-[#0E7C86]" />
                 <span>Ville : {cityFilter}</span>
-                <button onClick={() => setCityFilter('')} className="hover:text-rose-600 ml-1">
+                <button type="button" onClick={() => setCityFilter('')} className="hover:text-[#D95338] ml-1 cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
             )}
 
             {formatFilter !== 'ALL' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#0E7C86]/10 text-[#0A6B74] border border-[#0E7C86]/25">
                 <Laptop className="w-3 h-3" />
                 <span>{formatFilter === 'IN_PERSON' ? 'Sur place' : 'À distance'}</span>
-                <button onClick={() => setFormatFilter('ALL')} className="hover:text-rose-600 ml-1">
+                <button type="button" onClick={() => setFormatFilter('ALL')} className="hover:text-[#D95338] ml-1 cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -737,10 +779,10 @@ export const PublicMissionsPage: React.FC = () => {
             {selectedDomains.map((d) => (
               <span
                 key={d}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-brand-teal border border-teal-200"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#0E7C86]/10 text-[#0A6B74] border border-[#0E7C86]/25"
               >
                 <span>{d}</span>
-                <button onClick={() => toggleDomain(d)} className="hover:text-rose-600 ml-1">
+                <button type="button" onClick={() => toggleDomain(d)} className="hover:text-[#D95338] ml-1 cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -749,10 +791,10 @@ export const PublicMissionsPage: React.FC = () => {
             {selectedIslands.map((isl) => (
               <span
                 key={isl}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#12355B]/10 text-[#12355B] border border-[#12355B]/20"
               >
                 <span>{isl}</span>
-                <button onClick={() => toggleIsland(isl)} className="hover:text-rose-600 ml-1">
+                <button type="button" onClick={() => toggleIsland(isl)} className="hover:text-[#D95338] ml-1 cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -761,20 +803,20 @@ export const PublicMissionsPage: React.FC = () => {
             {selectedOrgs.map((o) => (
               <span
                 key={o}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-800 border border-purple-200"
+                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#FFF4F1] text-[#12355B] border border-[#F26B4F]/40"
               >
-                <Building2 className="w-3 h-3" />
+                <Building2 className="w-3 h-3 text-[#F26B4F]" />
                 <span className="truncate max-w-[150px]">{o}</span>
-                <button onClick={() => toggleOrg(o)} className="hover:text-rose-600 ml-1">
+                <button type="button" onClick={() => toggleOrg(o)} className="hover:text-[#D95338] ml-1 cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
             ))}
 
             {keyword && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-[#FFB627]/25 text-[#12355B] border border-[#FFB627]">
                 <span>"{keyword}"</span>
-                <button onClick={() => setKeyword('')} className="hover:text-rose-600 ml-1">
+                <button type="button" onClick={() => setKeyword('')} className="hover:text-[#D95338] ml-1 cursor-pointer">
                   <X className="w-3 h-3" />
                 </button>
               </span>
@@ -784,132 +826,145 @@ export const PublicMissionsPage: React.FC = () => {
       )}
 
       {/* 4. LISTE DES CARTES DE MISSIONS */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         {loading ? (
           <div className="py-20 text-center space-y-3">
-            <div className="w-8 h-8 border-3 border-brand-teal border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p className="text-xs text-slate-500 font-medium">Recherche des missions disponibles...</p>
+            <div className="w-9 h-9 border-4 border-[#0E7C86] border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p className="text-xs sm:text-sm text-slate-600 font-medium">
+              Recherche des missions disponibles...
+            </p>
           </div>
         ) : filteredMissions.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-slate-200 p-10 sm:p-12 text-center space-y-4 shadow-sm max-w-xl mx-auto">
-            <div className="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-              <BookOpen className="w-7 h-7" />
-            </div>
-            <h3 className="font-extrabold text-slate-800 text-lg">
-              Aucune mission ne correspond exactement à ces critères
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-              Modifiez vos filtres de ville, matière ou île, ou déposez une candidature spontanée pour être sollicité dès qu'une demande correspondante est enregistrée.
-            </p>
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button
-                onClick={resetAllFilters}
-                className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition-colors"
-              >
-                Réinitialiser les filtres
-              </button>
-              <Link
-                to="/devenir-benevole"
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-teal text-white text-xs font-bold shadow-sm hover:bg-teal-700 transition-colors"
-              >
-                Déposer une candidature spontanée
-              </Link>
+          <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-md max-w-xl mx-auto">
+            <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
+            <div className="p-10 sm:p-12 text-center space-y-4">
+              <div className="w-14 h-14 rounded-2xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center mx-auto">
+                <BookOpen className="w-7 h-7" />
+              </div>
+              <h3 className="font-display font-bold text-[#12355B] text-lg">
+                Aucune mission ne correspond exactement à ces critères
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Modifiez vos filtres de ville, matière ou île, ou déposez une candidature spontanée pour être sollicité dès qu'une demande correspondante est enregistrée.
+              </p>
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-full border-2 border-slate-200 text-[#12355B] text-xs font-bold hover:border-[#0E7C86] transition-colors cursor-pointer"
+                >
+                  Réinitialiser les filtres
+                </button>
+                <Link
+                  to="/devenir-benevole"
+                  className="jm-btn-shine w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] text-xs font-bold shadow-sm transition-all"
+                >
+                  Déposer une candidature spontanée
+                </Link>
+              </div>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredMissions.map((m) => {
+            {filteredMissions.map((m, idx) => {
               const isRemote = m.format === 'REMOTE';
               const isEither = m.format === 'EITHER';
 
               return (
-                <div
-                  key={m.id}
-                  className="bg-white rounded-3xl border border-slate-200/90 hover:border-brand-teal/80 shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden group"
-                >
-                  <div className="p-6 space-y-4">
-                    {/* Header carte : Domaine & Format */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-50 text-brand-teal border border-teal-100">
-                        {m.subject_name}
-                      </span>
+                <Reveal key={m.id} delay={(idx % 3) * 80}>
+                  <article className="bg-white rounded-3xl border border-slate-200/90 border-t-4 border-t-[#0E7C86] hover:border-[#0E7C86] shadow-sm hover:shadow-[0_20px_48px_-16px_rgba(18,53,91,0.18)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden group h-full">
+                    <div className="p-6 space-y-4">
+                      {/* Header carte : Domaine & Format */}
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-[#0E7C86]/10 text-[#0A6B74]">
+                          {m.subject_name}
+                        </span>
 
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                          isRemote
-                            ? 'bg-blue-50 text-brand-blue border border-blue-200'
-                            : isEither
-                            ? 'bg-purple-50 text-purple-700 border border-purple-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        }`}
-                      >
-                        <Laptop className="w-3 h-3" />
-                        <span>{m.format_display}</span>
-                      </span>
-                    </div>
-
-                    {/* Titre cliquable qui navigue vers la page détail */}
-                    <Link
-                      to={`/missions/${m.id}`}
-                      className="font-bold text-slate-900 text-base leading-snug group-hover:text-brand-blue transition-colors hover:underline"
-                    >
-                      {m.title}
-                    </Link>
-
-                    {/* Organisation & Auteur */}
-                    <div className="text-[11px] text-slate-500 font-medium">
-                      Publié par <strong className="text-slate-700">{m.published_by || 'Coordination'}</strong> de l'organisation <span className="text-brand-teal font-semibold">{m.organization_name || 'Solidarité Éducative'}</span>
-                    </div>
-
-                    {/* Description concise */}
-                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                      {m.description}
-                    </p>
-
-                    {/* Meta infos (Lieu, Niveau, Organisation) */}
-                    <div className="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-500">
-                      <div className="flex items-center gap-2 text-slate-700 font-medium">
-                        <MapPin className="w-3.5 h-3.5 text-brand-teal shrink-0" />
-                        <span className="truncate">
-                          {m.city ? `${m.city} • ` : ''}{m.island}
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            isRemote
+                              ? 'bg-[#12355B]/10 text-[#12355B]'
+                              : isEither
+                              ? 'bg-[#FFF4F1] text-[#D95338] border border-[#F26B4F]/30'
+                              : 'bg-[#0E7C86]/10 text-[#0A6B74]'
+                          }`}
+                        >
+                          <Laptop className="w-3 h-3" />
+                          <span>{m.format_display}</span>
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 text-slate-600">
-                        <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>Rythme : <strong>{m.expected_commitment}</strong></span>
+                      {/* Titre cliquable */}
+                      <Link
+                        to={`/missions/${m.id}`}
+                        className="block font-display font-bold text-[#12355B] text-base leading-snug group-hover:text-[#0E7C86] transition-colors hover:underline"
+                      >
+                        {m.title}
+                      </Link>
+
+                      {/* Organisation & Auteur */}
+                      <div className="text-[11px] text-slate-600 font-medium leading-relaxed">
+                        Publié par <strong className="text-[#12355B]">{m.published_by || 'Coordination'}</strong> de l'organisation{' '}
+                        <span className="text-[#0A6B74] font-semibold">{m.organization_name || 'Solidarité Éducative'}</span>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1 text-[11px] text-slate-400">
-                        <span>Niveau : <strong className="text-slate-700">{m.school_level}</strong></span>
-                        <span>{m.applications_count} candidature{m.applications_count > 1 ? 's' : ''}</span>
+                      {/* Description concise */}
+                      <p className="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed">
+                        {m.description}
+                      </p>
+
+                      {/* Meta infos */}
+                      <div className="pt-3 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                        <div className="flex items-center gap-2 text-[#12355B] font-medium">
+                          <MapPin className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
+                          <span className="truncate">
+                            {m.city ? `${m.city} • ` : ''}
+                            {m.island}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2 text-slate-600">
+                          <Clock className="w-3.5 h-3.5 text-[#F26B4F] shrink-0" />
+                          <span>
+                            Rythme : <strong className="text-[#12355B]">{m.expected_commitment}</strong>
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">
+                          <span>
+                            Niveau : <strong className="text-[#12355B]">{m.school_level}</strong>
+                          </span>
+                          <span>
+                            {m.applications_count} candidature{m.applications_count > 1 ? 's' : ''}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Actions de bas de carte */}
-                  <div className="px-6 py-4 bg-slate-50/70 border-t border-slate-100 flex items-center gap-2">
-                    <Link
-                      to={`/missions/${m.id}`}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-brand-blue hover:text-white hover:bg-brand-blue border border-brand-blue/30 transition-all"
-                    >
-                      Détails de la mission
-                    </Link>
+                    {/* Actions de bas de carte : Détails en contour, Candidater en jaune */}
+                    <div className="px-6 py-4 bg-[#F7FAFC] border-t border-slate-100 flex items-center gap-2.5">
+                      <Link
+                        to={`/missions/${m.id}`}
+                        className="px-4 py-2.5 rounded-full text-xs font-bold text-[#12355B] hover:text-[#0A6B74] border-2 border-[#12355B]/20 hover:border-[#0E7C86] bg-white transition-all whitespace-nowrap"
+                      >
+                        Détails de la mission
+                      </Link>
 
-                    <Link
-                      to={`/devenir-benevole?mission=${m.id}`}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-brand-blue hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition-all"
-                    >
-                      <span>Candidater</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
-                    </Link>
-                  </div>
-                </div>
+                      <Link
+                        to={`/devenir-benevole?mission=${m.id}`}
+                        className="jm-btn-shine group/btn flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all"
+                      >
+                        <span>Candidater</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
+                      </Link>
+                    </div>
+                  </article>
+                </Reveal>
               );
             })}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 };

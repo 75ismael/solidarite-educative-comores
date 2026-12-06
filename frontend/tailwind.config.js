@@ -6,27 +6,34 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Poppins', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
-        scaleway: {
-          bg: '#0B0817',         // Fond principal très sombre violet/noir
-          surface: '#140F28',    // Surfaces et conteneurs
-          card: '#181230',       // Cartes et encarts
-          border: '#281F4B',     // Bordures subtiles
-          borderLight: '#3D316E',
-          purple: '#7C3AED',     // Violet principal d'action
-          purpleLight: '#8B5CF6',
-          purpleGlow: '#A855F7',
-          muted: '#9D97B8',      // Texte secondaire adouci
+        mentor: {
+          navy: '#12355B',
+          navyLight: '#1B497A',
+          teal: '#0E7C86',
+          tealDark: '#0A6B74',
+          yellow: '#FFB627',
+          yellowHover: '#F0A412',
+          coral: '#F26B4F',
+          coralDark: '#D95338',
+          surface: '#F7FAFC',
         },
         brand: {
-          dark: '#0B0817',       // Fond principal
-          surface: '#140F28',    // Surface
-          card: '#181230',       // Cartes
-          border: '#281F4B',     // Bordures
-          blue: '#7C3AED',       // Violet emblématique Scaleway
-          teal: '#8B5CF6',       // Violet lumineux
-          light: '#0B0817',      // Fond sombre par défaut
-          accent: '#A855F7',
+          blue: '#12355B',       // Bleu marine officiel Je Mentor
+          teal: '#0E7C86',       // Turquoise officiel Je Mentor
+          tealDark: '#0A6B74',   // Turquoise foncé
+          yellow: '#FFB627',     // Jaune boutons principaux
+          coral: '#F26B4F',      // Corail accents
+          light: '#F8FAFC',      // Fond clair
+          dark: '#12355B',       // Surface sombre bleu marine
+          surface: '#FFFFFF',    // Cartes claires
+          card: '#FFFFFF',
+          border: '#E2E8F0',
+          accent: '#FFB627',
         }
       }
     },

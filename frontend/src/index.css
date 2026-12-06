@@ -4,74 +4,215 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-[#0B0817] text-slate-100 font-sans antialiased selection:bg-purple-600 selection:text-white;
-    background-color: #0B0817;
-    color: #F1F0F7;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: #FFFFFF;
+    color: #12355B;
+    @apply antialiased selection:bg-[#FFB627]/40 selection:text-[#12355B] overflow-x-hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', 'Inter', ui-sans-serif, system-ui, sans-serif;
   }
 }
 
-/* ── Barres de défilement sombres élégantes avec reflet violet ── */
+/* ── Barres de défilement sobres aux couleurs Je Mentor ── */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0817;
+  background: #F1F5F9;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #281F4B;
+  background: #94A3B8;
   border-radius: 9999px;
-  border: 2px solid #0B0817;
+  border: 2px solid #F1F5F9;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #7C3AED;
+  background: #0E7C86;
 }
 
-/* ── Styles signatures Scaleway (cartes vitreuses, boutons néon) ── */
-.scaleway-card {
-  background-color: rgba(20, 15, 40, 0.75);
-  border: 1px solid rgba(43, 35, 83, 0.7);
-  backdrop-filter: blur(12px);
+/* ── Accessibilité focus clavier ── */
+:focus-visible {
+  outline: 2px solid #0E7C86;
+  outline-offset: 2px;
 }
 
-.scaleway-card-hover {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.scaleway-card-hover:hover {
-  transform: translateY(-2px);
-  border-color: rgba(139, 92, 246, 0.5);
-  box-shadow: 0 12px 30px -10px rgba(124, 58, 237, 0.25);
+/* ═══════════════════════════════════════════════════════════════════════════
+   ANIMATIONS PROFESSIONNELLES JE MENTOR (GPU-accelerated, 60fps)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes jmFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
-.scaleway-btn-primary {
-  background: linear-gradient(135deg, #7C3AED 0%, #8B5CF6 100%);
-  color: #ffffff;
-  border-radius: 9999px;
-  font-weight: 700;
-  transition: all 0.2s ease-in-out;
-}
-.scaleway-btn-primary:hover {
-  background: linear-gradient(135deg, #6D28D9 0%, #7C3AED 100%);
-  box-shadow: 0 0 24px rgba(124, 58, 237, 0.5);
-  transform: scale(1.02);
+@keyframes jmScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
 }
 
-.scaleway-btn-outline {
-  background-color: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border-radius: 9999px;
-  font-weight: 600;
-  transition: all 0.2s ease-in-out;
+@keyframes jmFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.5deg);
+  }
 }
-.scaleway-btn-outline:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.4);
+
+@keyframes jmWatermarkDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(-8px, -12px, 0) rotate(3deg) scale(1.02);
+  }
+}
+
+@keyframes jmDropdownIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.jm-hero-enter {
+  opacity: 0;
+  animation: jmFadeUp 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.jm-hero-scale {
+  opacity: 0;
+  animation: jmScaleIn 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.jm-delay-100 { animation-delay: 100ms; }
+.jm-delay-200 { animation-delay: 200ms; }
+.jm-delay-300 { animation-delay: 300ms; }
+.jm-delay-400 { animation-delay: 400ms; }
+.jm-delay-500 { animation-delay: 500ms; }
+
+.jm-float-slow {
+  animation: jmFloatSlow 6.5s ease-in-out infinite;
+}
+
+.jm-watermark-drift {
+  animation: jmWatermarkDrift 14s ease-in-out infinite;
+}
+
+.jm-dropdown-in {
+  animation: jmDropdownIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.jm-tab-panel {
+  animation: jmFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Révélation douce au défilement */
+.jm-reveal {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  transition:
+    opacity 0.68s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.jm-reveal.jm-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Effet de brillance subtil sur les boutons principaux */
+.jm-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.jm-btn-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.jm-btn-shine:hover::after {
+  left: 140%;
+}
+
+/* Motif géométrique architectural très discret */
+.jm-dot-grid {
+  background-image: radial-gradient(rgba(18, 53, 91, 0.075) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Liseré 4 couleurs du logo JeMentore */
+.jm-logo-bar {
+  background: linear-gradient(90deg, #12355B 0%, #0E7C86 34%, #FFB627 68%, #F26B4F 100%);
+}
+
+/* Respect strict de la préférence système de mouvement réduit */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .jm-hero-enter,
+  .jm-hero-scale,
+  .jm-tab-panel,
+  .jm-dropdown-in {
+    opacity: 1 !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .jm-float-slow,
+  .jm-watermark-drift {
+    animation: none !important;
+  }
+  .jm-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .jm-btn-shine::after {
+    display: none;
+  }
 }

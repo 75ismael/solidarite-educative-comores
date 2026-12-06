@@ -15,11 +15,31 @@ import {
   ArrowRight,
   LogOut,
   ExternalLink,
-  Check,
+  HelpCircle,
+  Mail,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const COMMON_LANGUAGES = ['Français', 'Shicomori', 'Arabe', 'Anglais', 'Malgache'];
+
+const TIMELINE_STEPS = [
+  { num: 1, title: 'Candidature', desc: 'Coordonnées, matières & créneaux' },
+  { num: 2, title: 'Charte éthique', desc: 'Engagement protection des mineurs' },
+  { num: 3, title: 'Échange', desc: 'Accueil et validation par l’équipe' },
+  { num: 4, title: 'Binôme actif', desc: 'Mise en relation & carnet de suivi' },
+];
+
+type FieldErrors = Record<string, string>;
+
+const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
+const inputCls = (hasError?: boolean, disabled?: boolean) =>
+  `w-full text-sm px-4 py-3 rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+    disabled
+      ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
+      : hasError
+      ? 'bg-white text-[#12355B] placeholder-slate-400 border-[#F26B4F] focus:border-[#F26B4F] focus:ring-[#F26B4F]/20'
+      : 'bg-white text-[#12355B] placeholder-slate-400 border-slate-200 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+  }`;
 
 export const ApplyVolunteerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -29,11 +49,15 @@ export const ApplyVolunteerPage: React.FC = () => {
 
   const [subjects, setSubjects] = useState<Subject[]>(DEFAULT_SUBJECTS);
   const [targetMission, setTargetMission] = useState<PublicMission | null>(null);
-  const [, setLoadingMission] = useState(false);
-  const [alreadyApplied, setAlreadyApplied] = useState<{ id: number; status_display?: string; status: string } | null>(null);
+  const [alreadyApplied, setAlreadyApplied] = useState<{
+    id: number;
+    status_display?: string;
+    status: string;
+  } | null>(null);
 
   const [isSuccess, setIsSuccess] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [globalError, setGlobalError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -56,7 +80,17 @@ export const ApplyVolunteerPage: React.FC = () => {
     charter_accepted: false,
   });
 
-  // Charger la liste des matières disponibles
+  const setField = (field: string, value: any) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+    }
+  };
+
   useEffect(() => {
     apiClient
       .get('/pedagogy/subjects/')
@@ -71,15 +105,11 @@ export const ApplyVolunteerPage: React.FC = () => {
           });
         }
       })
-      .catch((err) => {
-        console.warn('Impossible de charger les matières distantes, maintien des matières par défaut', err);
-      });
+      .catch(() => {});
   }, []);
 
-  // Charger la mission cible si spécifiée dans l'URL
   useEffect(() => {
     if (missionId) {
-      setLoadingMission(true);
       apiClient
         .get<PublicMission>(`/volunteering/missions/${missionId}/`)
         .then((res) => {
@@ -99,27 +129,17 @@ export const ApplyVolunteerPage: React.FC = () => {
               }
               return prev;
             });
-            setForm((prev) => {
-              if (!prev.selected_subjects.includes(res.data.subject)) {
-                return {
-                  ...prev,
-                  selected_subjects: [...prev.selected_subjects, res.data.subject],
-                };
-              }
-              return prev;
-            });
+            setForm((prev) =>
+              prev.selected_subjects.includes(res.data.subject)
+                ? prev
+                : { ...prev, selected_subjects: [...prev.selected_subjects, res.data.subject] }
+            );
           }
         })
-        .catch((err) => {
-          console.warn('Mission non trouvée ou indisponible', err);
-        })
-        .finally(() => {
-          setLoadingMission(false);
-        });
+        .catch(() => {});
     }
   }, [missionId]);
 
-  // Si l'utilisateur est connecté, préremplir ses données et charger son profil bénévole existant
   useEffect(() => {
     if (user) {
       setForm((prev) => ({
@@ -133,7 +153,6 @@ export const ApplyVolunteerPage: React.FC = () => {
         charter_accepted: user.safeguarding_signed ? true : prev.charter_accepted,
       }));
 
-      // Charger le profil bénévole existant pour préremplir le formulaire
       apiClient
         .get<VolunteerProfile>('/volunteering/profile/me/')
         .then((res) => {
@@ -142,9 +161,7 @@ export const ApplyVolunteerPage: React.FC = () => {
             setForm((prev) => ({
               ...prev,
               selected_subjects:
-                prev.selected_subjects.length > 0
-                  ? prev.selected_subjects
-                  : prof.subjects || [],
+                prev.selected_subjects.length > 0 ? prev.selected_subjects : prof.subjects || [],
               levels_can_teach: (prof.levels_can_teach as any) || prev.levels_can_teach,
               languages: prof.languages || prev.languages,
               profession_or_studies: prof.profession_or_studies || prev.profession_or_studies,
@@ -154,20 +171,20 @@ export const ApplyVolunteerPage: React.FC = () => {
             }));
           }
         })
-        .catch(() => {
-          // Nouveau profil bénévole, aucune donnée préalable
-        });
+        .catch(() => {});
 
-      // Si mission spécifiée, vérifier si déjà candidaté
       if (missionId) {
         apiClient
           .get<any[]>('/volunteering/applications/')
           .then((res) => {
-            const apps = extractResults<{ id: number; mission: number; status_display?: string; status: string }>(res.data);
-            const existing = apps.find((a) => a.mission === parseInt(missionId));
-            if (existing) {
-              setAlreadyApplied(existing);
-            }
+            const apps = extractResults<{
+              id: number;
+              mission: number;
+              status_display?: string;
+              status: string;
+            }>(res.data);
+            const existing = apps.find((a) => a.mission === parseInt(missionId, 10));
+            if (existing) setAlreadyApplied(existing);
           })
           .catch(() => {});
       }
@@ -175,62 +192,74 @@ export const ApplyVolunteerPage: React.FC = () => {
   }, [user, missionId]);
 
   const toggleSubject = (subjectId: number) => {
-    setForm((prev) => {
-      const exists = prev.selected_subjects.includes(subjectId);
-      return {
-        ...prev,
-        selected_subjects: exists
-          ? prev.selected_subjects.filter((id) => id !== subjectId)
-          : [...prev.selected_subjects, subjectId],
-      };
-    });
+    const exists = form.selected_subjects.includes(subjectId);
+    setField(
+      'selected_subjects',
+      exists
+        ? form.selected_subjects.filter((id) => id !== subjectId)
+        : [...form.selected_subjects, subjectId]
+    );
   };
 
   const handleToggleLanguage = (lang: string) => {
-    setForm((prev) => {
-      const current = prev.languages
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      let updated: string[];
-      if (current.includes(lang)) {
-        updated = current.filter((l) => l !== lang);
-      } else {
-        updated = [...current, lang];
+    const current = form.languages
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const updated = current.includes(lang) ? current.filter((l) => l !== lang) : [...current, lang];
+    setField('languages', updated.join(', '));
+  };
+
+  const validateForm = (): FieldErrors => {
+    const errors: FieldErrors = {};
+
+    if (!form.first_name.trim()) errors.first_name = 'Veuillez indiquer votre prénom.';
+    if (!form.last_name.trim()) errors.last_name = 'Veuillez indiquer votre nom.';
+    if (!user) {
+      if (!form.email.trim() || !form.email.includes('@')) {
+        errors.email = 'Veuillez saisir une adresse e-mail valide.';
       }
-      return { ...prev, languages: updated.join(', ') };
-    });
+      if (form.password.length < 6) {
+        errors.password = 'Votre mot de passe doit comporter au moins 6 caractères.';
+      }
+    }
+    if (!form.phone.trim()) {
+      errors.phone = 'Veuillez indiquer un numéro de téléphone ou WhatsApp.';
+    }
+    if (!form.city.trim()) {
+      errors.city = 'Veuillez préciser votre ville ou commune.';
+    }
+    if (form.selected_subjects.length === 0) {
+      errors.selected_subjects = "Veuillez sélectionner au moins une matière d'accompagnement.";
+    }
+    if (!form.availabilities.trim()) {
+      errors.availabilities =
+        'Veuillez renseigner vos créneaux de disponibilité (ex : Samedi matin, Mercredi soir).';
+    }
+    if (!form.charter_accepted) {
+      errors.charter_accepted =
+        'Vous devez accepter la Charte éthique et de protection des mineurs pour devenir bénévole.';
+    }
+
+    return errors;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
+    setGlobalError('');
 
-    // Validations préalables
-    if (!form.charter_accepted) {
-      setErrorMsg('Vous devez accepter et signer la Charte de protection des mineurs pour vous engager comme bénévole.');
-      return;
-    }
-
-    if (form.selected_subjects.length === 0) {
-      setErrorMsg("Veuillez sélectionner au moins une matière d'accompagnement.");
-      return;
-    }
-
-    if (!form.availabilities.trim()) {
-      setErrorMsg('Veuillez renseigner vos créneaux de disponibilité (ex: Samedi matin, Mercredi soir).');
-      return;
-    }
-
-    if (!user && form.password.length < 6) {
-      setErrorMsg('Votre mot de passe doit comporter au moins 6 caractères.');
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      const firstKey = Object.keys(errors)[0];
+      const el = document.getElementById(`field-${firstKey}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
 
     setSubmitting(true);
     try {
       if (!user) {
-        // 1. Inscription nouveau compte bénévole
         const emailTrimmed = form.email.trim().toLowerCase();
         await apiClient.post('/auth/register/', {
           username: emailTrimmed.split('@')[0] + '_' + Math.floor(Math.random() * 1000),
@@ -244,15 +273,12 @@ export const ApplyVolunteerPage: React.FC = () => {
           city: form.city.trim(),
         });
 
-        // 2. Connexion JWT immédiate
         const loginRes = await apiClient.post('/auth/login/', {
           email: emailTrimmed,
           password: form.password,
         });
-
         login(loginRes.data);
       } else {
-        // 1b. Utilisateur déjà connecté : mise à jour de ses coordonnées personnelles
         const updatePayload: Record<string, any> = {
           first_name: form.first_name.trim(),
           last_name: form.last_name.trim(),
@@ -260,28 +286,23 @@ export const ApplyVolunteerPage: React.FC = () => {
           island: form.island,
           city: form.city.trim(),
         };
-
-        // Si l'utilisateur n'est pas encore un rôle d'administration ou bénévole, on l'active en VOLUNTEER
         if (!['VOLUNTEER', 'COORDINATOR', 'ADMIN', 'SAFEGUARDING_OFFICER'].includes(user.role)) {
           updatePayload.role = 'VOLUNTEER';
         }
-
         try {
           const userRes = await apiClient.patch('/auth/me/', updatePayload);
           updateUser(userRes.data);
-        } catch (uErr) {
-          console.warn('Mise à jour coordonnées utilisateur non bloquante', uErr);
+        } catch {
+          // Non bloquant
         }
       }
 
-      // 3. Signature numérique de la charte de protection des mineurs
       try {
         await apiClient.post('/auth/sign-safeguarding/');
-      } catch (charterErr) {
-        console.warn('Charte déjà signée ou validée', charterErr);
+      } catch {
+        // Déjà signée
       }
 
-      // 4. Mettre à jour le profil bénévole complet
       await apiClient.put('/volunteering/profile/me/', {
         subjects_ids: form.selected_subjects,
         levels_can_teach: form.levels_can_teach,
@@ -292,25 +313,24 @@ export const ApplyVolunteerPage: React.FC = () => {
         hours_per_week: form.hours_per_week,
       });
 
-      // 5. Si mission ciblée, déposer la candidature à la mission
       if (missionId && !alreadyApplied) {
         try {
           await apiClient.post('/volunteering/applications/', {
-            mission: parseInt(missionId),
+            mission: parseInt(missionId, 10),
             motivation:
               form.mission_motivation.trim() ||
               form.experience.trim() ||
               'Très motivé pour accompagner cet élève sur cette mission.',
           });
-        } catch (appErr: any) {
-          console.warn('Candidature déjà existante ou note de validation', appErr);
+        } catch {
+          // Candidature déjà existante
         }
       }
 
       setIsSuccess(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      console.error('Erreur soumission candidature bénévole:', err);
-      setErrorMsg(
+      setGlobalError(
         formatApiError(
           err,
           "Erreur lors de l'enregistrement de votre candidature. Veuillez vérifier les informations saisies."
@@ -321,73 +341,69 @@ export const ApplyVolunteerPage: React.FC = () => {
     }
   };
 
-  // ─── Écran de succès ───
   if (isSuccess) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-6 text-slate-100">
-        <div className="w-20 h-20 rounded-3xl bg-purple-600/20 border border-purple-500/40 text-purple-400 mx-auto flex items-center justify-center shadow-lg shadow-purple-900/30">
-          <CheckCircle2 className="w-12 h-12" />
-        </div>
+      <div className="min-h-[70vh] flex items-center justify-center px-4 py-14">
+        <div className="jm-hero-scale max-w-lg w-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)]">
+          <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
+          <div className="p-7 sm:p-9 text-center space-y-6">
+            <div className="relative mx-auto w-20 h-20">
+              <div className="w-20 h-20 rounded-full bg-[#FFB627] flex items-center justify-center shadow-lg">
+                <CheckCircle2 className="w-10 h-10 text-[#12355B]" />
+              </div>
+              <div className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-[#0E7C86] border-2 border-white flex items-center justify-center">
+                <Sparkles className="w-3.5 h-3.5 text-white" />
+              </div>
+            </div>
 
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
-            <Sparkles className="w-3.5 h-3.5" /> Candidature enregistrée avec succès
-          </span>
-          <h1 className="text-3xl font-extrabold text-white tracking-tight">
-            Bienvenue dans l'équipe des bénévoles !
-          </h1>
-          <p className="text-slate-300 text-sm max-w-lg mx-auto leading-relaxed">
-            Merci infiniment pour votre engagement solidaire au service de la réussite des élèves comoriens. Votre candidature a été transmise à notre équipe de coordination.
-          </p>
-        </div>
+            <div className="space-y-2">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
+                Candidature enregistrée !
+              </h1>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                Merci pour votre engagement solidaire auprès des élèves. Votre dossier a bien été transmis à l’équipe de coordination.
+              </p>
+            </div>
 
-        {targetMission && (
-          <div className="p-4 rounded-2xl bg-[#140F2D] border border-purple-500/30 text-left text-xs space-y-1.5 max-w-lg mx-auto">
-            <span className="font-bold text-purple-300 uppercase tracking-wider text-[10px]">
-              Mission sollicitée :
-            </span>
-            <div className="text-sm font-bold text-white">{targetMission.title}</div>
-            <div className="text-slate-400">
-              {targetMission.island} • {targetMission.subject_name} • {targetMission.format_display}
+            {targetMission && (
+              <div className="p-4 rounded-2xl bg-[#F7FAFC] border border-slate-200 text-left text-xs space-y-1">
+                <span className="font-bold text-[#0A6B74] uppercase tracking-wider text-[10px]">
+                  Mission sollicitée
+                </span>
+                <div className="text-sm font-bold text-[#12355B]">{targetMission.title}</div>
+                <div className="text-slate-600">
+                  {targetMission.island} &bull; {targetMission.subject_name} &bull;{' '}
+                  {targetMission.format_display}
+                </div>
+              </div>
+            )}
+
+            <div className="bg-[#0E7C86]/10 border border-[#0E7C86]/25 rounded-2xl p-4 text-left space-y-2.5">
+              <p className="text-xs font-bold text-[#12355B]">Prochaines étapes :</p>
+              <ul className="text-xs text-slate-700 space-y-1.5">
+                <li>1. Examen de votre profil par la coordination sous 48h à 72h.</li>
+                <li>2. Court échange d’accueil par téléphone ou WhatsApp.</li>
+                <li>3. Mise en relation avec votre élève et accès à votre carnet de suivi.</li>
+              </ul>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-sm shadow-md transition-all cursor-pointer"
+              >
+                <span>Mon espace bénévole</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <Link
+                to="/missions"
+                className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full border border-slate-200 text-[#12355B] hover:bg-slate-50 font-bold text-sm transition-all"
+              >
+                <span>Voir les missions</span>
+              </Link>
             </div>
           </div>
-        )}
-
-        {/* Prochaines étapes */}
-        <div className="bg-[#140F2D] border border-[#281F4B] rounded-2xl p-5 text-left space-y-3 max-w-lg mx-auto">
-          <div className="text-xs font-bold uppercase tracking-wider text-purple-400">
-            Les prochaines étapes :
-          </div>
-          <ul className="text-xs text-slate-300 space-y-2.5">
-            <li className="flex items-start gap-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-600/30 text-purple-300 border border-purple-500/40 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
-              <span><strong>Examen de votre profil</strong> par le coordinateur pédagogique sous 48h à 72h.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-600/30 text-purple-300 border border-purple-500/40 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
-              <span><strong>Court entretien de bienvenue</strong> (téléphone ou WhatsApp) pour faire connaissance et cadrer l'accompagnement.</span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <span className="w-5 h-5 rounded-full bg-purple-600/30 text-purple-300 border border-purple-500/40 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
-              <span><strong>Mise en relation avec votre élève</strong> et accès direct à votre tableau de bord tuteur.</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm shadow-lg shadow-purple-900/40 transition-colors flex items-center justify-center gap-2"
-          >
-            <span>Accéder à mon espace bénévole</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-          <Link
-            to="/missions"
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#140F2D] hover:bg-[#1C163D] border border-[#281F4B] text-slate-300 hover:text-white font-semibold text-sm transition-colors text-center"
-          >
-            Consulter les autres missions
-          </Link>
         </div>
       </div>
     );
@@ -403,603 +419,657 @@ export const ApplyVolunteerPage: React.FC = () => {
   )}`;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8 text-slate-100">
-      {/* En-tête */}
-      <div className="space-y-3">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-semibold">
-          <HeartHandshake className="w-4 h-4 text-purple-400" /> Bénévolat Solidaire Comores
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-          Rejoindre l'équipe des bénévoles
-        </h1>
-        <p className="text-sm text-slate-300 leading-relaxed max-w-2xl">
-          Donnez de votre temps et partagez vos compétences pour faire progresser un élève aux Comores, en distanciel ou sur le terrain. 1 à 2 heures par semaine suffisent pour transformer un parcours scolaire.
-        </p>
-      </div>
+    <div className="bg-[#F7FAFC] pb-16">
+      {/* 1. En-tête JeMentore avec filigrane sur le côté droit uniquement */}
+      <section className="relative bg-[#12355B] text-white overflow-hidden">
+        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
+        <img
+          src="/logo-icon.png"
+          alt=""
+          aria-hidden="true"
+          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
+        />
 
-      {/* Si mission ciblée, encart récapitulatif */}
-      {targetMission && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#1C133A] to-[#140F2D] border border-purple-500/40 space-y-3 shadow-lg">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30">
-              <Sparkles className="w-3 h-3 text-purple-300" /> Candidature ciblée pour cette mission
-            </span>
-            <Link
-              to={`/missions/${targetMission.id}`}
-              className="text-xs text-purple-300 hover:text-purple-200 inline-flex items-center gap-1 font-semibold"
-            >
-              Voir la fiche détaillée <ExternalLink className="w-3 h-3" />
-            </Link>
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-white">{targetMission.title}</h2>
-            <p className="text-xs text-slate-300 mt-1 line-clamp-2">
-              {targetMission.description || targetMission.presentation_full}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 text-[11px] text-slate-300 pt-1">
-            <span className="px-2.5 py-1 rounded-lg bg-[#0E0A20] border border-[#281F4B]">
-              📚 Matière : <strong className="text-purple-300">{targetMission.subject_name}</strong>
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-[#0E0A20] border border-[#281F4B]">
-              📍 {targetMission.island} {targetMission.city ? `(${targetMission.city})` : ''}
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-[#0E0A20] border border-[#281F4B]">
-              💻 {targetMission.format_display}
-            </span>
-            {targetMission.expected_commitment && (
-              <span className="px-2.5 py-1 rounded-lg bg-[#0E0A20] border border-[#281F4B]">
-                ⏱️ {targetMission.expected_commitment}
-              </span>
-            )}
+        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-12 space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
+            <HeartHandshake className="w-3.5 h-3.5" />
+            <span>Engagement solidaire &bull; 1h à 2h par semaine</span>
           </div>
 
-          {alreadyApplied && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
-                <span>
-                  Vous avez déjà postulé à cette mission (statut : <strong>{alreadyApplied.status_display || alreadyApplied.status}</strong>).
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/dashboard')}
-                className="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold text-xs shrink-0"
-              >
-                Mon espace
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+            Devenir mentor bénévole
+          </h1>
 
-      {/* Si l'utilisateur est déjà connecté, bandeau d'information de compte */}
-      {user ? (
-        <div className="p-4 rounded-2xl bg-[#140F2D] border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-500/40 text-purple-300 flex items-center justify-center font-bold text-sm shrink-0">
-              {(user.first_name || user.username || 'B')[0].toUpperCase()}
-            </div>
-            <div className="text-xs">
-              <div className="text-slate-400">Compte connecté :</div>
-              <div className="font-bold text-white text-sm">
-                {user.first_name} {user.last_name}{' '}
-                <span className="text-purple-300 font-normal">({user.email})</span>
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Rôle actuel : {user.role_display || user.role} • Vos informations sont pré-remplies
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0E0A20] hover:bg-[#1A133A] border border-[#281F4B] text-slate-300 hover:text-rose-300 text-xs font-semibold transition-colors self-start sm:self-center"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Changer de compte</span>
-          </button>
-        </div>
-      ) : (
-        <div className="p-4 rounded-2xl bg-[#140F2D] border border-[#281F4B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-300">
-          <div className="flex items-center gap-2">
-            <UserIcon className="w-4 h-4 text-purple-400 shrink-0" />
-            <span>Vous avez déjà un compte bénévole ou membre sur la plateforme ?</span>
-          </div>
-          <Link
-            to={loginRedirectUrl}
-            className="px-3.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shrink-0 text-center shadow-xs transition-colors"
-          >
-            Se connecter
-          </Link>
-        </div>
-      )}
-
-      {/* BANDEAU PARCOURS BÉNÉVOLE EN 4 ÉTAPES */}
-      <div className="bg-[#140F2D] border border-[#281F4B] rounded-2xl p-4 sm:p-5">
-        <div className="text-xs font-bold uppercase tracking-wider text-purple-400 mb-3">
-          Votre parcours d'accompagnement en 4 étapes
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-left">
-          <div className="p-3.5 rounded-xl bg-purple-950/40 border border-purple-500/30 shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-purple-200">
-              <span className="w-5 h-5 rounded-full bg-purple-600 text-white flex items-center justify-center text-[11px] font-extrabold shrink-0">1</span>
-              <span>Candidature</span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
-              Vos coordonnées, matières et disponibilités (formulaire ci-dessous).
-            </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#0E0A20] border border-[#281F4B] shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-              <span className="w-5 h-5 rounded-full bg-[#281F4B] text-slate-300 flex items-center justify-center text-[11px] font-extrabold shrink-0">2</span>
-              <span>Charte éthique</span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
-              Signature numérique du cadre strict de protection des mineurs.
-            </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#0E0A20] border border-[#281F4B] shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-              <span className="w-5 h-5 rounded-full bg-[#281F4B] text-slate-300 flex items-center justify-center text-[11px] font-extrabold shrink-0">3</span>
-              <span>Matching</span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
-              Court échange d'accueil et association avec un élève compatible.
-            </p>
-          </div>
-          <div className="p-3.5 rounded-xl bg-[#0E0A20] border border-[#281F4B] shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-              <span className="w-5 h-5 rounded-full bg-[#281F4B] text-slate-300 flex items-center justify-center text-[11px] font-extrabold shrink-0">4</span>
-              <span>Tutorat actif</span>
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
-              Séances régulières et carnet de liaison documenté à chaque cours.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Message d'erreur s'il y a lieu */}
-      {errorMsg && (
-        <div className="p-4 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
-            <span>{errorMsg}</span>
-          </div>
-          {(errorMsg.includes('connecter') || errorMsg.includes('déjà associée')) && (
-            <Link
-              to={loginRedirectUrl}
-              className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shrink-0 text-center shadow-xs transition-colors"
-            >
-              Se connecter
-            </Link>
-          )}
-        </div>
-      )}
-
-      {/* FORMULAIRE DE CANDIDATURE */}
-      <form onSubmit={handleSubmit} className="bg-[#140F2D] rounded-3xl border border-[#281F4B] p-6 sm:p-8 shadow-xl space-y-8">
-        {/* Section 1 : Coordonnées & Identité */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 border-b border-[#281F4B] pb-2.5">
-            <UserIcon className="w-4 h-4 text-purple-400" />
-            <h3 className="font-bold text-white text-sm sm:text-base">
-              1. Vos coordonnées personnelles
-            </h3>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Prénom *</label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: Mohamed"
-                value={form.first_name}
-                onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Nom *</label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: Ali"
-                value={form.last_name}
-                onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Adresse e-mail *</label>
-              <input
-                type="email"
-                required
-                disabled={!!user}
-                placeholder="Ex: mohamed.ali@email.com"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className={`w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] rounded-xl focus:border-purple-500 focus:outline-none transition-colors ${
-                  user ? 'bg-[#1C163D] text-slate-400 cursor-not-allowed' : 'bg-[#0E0A20] text-white'
-                }`}
-              />
-              {user && (
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  Liée à votre compte connecté.
-                </span>
-              )}
-            </div>
-
-            {!user ? (
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Mot de passe de votre compte *
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    placeholder="Au moins 6 caractères"
-                    value={form.password}
-                    onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="w-full text-xs sm:text-sm px-3.5 py-2.5 pr-10 border border-[#281F4B] bg-[#0E0A20] text-white rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  Permettra de vous connecter à votre espace tuteur.
-                </span>
-              </div>
-            ) : (
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Statut de connexion
-                </label>
-                <div className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-purple-500/30 bg-[#1C163D] text-purple-200 rounded-xl flex items-center gap-2">
-                  <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Compte actif et authentifié</span>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Téléphone / WhatsApp *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="+269 ... ou +33 ..."
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Votre localisation *
-              </label>
-              <select
-                value={form.island}
-                onChange={(e) => setForm({ ...form, island: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] rounded-xl bg-[#0E0A20] text-white focus:border-purple-500 focus:outline-none transition-colors"
-              >
-                <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                <option value="MWALI">Mohéli (Mwali)</option>
-                <option value="FRANCE">France (Coordination/Diaspora)</option>
-                <option value="AUTRE">Autre pays</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Ville / Commune *
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Ex: Moroni, Mutsamudu, Paris..."
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              />
-            </div>
-          </div>
-
-          {/* Profession & Langues */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Profession / Domaine d'études
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: Enseignant, Étudiant en Sciences, Ingénieur, Retraité..."
-                value={form.profession_or_studies}
-                onChange={(e) => setForm({ ...form, profession_or_studies: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Langues maîtrisées
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: Français, Shicomori, Arabe..."
-                value={form.languages}
-                onChange={(e) => setForm({ ...form, languages: e.target.value })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              />
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
-                {COMMON_LANGUAGES.map((lang) => {
-                  const active = currentLanguagesList.includes(lang);
-                  return (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => handleToggleLanguage(lang)}
-                      className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors ${
-                        active
-                          ? 'bg-purple-600/30 text-purple-200 border-purple-500/50'
-                          : 'bg-[#0E0A20] text-slate-400 border-[#281F4B] hover:text-slate-200'
-                      }`}
-                    >
-                      {active ? `✓ ${lang}` : `+ ${lang}`}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 2 : Matières & Disponibilités */}
-        <div className="space-y-4">
-          <div className="flex items-center gap-2 border-b border-[#281F4B] pb-2.5">
-            <BookOpen className="w-4 h-4 text-purple-400" />
-            <h3 className="font-bold text-white text-sm sm:text-base">
-              2. Vos matières & disponibilités
-            </h3>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-              <label className="block text-xs font-semibold text-slate-300">
-                Matières que vous souhaitez accompagner *
-                <span className="text-slate-400 font-normal ml-1.5">(plusieurs choix possibles)</span>
-              </label>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-purple-300 font-medium">
-                  {form.selected_subjects.length} sélectionnée(s)
-                </span>
-                {form.selected_subjects.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, selected_subjects: [] }))}
-                    className="text-[11px] text-slate-400 hover:text-rose-400 underline cursor-pointer"
-                  >
-                    Effacer
-                  </button>
-                )}
-                {form.selected_subjects.length < subjects.length && (
-                  <button
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, selected_subjects: subjects.map((s) => s.id) }))}
-                    className="text-[11px] text-purple-400 hover:text-purple-300 underline cursor-pointer"
-                  >
-                    Tout sélectionner
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {subjects.map((s) => {
-                const selected = form.selected_subjects.includes(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => toggleSubject(s.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer ${
-                      selected
-                        ? 'bg-purple-600 text-white border-purple-400 shadow-md shadow-purple-900/40 ring-1 ring-purple-400 scale-[1.02]'
-                        : 'bg-[#0E0A20] text-slate-300 border-[#281F4B] hover:border-purple-500/50 hover:bg-[#150F2C]'
-                    }`}
-                  >
-                    <span
-                      className={`w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold ${
-                        selected
-                          ? 'bg-white text-purple-700'
-                          : 'border border-slate-500 bg-transparent text-transparent'
-                      }`}
-                    >
-                      ✓
-                    </span>
-                    <span>{s.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {form.selected_subjects.length === 0 && (
-              <span className="text-[11px] text-amber-400 mt-2 block">
-                ⚠️ Veuillez sélectionner au moins une matière d'accompagnement.
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Niveaux scolaires souhaités
-              </label>
-              <select
-                value={form.levels_can_teach}
-                onChange={(e) => setForm({ ...form, levels_can_teach: e.target.value as any })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] rounded-xl bg-[#0E0A20] text-white focus:border-purple-500 focus:outline-none transition-colors"
-              >
-                <option value="TOUS">Tous niveaux (Primaire, Collège, Lycée)</option>
-                <option value="PRIMAIRE">Primaire uniquement (CP à CM2)</option>
-                <option value="COLLEGE">Collège uniquement (6ème à 3ème)</option>
-                <option value="LYCEE">Lycée uniquement (2nde à Terminale)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Engagement hebdomadaire envisagé
-              </label>
-              <select
-                value={form.hours_per_week}
-                onChange={(e) => setForm({ ...form, hours_per_week: parseInt(e.target.value) })}
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] rounded-xl bg-[#0E0A20] text-white focus:border-purple-500 focus:outline-none transition-colors"
-              >
-                <option value={1}>1 heure par semaine</option>
-                <option value={2}>2 heures par semaine (recommandé pour un binôme)</option>
-                <option value={3}>3 heures par semaine</option>
-                <option value={4}>4 heures ou plus par semaine</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Vos créneaux de disponibilité *
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="Ex: Samedi matin, Mercredi après-midi, Dimanche soir"
-              value={form.availabilities}
-              onChange={(e) => setForm({ ...form, availabilities: e.target.value })}
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-            />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Permet à notre équipe de vous proposer un élève disponible sur les mêmes créneaux.
-            </span>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Votre parcours & expérience (études, enseignement, bénévolat...)
-            </label>
-            <textarea
-              rows={3}
-              placeholder="Ex: Étudiant en Licence de Mathématiques, ou enseignant certifié, soutien scolaire déjà dispensé en association..."
-              value={form.experience}
-              onChange={(e) => setForm({ ...form, experience: e.target.value })}
-              className="w-full text-xs sm:text-sm p-3 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-            ></textarea>
-          </div>
-        </div>
-
-        {/* Section 3 : Motivation spécifique pour la mission (si mission ciblée) */}
-        {targetMission && (
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center gap-2 border-b border-[#281F4B] pb-2.5">
-              <Sparkles className="w-4 h-4 text-purple-400" />
-              <h3 className="font-bold text-white text-sm sm:text-base">
-                3. Votre motivation pour cette mission
-              </h3>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Pourquoi cette mission vous intéresse-t-elle particulièrement ?
-              </label>
-              <textarea
-                rows={3}
-                placeholder="Ex: Je suis disponible immédiatement et j'ai une bonne maîtrise du programme de 3ème en mathématiques..."
-                value={form.mission_motivation}
-                onChange={(e) => setForm({ ...form, mission_motivation: e.target.value })}
-                className="w-full text-xs sm:text-sm p-3 border border-[#281F4B] bg-[#0E0A20] text-white placeholder-slate-500 rounded-xl focus:border-purple-500 focus:outline-none transition-colors"
-              ></textarea>
-            </div>
-          </div>
-        )}
-
-        {/* Section 4 : Charte de protection des mineurs */}
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#1C123B] to-[#130E28] border border-purple-500/40 space-y-3 shadow-md">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 text-purple-300 font-bold text-sm">
-              <ShieldCheck className="w-5 h-5 text-purple-400 shrink-0" />
-              <span>Charte éthique et protection des mineurs (Obligatoire)</span>
-            </div>
-            <Link
-              to="/charte-ethique"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-purple-300 hover:text-purple-200 inline-flex items-center gap-1 font-semibold underline underline-offset-2"
-            >
-              Lire le texte intégral <ExternalLink className="w-3 h-3" />
-            </Link>
-          </div>
-
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Je m'engage sur l'honneur à respecter la dignité, l'intégrité morale et physique de chaque élève accompagné, à respecter rigoureusement les créneaux convenus, à tenir à jour le carnet de liaison après chaque séance et à avertir sans délai la coordination de toute difficulté ou comportement anormal.
+          <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+            Partagez vos connaissances avec un élève aux Comores, en présentiel ou à distance. Tous les champs sont accessibles directement ci-dessous pour finaliser votre candidature en quelques minutes.
           </p>
 
           <div className="pt-2">
-            <label className="flex items-start gap-3 p-3 rounded-xl bg-[#0E0A20]/80 border border-purple-500/30 hover:border-purple-400 cursor-pointer transition-colors">
-              <input
-                type="checkbox"
-                id="charter"
-                checked={form.charter_accepted}
-                onChange={(e) => setForm({ ...form, charter_accepted: e.target.checked })}
-                className="mt-0.5 w-4 h-4 rounded text-purple-600 focus:ring-purple-500 bg-[#0E0A20] border-[#281F4B] cursor-pointer"
-              />
-              <span className="text-xs font-semibold text-white leading-snug">
-                J'ai lu, je comprends et j'accepte sans réserve la charte de conduite et de protection des mineurs. *
-              </span>
-            </label>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-3">
+              Votre parcours en 4 étapes
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {TIMELINE_STEPS.map((step) => (
+                <div
+                  key={step.num}
+                  className="bg-white/10 border border-white/15 rounded-2xl p-3"
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="w-5 h-5 rounded-full bg-[#FFB627] text-[#12355B] text-[11px] font-extrabold flex items-center justify-center shrink-0">
+                      {step.num}
+                    </span>
+                    <span className="font-display text-xs font-bold text-white truncate">
+                      {step.title}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-200 leading-snug">{step.desc}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Bouton de soumission */}
-        <div className="space-y-3 pt-2">
+        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
+      </section>
+
+      {/* 2. Formulaire complet en une seule colonne */}
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-10 space-y-6 relative z-10">
+        {targetMission && (
+          <div className="bg-white rounded-3xl border border-[#0E7C86]/30 p-5 sm:p-6 shadow-sm space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0E7C86]/10 text-[#0A6B74]">
+                <Sparkles className="w-3.5 h-3.5" /> Candidature ciblée
+              </span>
+              <Link
+                to={`/missions/${targetMission.id}`}
+                className="text-xs text-[#0A6B74] hover:underline inline-flex items-center gap-1 font-bold"
+              >
+                Voir la fiche <ExternalLink className="w-3 h-3" />
+              </Link>
+            </div>
+            <div>
+              <h2 className="font-display text-base sm:text-lg font-bold text-[#12355B]">
+                {targetMission.title}
+              </h2>
+              <p className="text-xs text-slate-600 mt-1 line-clamp-2">
+                {targetMission.description || targetMission.presentation_full}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px] text-[#12355B] font-medium">
+              <span className="px-2.5 py-1 rounded-full bg-[#F7FAFC] border border-slate-200">
+                {targetMission.subject_name}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#F7FAFC] border border-slate-200">
+                {targetMission.island} {targetMission.city ? `(${targetMission.city})` : ''}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-[#F7FAFC] border border-slate-200">
+                {targetMission.format_display}
+              </span>
+            </div>
+
+            {alreadyApplied && (
+              <div className="p-3 rounded-2xl bg-[#FFB627]/15 border border-[#FFB627] text-[#12355B] text-xs flex items-center justify-between gap-3">
+                <span>
+                  Vous avez déjà postulé à cette mission (statut :{' '}
+                  <strong>{alreadyApplied.status_display || alreadyApplied.status}</strong>).
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="px-3 py-1.5 rounded-full bg-[#12355B] text-white font-bold text-xs shrink-0 cursor-pointer"
+                >
+                  Mon espace
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {user ? (
+          <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#0E7C86] text-white flex items-center justify-center font-bold text-sm shrink-0">
+                {(user.first_name || user.username || 'B')[0].toUpperCase()}
+              </div>
+              <div className="text-xs">
+                <p className="font-bold text-[#12355B] text-sm">
+                  {user.first_name} {user.last_name}
+                </p>
+                <p className="text-slate-600">{user.email} &bull; Compte connecté (pré-rempli)</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold self-start sm:self-center cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Changer de compte</span>
+            </button>
+          </div>
+        ) : (
+          <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-700">
+            <div className="flex items-center gap-2 font-medium">
+              <UserIcon className="w-4 h-4 text-[#0E7C86] shrink-0" />
+              <span>Vous avez déjà un compte sur la plateforme ?</span>
+            </div>
+            <Link
+              to={loginRedirectUrl}
+              className="px-4 py-2 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white font-bold text-xs shrink-0 text-center transition-colors"
+            >
+              Se connecter
+            </Link>
+          </div>
+        )}
+
+        {globalError && (
+          <div
+            role="alert"
+            className="p-4 rounded-2xl bg-[#FFF4F1] border border-[#F26B4F] text-[#12355B] text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-medium"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#F26B4F]" />
+              <span>{globalError}</span>
+            </div>
+            {(globalError.includes('connecter') || globalError.includes('déjà associée')) && (
+              <Link
+                to={loginRedirectUrl}
+                className="px-4 py-1.5 rounded-full bg-[#12355B] text-white font-bold text-xs shrink-0 text-center"
+              >
+                Se connecter
+              </Link>
+            )}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {/* ── Section 1 : Vos coordonnées ── */}
+          <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#12355B]/10 text-[#12355B] flex items-center justify-center shrink-0">
+                <UserIcon className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  1. Vos coordonnées personnelles
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Pour créer ou mettre à jour votre espace mentor et vous contacter.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div id="field-first_name">
+                <label htmlFor="vol-first-name" className={labelCls}>
+                  Prénom *
+                </label>
+                <input
+                  id="vol-first-name"
+                  type="text"
+                  required
+                  placeholder="Ex : Mohamed"
+                  value={form.first_name}
+                  onChange={(e) => setField('first_name', e.target.value)}
+                  className={inputCls(!!fieldErrors.first_name)}
+                />
+                {fieldErrors.first_name && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.first_name}
+                  </p>
+                )}
+              </div>
+
+              <div id="field-last_name">
+                <label htmlFor="vol-last-name" className={labelCls}>
+                  Nom *
+                </label>
+                <input
+                  id="vol-last-name"
+                  type="text"
+                  required
+                  placeholder="Ex : Ali"
+                  value={form.last_name}
+                  onChange={(e) => setField('last_name', e.target.value)}
+                  className={inputCls(!!fieldErrors.last_name)}
+                />
+                {fieldErrors.last_name && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.last_name}
+                  </p>
+                )}
+              </div>
+
+              <div id="field-email">
+                <label htmlFor="vol-email" className={labelCls}>
+                  Adresse e-mail *
+                </label>
+                <input
+                  id="vol-email"
+                  type="email"
+                  required
+                  disabled={!!user}
+                  placeholder="Ex : mohamed.ali@email.com"
+                  value={form.email}
+                  onChange={(e) => setField('email', e.target.value)}
+                  className={inputCls(!!fieldErrors.email, !!user)}
+                />
+                {fieldErrors.email && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.email}
+                  </p>
+                )}
+              </div>
+
+              {!user && (
+                <div id="field-password">
+                  <label htmlFor="vol-password" className={labelCls}>
+                    Mot de passe de votre espace tuteur (6 caractères min.) *
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="vol-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      placeholder="Au moins 6 caractères"
+                      value={form.password}
+                      onChange={(e) => setField('password', e.target.value)}
+                      className={inputCls(!!fieldErrors.password) + ' pr-11'}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Masquer' : 'Afficher'}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#12355B] cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {fieldErrors.password && (
+                    <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                      {fieldErrors.password}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div id="field-phone">
+                <label htmlFor="vol-phone" className={labelCls}>
+                  Téléphone ou WhatsApp *
+                </label>
+                <input
+                  id="vol-phone"
+                  type="tel"
+                  required
+                  placeholder="+269 ... ou +33 ..."
+                  value={form.phone}
+                  onChange={(e) => setField('phone', e.target.value)}
+                  className={inputCls(!!fieldErrors.phone)}
+                />
+                {fieldErrors.phone && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.phone}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="vol-island" className={labelCls}>
+                  Localisation / Île *
+                </label>
+                <select
+                  id="vol-island"
+                  value={form.island}
+                  onChange={(e) => setField('island', e.target.value)}
+                  className={inputCls(false)}
+                >
+                  <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                  <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                  <option value="MWALI">Mohéli (Mwali)</option>
+                  <option value="FRANCE">France (Coordination / Diaspora)</option>
+                  <option value="AUTRE">Autre pays</option>
+                </select>
+              </div>
+
+              <div id="field-city">
+                <label htmlFor="vol-city" className={labelCls}>
+                  Ville / Commune *
+                </label>
+                <input
+                  id="vol-city"
+                  type="text"
+                  required
+                  placeholder="Ex : Moroni, Mutsamudu, Paris…"
+                  value={form.city}
+                  onChange={(e) => setField('city', e.target.value)}
+                  className={inputCls(!!fieldErrors.city)}
+                />
+                {fieldErrors.city && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.city}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="vol-profession" className={labelCls}>
+                  Profession ou domaine d’études{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <input
+                  id="vol-profession"
+                  type="text"
+                  placeholder="Ex : Enseignant, Étudiant en Sciences, Ingénieur, Retraité…"
+                  value={form.profession_or_studies}
+                  onChange={(e) => setField('profession_or_studies', e.target.value)}
+                  className={inputCls(false)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="vol-languages" className={labelCls}>
+                  Langues parlées{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <input
+                  id="vol-languages"
+                  type="text"
+                  placeholder="Ex : Français, Shicomori, Arabe…"
+                  value={form.languages}
+                  onChange={(e) => setField('languages', e.target.value)}
+                  className={inputCls(false)}
+                />
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {COMMON_LANGUAGES.map((lang) => {
+                    const active = currentLanguagesList.includes(lang);
+                    return (
+                      <button
+                        key={lang}
+                        type="button"
+                        onClick={() => handleToggleLanguage(lang)}
+                        className={`text-xs px-3 py-1 rounded-full border font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#0E7C86] text-white border-[#0E7C86]'
+                            : 'bg-[#F7FAFC] text-[#12355B] border-slate-200 hover:border-[#0E7C86]'
+                        }`}
+                      >
+                        {active ? `✓ ${lang}` : `+ ${lang}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ── Section 2 : Matières & disponibilités ── */}
+          <section className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#FFB627]/25 text-[#12355B] flex items-center justify-center shrink-0">
+                <BookOpen className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  2. Matières & disponibilités
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Pour vous proposer un binôme adapté à votre emploi du temps.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <div id="field-selected_subjects">
+                <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                  <span className={labelCls + ' mb-0'}>
+                    Matières que vous souhaitez accompagner *
+                  </span>
+                  <div className="flex items-center gap-3 text-xs">
+                    {form.selected_subjects.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setField('selected_subjects', [])}
+                        className="text-slate-500 hover:text-[#D95338] underline cursor-pointer"
+                      >
+                        Effacer
+                      </button>
+                    )}
+                    {form.selected_subjects.length < subjects.length && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setField(
+                            'selected_subjects',
+                            subjects.map((s) => s.id)
+                          )
+                        }
+                        className="text-[#0A6B74] font-semibold hover:underline cursor-pointer"
+                      >
+                        Tout sélectionner
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {subjects.map((s) => {
+                    const selected = form.selected_subjects.includes(s.id);
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => toggleSubject(s.id)}
+                        className={`px-4 py-2 rounded-full text-xs font-bold border-2 transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-[#0E7C86] text-white border-[#0E7C86]'
+                            : 'bg-[#F7FAFC] text-[#12355B] border-slate-200 hover:border-[#0E7C86]'
+                        }`}
+                      >
+                        {selected && <CheckCircle2 className="w-3.5 h-3.5 inline mr-1.5" />}
+                        {s.name}
+                      </button>
+                    );
+                  })}
+                </div>
+                {fieldErrors.selected_subjects && (
+                  <p className="mt-2 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.selected_subjects}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="vol-levels" className={labelCls}>
+                  Niveaux scolaires souhaités *
+                </label>
+                <select
+                  id="vol-levels"
+                  value={form.levels_can_teach}
+                  onChange={(e) => setField('levels_can_teach', e.target.value)}
+                  className={inputCls(false)}
+                >
+                  <option value="TOUS">Tous niveaux (Primaire, Collège, Lycée)</option>
+                  <option value="PRIMAIRE">Primaire uniquement (CP à CM2)</option>
+                  <option value="COLLEGE">Collège uniquement (6ème à 3ème)</option>
+                  <option value="LYCEE">Lycée uniquement (2nde à Terminale)</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="vol-hours" className={labelCls}>
+                  Engagement hebdomadaire envisagé *
+                </label>
+                <select
+                  id="vol-hours"
+                  value={form.hours_per_week}
+                  onChange={(e) => setField('hours_per_week', parseInt(e.target.value, 10))}
+                  className={inputCls(false)}
+                >
+                  <option value={1}>1 heure par semaine</option>
+                  <option value={2}>2 heures par semaine (recommandé)</option>
+                  <option value={3}>3 heures par semaine</option>
+                  <option value={4}>4 heures ou plus par semaine</option>
+                </select>
+              </div>
+
+              <div id="field-availabilities">
+                <label htmlFor="vol-availabilities" className={labelCls}>
+                  Vos créneaux de disponibilité *
+                </label>
+                <input
+                  id="vol-availabilities"
+                  type="text"
+                  required
+                  placeholder="Ex : Samedi matin, Mercredi après-midi, Dimanche soir"
+                  value={form.availabilities}
+                  onChange={(e) => setField('availabilities', e.target.value)}
+                  className={inputCls(!!fieldErrors.availabilities)}
+                />
+                {fieldErrors.availabilities && (
+                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                    {fieldErrors.availabilities}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="vol-experience" className={labelCls}>
+                  Parcours & expérience{' '}
+                  <span className="font-normal text-slate-500">(facultatif)</span>
+                </label>
+                <textarea
+                  id="vol-experience"
+                  rows={3}
+                  placeholder="Ex : Étudiant en Licence de Mathématiques, enseignant, soutien scolaire déjà réalisé…"
+                  value={form.experience}
+                  onChange={(e) => setField('experience', e.target.value)}
+                  className={inputCls(false) + ' resize-none'}
+                />
+              </div>
+
+              {targetMission && (
+                <div>
+                  <label htmlFor="vol-motivation" className={labelCls}>
+                    Motivation pour cette mission{' '}
+                    <span className="font-normal text-slate-500">(facultatif)</span>
+                  </label>
+                  <textarea
+                    id="vol-motivation"
+                    rows={3}
+                    placeholder="Ex : Disponible dès cette semaine avec maîtrise du programme demandé…"
+                    value={form.mission_motivation}
+                    onChange={(e) => setField('mission_motivation', e.target.value)}
+                    className={inputCls(false) + ' resize-none'}
+                  />
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* ── Section 3 : Charte éthique ── */}
+          <section
+            id="field-charter_accepted"
+            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4"
+          >
+            <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+              <div className="w-9 h-9 rounded-xl bg-[#F26B4F]/15 text-[#F26B4F] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B]">
+                  3. Charte éthique et protection des mineurs
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Engagement obligatoire pour tout accompagnement bénévole.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#0E7C86]/10 border border-[#0E7C86]/25 space-y-3">
+              <p className="text-xs text-[#12355B] leading-relaxed">
+                Je m’engage sur l’honneur à respecter la dignité, l’intégrité morale et physique de chaque élève, à tenir à jour le carnet de suivi après chaque séance et à respecter notre{' '}
+                <Link to="/charte-ethique" className="text-[#0A6B74] font-bold underline">
+                  charte éthique et de protection des mineurs
+                </Link>{' '}
+                ainsi que notre{' '}
+                <Link to="/transparence" className="text-[#0A6B74] font-bold underline">
+                  politique de confidentialité
+                </Link>
+                .
+              </p>
+
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  id="charter"
+                  checked={form.charter_accepted}
+                  onChange={(e) => setField('charter_accepted', e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#0E7C86] focus:ring-[#0E7C86]"
+                />
+                <span className="text-xs sm:text-sm font-bold text-[#12355B] leading-snug">
+                  J’ai lu et j’accepte sans réserve la charte éthique et de protection des mineurs. *
+                </span>
+              </label>
+
+              {fieldErrors.charter_accepted && (
+                <p className="text-xs font-semibold text-[#D95338]" role="alert">
+                  {fieldErrors.charter_accepted}
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Bouton unique bien visible (Jaune #FFB627 réservé aux actions bénévoles) */}
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-4 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-sm sm:text-base shadow-xl shadow-purple-900/40 transition-all flex items-center justify-center gap-2 cursor-pointer"
+            className="jm-btn-shine w-full py-4 px-6 rounded-full bg-[#FFB627] hover:bg-[#F0A412] disabled:opacity-50 text-[#12355B] font-bold text-sm sm:text-base shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
           >
             {submitting ? (
               <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                <span>Enregistrement de votre candidature...</span>
+                <div className="w-4 h-4 border-2 border-[#12355B]/30 border-t-[#12355B] rounded-full animate-spin" />
+                <span>Enregistrement en cours…</span>
               </>
             ) : (
               <>
-                <HeartHandshake className="w-5 h-5 text-purple-200" />
+                <HeartHandshake className="w-5 h-5" />
                 <span>
                   {targetMission
                     ? 'Valider mon profil & candidater à la mission'
                     : 'Soumettre ma candidature bénévole'}
                 </span>
-                <ArrowRight className="w-4 h-4 text-purple-200" />
+                <ArrowRight className="w-4 h-4" />
               </>
             )}
           </button>
+        </form>
 
-          <p className="text-[11px] text-center text-slate-400">
-            🔒 Vos informations personnelles restent strictement confidentielles et ne sont partagées qu'avec l'équipe de coordination éducative.
-          </p>
-        </div>
-      </form>
+        {/* Encart d'aide */}
+        <aside className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#FFB627]/20 text-[#12355B] flex items-center justify-center shrink-0">
+              <HelpCircle className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="font-display font-bold text-sm sm:text-base text-[#12355B]">
+                Une question avant de vous engager ?
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Notre équipe répond à vos questions sur le tutorat, les horaires ou le fonctionnement des séances.
+              </p>
+            </div>
+          </div>
+
+          <Link
+            to="/contact"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white text-xs font-bold transition-colors shrink-0"
+          >
+            <Mail className="w-3.5 h-3.5" />
+            <span>Nous contacter</span>
+          </Link>
+        </aside>
+      </div>
     </div>
   );
 };

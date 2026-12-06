@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  BookOpen,
   Menu,
   X,
   User as UserIcon,
@@ -14,6 +13,7 @@ import {
   FileText,
   Heart,
   ChevronDown,
+  ChevronRight,
   GraduationCap,
   Info,
   PhoneCall,
@@ -28,6 +28,14 @@ export const Navbar: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [aboutDropdownOpen, setAboutDropdownOpen] = useState(false);
   const [mobileAboutOpen, setMobileAboutOpen] = useState(true);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const dropdownTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -35,7 +43,6 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -51,7 +58,6 @@ export const Navbar: React.FC = () => {
     };
   }, []);
 
-  // Close with Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -63,13 +69,11 @@ export const Navbar: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Close menus on route change
   useEffect(() => {
     setMobileMenuOpen(false);
     setAboutDropdownOpen(false);
   }, [location.pathname, location.hash]);
 
-  // Prevent background scroll when mobile drawer is open
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';
@@ -104,66 +108,72 @@ export const Navbar: React.FC = () => {
     location.pathname
   );
 
-  return (
-    <header className="sticky top-0 z-40 w-full shadow-2xl border-b border-[#281F4B] transition-all">
-      {/* ── 1. Bandeau supérieur : Mon compte + Publier une mission + Protection ── */}
-      <aside aria-label="Bandeau officiel" className="bg-[#070512] text-slate-400 text-xs border-b border-[#1E173E]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-4">
+  const navPillCls = (active: boolean) =>
+    `inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+      active
+        ? 'bg-white text-[#12355B] font-bold shadow-xs'
+        : 'text-[#12355B]/80 hover:text-[#12355B] hover:bg-white/60'
+    }`;
 
+  return (
+    <header
+      className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+        scrolled
+          ? 'bg-white/90 backdrop-blur-lg shadow-[0_12px_36px_-14px_rgba(18,53,91,0.16)]'
+          : 'bg-white/95 backdrop-blur-md shadow-2xs'
+      }`}
+    >
+      {/* ── 1. Bandeau supérieur institutionnel ── */}
+      <aside aria-label="Bandeau officiel" className="bg-[#0F2C4D] text-slate-200 text-xs border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-4">
           {/* Gauche : statut plateforme */}
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs min-w-0">
             <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FFB627] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FFB627]"></span>
             </span>
-            <span className="font-medium text-slate-400 hidden md:inline">
+            <span className="font-medium text-white/90 hidden md:inline truncate">
               Plateforme associative &bull; Soutien scolaire gratuit Comores &ndash; France
             </span>
-            <span className="font-medium text-slate-400 md:hidden">
-              Je Mentor
-            </span>
+            <span className="font-medium text-white/90 md:hidden">Je Mentor</span>
           </div>
 
-          {/* Droite : actions rapides réorganisées */}
-          <div className="flex items-center gap-1 sm:gap-3">
-
-            {/* 1. Publier une mission */}
+          {/* Droite : actions rapides */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <Link
               to="/publier-mission"
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all ${
                 isCurrent('/publier-mission')
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-purple-300 hover:text-white bg-purple-950/40 hover:bg-purple-900/60 border border-purple-800/40'
+                  ? 'bg-[#FFB627] text-[#12355B] font-bold shadow-xs'
+                  : 'text-white/95 hover:text-[#FFB627] bg-white/[0.08] hover:bg-white/[0.15] border border-white/10'
               }`}
             >
-              <PlusCircle className="w-3 h-3 text-purple-400" />
+              <PlusCircle className="w-3 h-3 text-[#FFB627]" />
               <span className="hidden sm:inline">Publier une mission</span>
               <span className="sm:hidden">Publier</span>
             </Link>
 
-            <span className="text-slate-700">|</span>
+            <span className="text-white/20 hidden sm:inline">|</span>
 
-            {/* 2. Protection des mineurs */}
             <Link
               to="/signalement-protection"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-rose-300 hover:text-rose-200 hover:bg-white/5 font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-white/90 hover:text-[#FFB627] hover:bg-white/10 font-semibold transition-colors"
               title="Canal confidentiel de protection des mineurs"
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <ShieldAlert className="w-3.5 h-3.5 text-[#F26B4F] shrink-0" />
               <span className="hidden sm:inline">Protection des mineurs</span>
               <span className="sm:hidden">Protection</span>
             </Link>
 
-            <span className="text-slate-700">|</span>
+            <span className="text-white/20 hidden sm:inline">|</span>
 
-            {/* 3. Mon compte (tout à droite) */}
             {isAuthenticated ? (
               <div className="flex items-center gap-1.5">
                 <Link
                   to="/dashboard"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-all shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-white bg-white/[0.14] hover:bg-white/[0.22] border border-white/15 transition-all"
                 >
-                  <LayoutDashboard className="w-3 h-3 text-purple-400" />
+                  <LayoutDashboard className="w-3 h-3 text-[#FFB627]" />
                   <span>
                     {user?.role === 'VOLUNTEER'
                       ? 'Portail Bénévole'
@@ -176,7 +186,7 @@ export const Navbar: React.FC = () => {
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold text-slate-400 hover:text-rose-300 hover:bg-white/5 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold text-white/80 hover:text-[#F26B4F] hover:bg-white/10 transition-colors cursor-pointer"
                   title="Se déconnecter"
                 >
                   <LogOut className="w-3 h-3" />
@@ -186,9 +196,9 @@ export const Navbar: React.FC = () => {
             ) : (
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-all shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold text-white bg-white/[0.14] hover:bg-white/[0.22] border border-white/15 transition-all"
               >
-                <UserIcon className="w-3 h-3 text-purple-400" />
+                <UserIcon className="w-3 h-3 text-[#FFB627]" />
                 <span>Mon compte</span>
               </Link>
             )}
@@ -197,33 +207,32 @@ export const Navbar: React.FC = () => {
       </aside>
 
       {/* ── 2. Navigation principale ── */}
-      <nav aria-label="Navigation principale" className="bg-[#0B0817]/95 backdrop-blur-md">
+      <nav aria-label="Navigation principale">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 gap-3 lg:gap-6">
-
-            {/* Logo & Identité */}
+          <div
+            className={`flex items-center justify-between gap-3 lg:gap-4 transition-all duration-300 ${
+              scrolled ? 'h-[68px]' : 'h-[76px]'
+            }`}
+          >
+            {/* Logo officiel 48 px */}
             <Link
               to="/"
-              className="flex items-center gap-3 shrink-0 group py-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+              className="flex items-center gap-3 shrink-0 group py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
             >
               <img
-                src="/logo-white.png"
+                src="/logo.png"
                 alt="Je Mentor — Apprendre • Évoluer • Réussir"
-                className="h-9 sm:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
+                className="h-10 sm:h-11 xl:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </Link>
 
-            {/* Navigation Desktop */}
-            <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-sm font-medium text-slate-300">
-              <Link
-                to="/"
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  isCurrent('/')
-                    ? 'text-white font-bold bg-purple-600/20 border border-purple-500/30'
-                    : 'hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Accueil
+            {/* Navigation Desktop en barre pilule élégante */}
+            <div className="hidden lg:flex items-center gap-0.5 p-1 rounded-full bg-slate-100/85 border border-slate-200/80 text-xs xl:text-[13px] font-semibold whitespace-nowrap">
+              <Link to="/" className={navPillCls(isCurrent('/'))}>
+                {isCurrent('/') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
+                )}
+                <span>Accueil</span>
               </Link>
 
               {/* Menu Déroulant "L'Association" */}
@@ -238,16 +247,15 @@ export const Navbar: React.FC = () => {
                   onClick={() => setAboutDropdownOpen(!aboutDropdownOpen)}
                   aria-expanded={aboutDropdownOpen}
                   aria-haspopup="true"
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full transition-colors cursor-pointer ${
-                    isAboutActive || aboutDropdownOpen
-                      ? 'text-white font-bold bg-purple-600/20 border border-purple-500/30'
-                      : 'hover:text-white hover:bg-white/5'
-                  }`}
+                  className={`${navPillCls(isAboutActive || aboutDropdownOpen)} cursor-pointer`}
                 >
+                  {isAboutActive && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
+                  )}
                   <span>L'Association</span>
                   <ChevronDown
-                    className={`w-4 h-4 transition-transform duration-200 text-slate-400 ${
-                      aboutDropdownOpen ? 'rotate-180 text-purple-400' : ''
+                    className={`w-3.5 h-3.5 transition-transform duration-200 text-slate-500 ${
+                      aboutDropdownOpen ? 'rotate-180 text-[#0E7C86]' : ''
                     }`}
                   />
                 </button>
@@ -255,151 +263,150 @@ export const Navbar: React.FC = () => {
                 {aboutDropdownOpen && (
                   <div
                     role="menu"
-                    className="absolute left-0 mt-1.5 w-72 bg-[#140F2D] rounded-2xl shadow-2xl border border-[#2B2353] p-2 z-50 transition-all duration-150 backdrop-blur-md"
+                    className="jm-dropdown-in absolute left-0 mt-2.5 w-80 bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(18,53,91,0.22)] border border-slate-200/90 overflow-hidden z-50"
                   >
-                    <Link
-                      to="/a-propos"
-                      onClick={() => setAboutDropdownOpen(false)}
-                      role="menuitem"
-                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-purple-950/70 text-purple-400 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                        <Info className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-purple-300 transition-colors">
-                          À Propos &amp; Histoire
+                    <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
+                    <div className="p-2.5 space-y-1">
+                      <Link
+                        to="/a-propos"
+                        onClick={() => setAboutDropdownOpen(false)}
+                        role="menuitem"
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition-colors group"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0 group-hover:bg-[#0E7C86] group-hover:text-white transition-colors">
+                            <Info className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-[#12355B] group-hover:text-[#0A6B74] transition-colors">
+                              À Propos &amp; Histoire
+                            </div>
+                            <div className="text-[11px] text-slate-600 leading-snug">
+                              Notre mission, genèse associative et équipe
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 leading-snug">
-                          Notre mission, genèse associative et équipe
-                        </div>
-                      </div>
-                    </Link>
+                        <ChevronRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                      </Link>
 
-                    <Link
-                      to="/programmes"
-                      onClick={() => setAboutDropdownOpen(false)}
-                      role="menuitem"
-                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-indigo-950/70 text-indigo-400 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
-                        <GraduationCap className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-indigo-300 transition-colors">
-                          Programmes Scolaires
+                      <Link
+                        to="/programmes"
+                        onClick={() => setAboutDropdownOpen(false)}
+                        role="menuitem"
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition-colors group"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#FFB627]/20 text-[#12355B] flex items-center justify-center shrink-0 group-hover:bg-[#FFB627] transition-colors">
+                            <GraduationCap className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-[#12355B] group-hover:text-[#0A6B74] transition-colors">
+                              Programmes Scolaires
+                            </div>
+                            <div className="text-[11px] text-slate-600 leading-snug">
+                              Accompagnement Primaire, Collège et Lycée
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 leading-snug">
-                          Accompagnement Primaire, Collège et Lycée
-                        </div>
-                      </div>
-                    </Link>
+                        <ChevronRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                      </Link>
 
-                    <Link
-                      to="/rapport-impact"
-                      onClick={() => setAboutDropdownOpen(false)}
-                      role="menuitem"
-                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-white/5 transition-colors group"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-emerald-950/70 text-emerald-400 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                        <Award className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-emerald-300 transition-colors">
-                          Rapport d'Impact
+                      <Link
+                        to="/rapport-impact"
+                        onClick={() => setAboutDropdownOpen(false)}
+                        role="menuitem"
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition-colors group"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#0E7C86]/10 text-[#0A6B74] flex items-center justify-center shrink-0 group-hover:bg-[#0A6B74] group-hover:text-white transition-colors">
+                            <Award className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-[#12355B] group-hover:text-[#0A6B74] transition-colors">
+                              Rapport d'Impact
+                            </div>
+                            <div className="text-[11px] text-slate-600 leading-snug">
+                              Bilan officiel consolidé et indicateurs clés
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 leading-snug">
-                          Bilan officiel consolidé et indicateurs clés
-                        </div>
-                      </div>
-                    </Link>
+                        <ChevronRight className="w-4 h-4 text-slate-400 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                      </Link>
 
-                    <div className="my-1 border-t border-[#2B2353]"></div>
+                      <div className="my-1.5 border-t border-slate-100"></div>
 
-                    <Link
-                      to="/charte-ethique"
-                      onClick={() => setAboutDropdownOpen(false)}
-                      role="menuitem"
-                      className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-rose-950/30 transition-colors group"
-                    >
-                      <div className="w-8 h-8 rounded-lg bg-rose-950/70 text-rose-400 flex items-center justify-center shrink-0 group-hover:bg-rose-600 group-hover:text-white transition-colors">
-                        <ShieldCheck className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-white group-hover:text-rose-300 transition-colors">
-                          Charte Éthique &amp; Mineurs
+                      <Link
+                        to="/charte-ethique"
+                        onClick={() => setAboutDropdownOpen(false)}
+                        role="menuitem"
+                        className="flex items-center justify-between gap-3 p-2.5 rounded-2xl hover:bg-[#FFF4F1] transition-colors group"
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="w-9 h-9 rounded-xl bg-[#F26B4F]/15 text-[#F26B4F] flex items-center justify-center shrink-0 group-hover:bg-[#F26B4F] group-hover:text-white transition-colors">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-[#12355B] transition-colors">
+                              Charte Éthique &amp; Mineurs
+                            </div>
+                            <div className="text-[11px] text-slate-600 leading-snug">
+                              Cadre déontologique et sauvegarde des élèves
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 leading-snug">
-                          Cadre déontologique et sauvegarde des élèves
-                        </div>
-                      </div>
-                    </Link>
+                        <ChevronRight className="w-4 h-4 text-[#F26B4F] opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
+                      </Link>
+                    </div>
                   </div>
                 )}
               </div>
 
-              <Link
-                to="/missions"
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  isCurrent('/missions')
-                    ? 'text-white font-bold bg-purple-600/20 border border-purple-500/30'
-                    : 'hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Missions
+              <Link to="/missions" className={navPillCls(isCurrent('/missions'))}>
+                {isCurrent('/missions') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
+                )}
+                <span>Missions</span>
               </Link>
 
-              <Link
-                to="/actualites"
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  isCurrent('/actualites')
-                    ? 'text-white font-bold bg-purple-600/20 border border-purple-500/30'
-                    : 'hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Actualités
+              <Link to="/actualites" className={navPillCls(isCurrent('/actualites'))}>
+                {isCurrent('/actualites') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
+                )}
+                <span>Actualités</span>
               </Link>
 
-              <Link
-                to="/transparence"
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  isCurrent('/transparence')
-                    ? 'text-white font-bold bg-purple-600/20 border border-purple-500/30'
-                    : 'hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Transparence
+              <Link to="/transparence" className={navPillCls(isCurrent('/transparence'))}>
+                {isCurrent('/transparence') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
+                )}
+                <span>Transparence</span>
               </Link>
 
-              <Link
-                to="/contact"
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  isCurrent('/contact')
-                    ? 'text-white font-bold bg-purple-600/20 border border-purple-500/30'
-                    : 'hover:text-white hover:bg-white/5'
-                }`}
-              >
-                Contact
+              <Link to="/contact" className={navPillCls(isCurrent('/contact'))}>
+                {isCurrent('/contact') && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
+                )}
+                <span>Contact</span>
               </Link>
-            </nav>
+            </div>
 
-            {/* Actions Desktop (Droite) - Style Scaleway (Pillules & Outlines) */}
-            <div className="hidden lg:flex items-center gap-3 shrink-0">
+            {/* Actions Desktop (Droite) : Don en contour, demande d'aide en turquoise */}
+            <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
               <Link
                 to="/transparence#faire-un-don"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/20 hover:border-white/40 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs transition-all shadow-xs"
+                className="group inline-flex items-center gap-1.5 px-3.5 xl:px-4 py-2 xl:py-2.5 rounded-full border-2 border-[#12355B]/20 hover:border-[#F26B4F] hover:bg-[#FFF4F1] text-[#12355B] font-semibold text-xs transition-all active:scale-[0.98]"
                 title="Soutenir l'action bénévole aux Comores"
               >
-                <Heart className="w-3.5 h-3.5 fill-white text-white" />
+                <Heart className="w-3.5 h-3.5 text-[#F26B4F] fill-[#F26B4F] transition-transform group-hover:scale-110" />
                 <span>Faire un don</span>
               </Link>
 
               <Link
                 to="/demande-soutien"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-purple-600/30 hover:shadow-purple-600/50 hover:scale-[1.02] transition-all"
+                className="jm-btn-shine group inline-flex items-center gap-1.5 px-4 xl:px-5 py-2 xl:py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-xs shadow-sm hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all"
               >
                 <span>Demander de l'aide</span>
-                <ArrowRight className="w-3.5 h-3.5 text-purple-200" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
 
@@ -407,47 +414,46 @@ export const Navbar: React.FC = () => {
             <div className="flex lg:hidden items-center gap-2 shrink-0">
               <Link
                 to="/transparence#faire-un-don"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-white/20 bg-white/5 text-white text-xs font-bold shadow-xs"
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border-2 border-[#12355B]/20 hover:border-[#F26B4F] text-[#12355B] text-xs font-bold transition-colors"
               >
-                <Heart className="w-3 h-3 fill-white" />
+                <Heart className="w-3 h-3 text-[#F26B4F] fill-[#F26B4F]" />
                 <span>Don</span>
               </Link>
 
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 border border-white/15 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-[#12355B] hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
                 aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
                 aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
             </div>
-
           </div>
         </div>
+
+        {/* Liseré discret 4 couleurs du logo */}
+        <div className="h-[2px] w-full jm-logo-bar opacity-80" aria-hidden="true" />
 
         {/* ── 3. Mobile Drawer ── */}
         {mobileMenuOpen && (
           <div className="lg:hidden">
-            {/* Overlay */}
             <div
-              className="fixed inset-0 top-[88px] sm:top-[92px] bg-black/60 backdrop-blur-xs z-40"
+              className="fixed inset-0 top-[106px] bg-[#12355B]/45 backdrop-blur-xs z-40"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
 
-            {/* Tiroir coulissant */}
-            <div className="absolute top-full left-0 right-0 bg-[#0E0A20] border-b border-[#281F4B] shadow-2xl px-5 pt-3 pb-8 space-y-4 max-h-[calc(100vh-6rem)] overflow-y-auto z-50 text-slate-200">
-
-              {/* ── Mon compte + Publier (tout en haut du drawer) ── */}
+            <div className="jm-dropdown-in absolute top-full left-0 right-0 bg-white border-b border-slate-200 shadow-2xl px-5 pt-4 pb-8 space-y-4 max-h-[calc(100vh-7rem)] overflow-y-auto z-50 text-[#12355B]">
+              {/* Mon compte + Publier */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Link
                   to="/publier-mission"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full font-bold text-xs shadow-sm transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full font-bold text-xs shadow-xs transition-colors ${
                     isCurrent('/publier-mission')
-                      ? 'bg-purple-600 text-white'
-                      : 'bg-purple-950/50 border border-purple-800/50 text-purple-300 hover:bg-purple-900'
+                      ? 'bg-[#0E7C86] text-white'
+                      : 'bg-[#0E7C86]/10 border border-[#0E7C86]/25 text-[#0A6B74]'
                   }`}
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
@@ -458,9 +464,9 @@ export const Navbar: React.FC = () => {
                   <Link
                     to="/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full bg-white/10 border border-white/15 text-white font-bold text-xs shadow-sm"
+                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full bg-[#12355B] text-white font-bold text-xs shadow-xs"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-purple-400" />
+                    <LayoutDashboard className="w-3.5 h-3.5 text-[#FFB627]" />
                     <span>
                       {user?.role === 'VOLUNTEER'
                         ? 'Portail Bénévole'
@@ -475,9 +481,9 @@ export const Navbar: React.FC = () => {
                   <Link
                     to="/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full border border-white/15 text-slate-200 font-bold text-xs hover:bg-white/5 transition-colors"
+                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-full border border-slate-300 text-[#12355B] font-bold text-xs hover:bg-slate-50 transition-colors"
                   >
-                    <UserIcon className="w-3.5 h-3.5 text-purple-400" />
+                    <UserIcon className="w-3.5 h-3.5 text-[#0E7C86]" />
                     <span>Mon compte</span>
                   </Link>
                 )}
@@ -485,7 +491,7 @@ export const Navbar: React.FC = () => {
 
               {/* Navigation principale */}
               <div className="space-y-1 pt-2">
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 mb-1">
+                <div className="text-[11px] font-bold text-[#0E7C86] uppercase tracking-wider px-2 mb-1">
                   Navigation
                 </div>
 
@@ -493,22 +499,22 @@ export const Navbar: React.FC = () => {
                   to="/"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`block px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isCurrent('/') ? 'bg-purple-600/20 text-white font-bold border border-purple-500/30' : 'text-slate-300 hover:bg-white/5'
+                    isCurrent('/') ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'text-[#12355B] hover:bg-slate-100'
                   }`}
                 >
                   Accueil
                 </Link>
 
                 {/* Accordéon "L'Association" */}
-                <div className="rounded-xl border border-[#281F4B] bg-[#140F2D] p-2 space-y-1">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 space-y-1">
                   <button
                     type="button"
                     onClick={() => setMobileAboutOpen(!mobileAboutOpen)}
-                    className="w-full flex items-center justify-between px-2 py-1 text-xs font-bold text-slate-300 hover:text-white cursor-pointer"
+                    className="w-full flex items-center justify-between px-2 py-1 text-xs font-bold text-[#12355B] cursor-pointer"
                   >
                     <span className="uppercase tracking-wider">L'Association</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                      className={`w-3.5 h-3.5 text-slate-500 transition-transform ${
                         mobileAboutOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -520,40 +526,40 @@ export const Navbar: React.FC = () => {
                         to="/a-propos"
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors ${
-                          isCurrent('/a-propos') ? 'text-white font-bold bg-purple-600/30 shadow-sm' : 'text-slate-300 hover:bg-white/5'
+                          isCurrent('/a-propos') ? 'text-[#0A6B74] font-bold bg-white shadow-xs' : 'text-[#12355B] hover:bg-white'
                         }`}
                       >
-                        <Info className="w-4 h-4 text-purple-400" />
+                        <Info className="w-4 h-4 text-[#0E7C86]" />
                         <span>À Propos &amp; Histoire</span>
                       </Link>
                       <Link
                         to="/programmes"
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors ${
-                          isCurrent('/programmes') ? 'text-white font-bold bg-purple-600/30 shadow-sm' : 'text-slate-300 hover:bg-white/5'
+                          isCurrent('/programmes') ? 'text-[#0A6B74] font-bold bg-white shadow-xs' : 'text-[#12355B] hover:bg-white'
                         }`}
                       >
-                        <GraduationCap className="w-4 h-4 text-indigo-400" />
+                        <GraduationCap className="w-4 h-4 text-[#0E7C86]" />
                         <span>Programmes Scolaires</span>
                       </Link>
                       <Link
                         to="/rapport-impact"
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors ${
-                          isCurrent('/rapport-impact') ? 'text-white font-bold bg-purple-600/30 shadow-sm' : 'text-slate-300 hover:bg-white/5'
+                          isCurrent('/rapport-impact') ? 'text-[#0A6B74] font-bold bg-white shadow-xs' : 'text-[#12355B] hover:bg-white'
                         }`}
                       >
-                        <Award className="w-4 h-4 text-emerald-400" />
+                        <Award className="w-4 h-4 text-[#0A6B74]" />
                         <span>Rapport d'Impact</span>
                       </Link>
                       <Link
                         to="/charte-ethique"
                         onClick={() => setMobileMenuOpen(false)}
                         className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm transition-colors ${
-                          isCurrent('/charte-ethique') ? 'text-white font-bold bg-purple-600/30 shadow-sm' : 'text-slate-300 hover:bg-white/5'
+                          isCurrent('/charte-ethique') ? 'text-[#0A6B74] font-bold bg-white shadow-xs' : 'text-[#12355B] hover:bg-white'
                         }`}
                       >
-                        <ShieldCheck className="w-4 h-4 text-rose-400" />
+                        <ShieldCheck className="w-4 h-4 text-[#F26B4F]" />
                         <span>Charte Éthique &amp; Mineurs</span>
                       </Link>
                     </div>
@@ -564,10 +570,10 @@ export const Navbar: React.FC = () => {
                   to="/missions"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isCurrent('/missions') ? 'bg-purple-600/20 text-white font-bold border border-purple-500/30' : 'text-slate-300 hover:bg-white/5'
+                    isCurrent('/missions') ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'text-[#12355B] hover:bg-slate-100'
                   }`}
                 >
-                  <HeartHandshake className="w-4 h-4 text-purple-400" />
+                  <HeartHandshake className="w-4 h-4 text-[#0E7C86]" />
                   <span>Missions de bénévolat</span>
                 </Link>
 
@@ -575,10 +581,10 @@ export const Navbar: React.FC = () => {
                   to="/actualites"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isCurrent('/actualites') ? 'bg-purple-600/20 text-white font-bold border border-purple-500/30' : 'text-slate-300 hover:bg-white/5'
+                    isCurrent('/actualites') ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'text-[#12355B] hover:bg-slate-100'
                   }`}
                 >
-                  <FileText className="w-4 h-4 text-slate-400" />
+                  <FileText className="w-4 h-4 text-slate-600" />
                   <span>Actualités &amp; Bilans</span>
                 </Link>
 
@@ -586,10 +592,10 @@ export const Navbar: React.FC = () => {
                   to="/transparence"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isCurrent('/transparence') ? 'bg-purple-600/20 text-white font-bold border border-purple-500/30' : 'text-slate-300 hover:bg-white/5'
+                    isCurrent('/transparence') ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'text-[#12355B] hover:bg-slate-100'
                   }`}
                 >
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  <TrendingUp className="w-4 h-4 text-[#0A6B74]" />
                   <span>Transparence &amp; Dons</span>
                 </Link>
 
@@ -597,50 +603,49 @@ export const Navbar: React.FC = () => {
                   to="/contact"
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                    isCurrent('/contact') ? 'bg-purple-600/20 text-white font-bold border border-purple-500/30' : 'text-slate-300 hover:bg-white/5'
+                    isCurrent('/contact') ? 'bg-[#0E7C86]/10 text-[#0A6B74] font-bold' : 'text-[#12355B] hover:bg-slate-100'
                   }`}
                 >
-                  <PhoneCall className="w-4 h-4 text-slate-400" />
+                  <PhoneCall className="w-4 h-4 text-slate-600" />
                   <span>Contact &amp; Relais locaux</span>
                 </Link>
 
-                {/* Protection mineurs */}
                 <div className="pt-2">
                   <Link
                     to="/signalement-protection"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-300 bg-rose-950/40 border border-rose-800/40"
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#12355B] bg-[#FFF4F1] border border-[#F26B4F]/40"
                   >
-                    <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+                    <ShieldAlert className="w-4 h-4 text-[#F26B4F] shrink-0" />
                     <span>Protection des mineurs (Signalement)</span>
                   </Link>
                 </div>
               </div>
 
               {/* Section CTAs + Déconnexion */}
-              <div className="pt-4 border-t border-[#281F4B] space-y-2.5">
+              <div className="pt-4 border-t border-slate-200 space-y-2.5">
                 <Link
                   to="/transparence#faire-un-don"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-sm transition-colors"
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full border-2 border-[#12355B]/20 hover:border-[#F26B4F] text-[#12355B] font-semibold text-sm transition-colors"
                 >
-                  <Heart className="w-4 h-4 fill-white" />
+                  <Heart className="w-4 h-4 text-[#F26B4F] fill-[#F26B4F]" />
                   <span>Faire un don solidaire</span>
                 </Link>
 
                 <Link
                   to="/demande-soutien"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-purple-900/40"
+                  className="jm-btn-shine w-full flex items-center justify-center gap-2 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm shadow-sm"
                 >
                   <span>Demander de l'aide</span>
-                  <ArrowRight className="w-4 h-4 text-purple-200" />
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
 
                 <Link
                   to="/devenir-benevole"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-purple-950/40 border border-purple-800/50 text-purple-300 font-bold text-xs"
+                  className="jm-btn-shine w-full flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs shadow-xs"
                 >
                   <HeartHandshake className="w-3.5 h-3.5" />
                   <span>Devenir bénévole</span>
@@ -652,7 +657,7 @@ export const Navbar: React.FC = () => {
                       setMobileMenuOpen(false);
                       handleLogout();
                     }}
-                    className="w-full text-center py-2 text-rose-400 text-xs font-semibold hover:bg-rose-950/30 rounded-lg cursor-pointer transition-colors"
+                    className="w-full text-center py-2 text-[#D95338] text-xs font-semibold hover:bg-[#FFF4F1] rounded-lg cursor-pointer transition-colors"
                   >
                     Se déconnecter
                   </button>
