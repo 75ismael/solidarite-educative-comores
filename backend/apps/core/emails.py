@@ -1,8 +1,49 @@
+"""
+Notifications e-mail de JeMentore (jementore.fr) — version HTML + texte.
+
+Chaque e-mail est décrit une seule fois (salutation, paragraphes, détails, bouton...)
+puis rendu en deux versions : HTML (aux couleurs du logo) et texte brut (secours).
+
+Réglages optionnels dans settings.py :
+    SITE_URL            = "https://jementore.fr"
+    EMAIL_LOGO_URL      = "https://jementore.fr/static/logo.png"   # URL publique en HTTPS
+    EMAIL_BRAND_COLOR   = "#1F4E79"   # couleur principale du logo (titres, boutons)
+    EMAIL_ACCENT_COLOR  = "#F2A900"   # couleur secondaire (liseré)
+"""
+import functools
 import logging
-from django.core.mail import EmailMessage
+from urllib.parse import quote
+
 from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+from django.utils import timezone
+from django.utils.html import escape
 
 logger = logging.getLogger('notifications')
+
+
+# --------------------------------------------------------------------------- #
+# Réglages et adresses
+# --------------------------------------------------------------------------- #
+
+def _site_url() -> str:
+    return getattr(settings, 'SITE_URL', 'https://jementore.fr').rstrip('/')
+
+
+def _url(path: str = '') -> str:
+    return f"{_site_url()}{path}"
+
+
+def _brand_color() -> str:
+    return getattr(settings, 'EMAIL_BRAND_COLOR', '#1F4E79')
+
+
+def _accent_color() -> str:
+    return getattr(settings, 'EMAIL_ACCENT_COLOR', '#F2A900')
+
+
+def _logo_url() -> str:
+    return getattr(settings, 'EMAIL_LOGO_URL', _url('/static/logo.png'))
 
 
 def _extract_pure_email(value: str, fallback: str = 'contact@jementore.fr') -> str:
@@ -32,32 +73,193 @@ def _get_contact_recipient() -> str:
 
 
 def _get_coordination_recipient() -> str:
-    return _extract_pure_email(
-        getattr(settings, 'EMAIL_TO_COORDINATION', '') or _get_contact_recipient()
-    )
+    return _extract_pure_email(getattr(settings, 'EMAIL_TO_COORDINATION', '') or _get_contact_recipient())
 
 
 def _get_admin_recipient() -> str:
-    return _extract_pure_email(
-        getattr(settings, 'EMAIL_TO_ADMIN', '') or _get_contact_recipient()
-    )
+    return _extract_pure_email(getattr(settings, 'EMAIL_TO_ADMIN', '') or _get_contact_recipient())
 
 
 def _get_tech_recipient() -> str:
-    return _extract_pure_email(
-        getattr(settings, 'EMAIL_TO_TECH', '') or _get_admin_recipient()
-    )
+    return _extract_pure_email(getattr(settings, 'EMAIL_TO_TECH', '') or _get_admin_recipient())
 
 
 def _get_safeguarding_recipient() -> str:
-    return _extract_pure_email(
-        getattr(settings, 'SAFEGUARDING_OFFICER_EMAIL', '') or _get_admin_recipient()
-    )
+    return _extract_pure_email(getattr(settings, 'SAFEGUARDING_OFFICER_EMAIL', '') or _get_admin_recipient())
 
 
-def _safe_send_mail(subject, message, recipient_list, from_email=None, reply_to=None):
+# --------------------------------------------------------------------------- #
+# Petits utilitaires
+# --------------------------------------------------------------------------- #
+
+def _clean_subject(value) -> str:
+    """Un objet d'e-mail ne doit jamais contenir de retour à la ligne (injection d'en-têtes)."""
+    return ' '.join(str(value or '').split())[:200]
+
+
+def _fmt_dt(dt) -> str:
+    """Date/heure au fuseau local (évite l'affichage en UTC)."""
+    if dt is None:
+        return ''
+    if timezone.is_aware(dt):
+        dt = timezone.localtime(dt)
+    return dt.strftime('%d/%m/%Y à %H:%M')
+
+
+def _plural(n, word: str) -> str:
+    n = int(n)
+    return f"{n} {word}{'s' if n > 1 else ''}"
+
+
+def _zone(mission) -> str:
+    island = getattr(mission, 'island', '') or ''
+    city = getattr(mission, 'city', '') or ''
+    return f"{island} ({city})".strip() if city else island
+
+
+def _student_code(pairing) -> str:
+    student = getattr(pairing, 'student', None)
+    return student.anonymous_code if student else 'Élève'
+
+
+# --------------------------------------------------------------------------- #
+# Construction du message (texte + HTML à partir de la même description)
+# --------------------------------------------------------------------------- #
+
+def _build_email(
+    greeting: str,
+    intro=(),
+    details=(),
+    cta=None,
+    big_code: str = '',
+    quote=None,
+    outro=(),
+    signature: str = "L'équipe JeMentore",
+    footer: str = '',
+    preheader: str = '',
+):
     """
-    Envoi d'e-mail sécurisé qui n'interrompt jamais l'application en cas d'erreur réseau.
+    Retourne (texte, html).
+
+    - intro / outro : liste de paragraphes
+    - details       : liste de (libellé, valeur)
+    - cta           : (libellé du bouton, URL)
+    - big_code      : code à afficher en grand (OTP)
+    - quote         : (titre, texte) pour afficher un message reçu
+    """
+    footer = footer or (
+        f"E-mail automatique, merci de ne pas répondre directement. "
+        f"Contact : {_get_contact_recipient()}"
+    )
+    brand, accent = _brand_color(), _accent_color()
+
+    # ---------- Texte brut ----------
+    t = [greeting, '']
+    for p in intro:
+        t += [p, '']
+    if big_code:
+        t += [f'    {big_code}', '']
+    if details:
+        t += [f'- {label} : {value}' for label, value in details] + ['']
+    if quote:
+        t += [f'--- {quote[0]} ---', quote[1], '----------------', '']
+    if cta:
+        t += [f'{cta[0]} :', cta[1], '']
+    for p in outro:
+        t += [p, '']
+    t += [signature, '---', footer]
+    text = '\n'.join(t) + '\n'
+
+    # ---------- HTML ----------
+    def para(p):
+        return (f'<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#1f2937;">'
+                f'{escape(p).replace(chr(10), "<br>")}</p>')
+
+    h = []
+    h.append(para(greeting))
+    h += [para(p) for p in intro]
+
+    if big_code:
+        h.append(
+            f'<div style="margin:8px 0 20px 0;padding:16px;text-align:center;background:#f1f5f9;'
+            f'border-radius:8px;font-size:32px;font-weight:bold;letter-spacing:8px;color:{brand};">'
+            f'{escape(big_code)}</div>'
+        )
+    if details:
+        rows = ''.join(
+            f'<tr><td style="padding:6px 12px 6px 0;font-size:14px;color:#6b7280;vertical-align:top;'
+            f'white-space:nowrap;">{escape(str(label))}</td>'
+            f'<td style="padding:6px 0;font-size:14px;color:#111827;font-weight:600;">{escape(str(value))}</td></tr>'
+            for label, value in details
+        )
+        h.append(
+            f'<table role="presentation" cellpadding="0" cellspacing="0" width="100%" '
+            f'style="margin:0 0 20px 0;padding:12px 16px;background:#f8fafc;border-left:4px solid {accent};'
+            f'border-radius:4px;"><tr><td><table role="presentation" cellpadding="0" cellspacing="0">{rows}</table>'
+            f'</td></tr></table>'
+        )
+    if quote:
+        h.append(
+            f'<div style="margin:0 0 20px 0;padding:12px 16px;border:1px solid #e5e7eb;border-radius:6px;">'
+            f'<div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#6b7280;margin-bottom:6px;">'
+            f'{escape(quote[0])}</div>'
+            f'<div style="font-size:14px;line-height:1.6;color:#111827;">'
+            f'{escape(quote[1]).replace(chr(10), "<br>")}</div></div>'
+        )
+    if cta:
+        h.append(
+            f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px 0;"><tr>'
+            f'<td style="background:{brand};border-radius:6px;">'
+            f'<a href="{escape(cta[1])}" style="display:inline-block;padding:12px 28px;color:#ffffff;'
+            f'font-size:15px;font-weight:bold;text-decoration:none;">{escape(cta[0])}</a></td></tr></table>'
+            f'<p style="margin:0 0 16px 0;font-size:12px;color:#6b7280;">Le bouton ne fonctionne pas ? '
+            f'Copiez ce lien dans votre navigateur :<br>'
+            f'<a href="{escape(cta[1])}" style="color:{brand};word-break:break-all;">{escape(cta[1])}</a></p>'
+        )
+    h += [para(p) for p in outro]
+    h.append(f'<p style="margin:24px 0 0 0;font-size:15px;color:#1f2937;">{escape(signature)}</p>')
+    body_html = '\n'.join(h)
+
+    html = f"""<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JeMentore</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{escape(preheader)}</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;">
+  <tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0"
+           style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;
+                  font-family:Arial,Helvetica,sans-serif;">
+      <tr><td style="padding:24px;text-align:center;border-bottom:4px solid {accent};">
+        <img src="{escape(_logo_url())}" alt="JeMentore" height="48" style="height:48px;border:0;">
+      </td></tr>
+      <tr><td style="padding:28px 32px;">
+{body_html}
+      </td></tr>
+      <tr><td style="padding:16px 32px;background:#f8fafc;text-align:center;font-size:12px;color:#6b7280;
+                     font-family:Arial,Helvetica,sans-serif;">
+        {escape(footer)}<br>
+        <a href="{escape(_url())}" style="color:{brand};text-decoration:none;">jementore.fr</a>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>"""
+    return text, html
+
+
+# --------------------------------------------------------------------------- #
+# Envoi
+# --------------------------------------------------------------------------- #
+
+def _safe_send_mail(subject, message, recipient_list, from_email=None, reply_to=None, html_message=None):
+    """
+    Envoi d'e-mail (texte + HTML) qui n'interrompt jamais l'application en cas d'erreur réseau.
     """
     if not recipient_list:
         return 0
@@ -67,593 +269,585 @@ def _safe_send_mail(subject, message, recipient_list, from_email=None, reply_to=
         return 0
 
     sender = from_email or _get_noreply_sender()
+    subject = _clean_subject(subject)
 
     try:
-        email = EmailMessage(
+        email = EmailMultiAlternatives(
             subject=subject,
             body=message,
             from_email=sender,
             to=valid_recipients,
             reply_to=reply_to or None,
         )
+        if html_message:
+            email.attach_alternative(html_message, 'text/html')
         sent = email.send(fail_silently=False)
-        logger.info(f"Notification e-mail envoyée de '{sender}' vers {valid_recipients} : '{subject}'")
+        logger.info("Notification e-mail envoyée de '%s' vers %s : '%s'", sender, valid_recipients, subject)
         return sent
     except Exception as exc:
-        logger.error(f"Erreur d'envoi d'e-mail de '{sender}' vers {valid_recipients} : {exc}")
+        logger.error("Erreur d'envoi d'e-mail de '%s' vers %s : %s", sender, valid_recipients, exc)
         return 0
 
 
+def _plain_fallback(spec: dict) -> str:
+    """Texte brut minimal, utilisé si la construction du HTML échoue."""
+    parts = [str(spec.get('greeting', ''))]
+    parts += [str(p) for p in spec.get('intro', ())]
+    parts += [f"- {label} : {value}" for label, value in spec.get('details', ())]
+    if spec.get('big_code'):
+        parts.append(str(spec['big_code']))
+    if spec.get('cta'):
+        parts.append(f"{spec['cta'][0]} : {spec['cta'][1]}")
+    parts += [str(p) for p in spec.get('outro', ())]
+    parts.append(str(spec.get('signature', "L'équipe JeMentore")))
+    return '\n\n'.join(p for p in parts if p) + '\n'
+
+
+def _send(subject, recipients, spec: dict, from_email=None, reply_to=None):
+    """
+    Construit le texte + HTML depuis `spec` puis envoie.
+    Si le HTML ne peut pas être construit, l'e-mail part quand même en texte brut.
+    """
+    try:
+        text, html = _build_email(**spec)
+    except Exception:
+        logger.exception("Construction du HTML impossible pour '%s' : envoi en texte brut", subject)
+        text, html = _plain_fallback(spec), None
+    return _safe_send_mail(
+        subject, text, recipients,
+        from_email=from_email or _get_noreply_sender(),
+        reply_to=reply_to,
+        html_message=html,
+    )
+
+
+def _never_break(func):
+    """
+    Garde-fou : une notification ne doit JAMAIS faire planter le site.
+    Toute erreur inattendue (donnée manquante, attribut absent...) est écrite dans
+    les logs ('notifications') et la fonction retourne 0.
+    """
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except Exception:
+            logger.exception("Erreur inattendue dans %s : e-mail non envoyé", func.__name__)
+            return 0
+    return wrapper
+
+
+# --------------------------------------------------------------------------- #
+# Notifications
+# --------------------------------------------------------------------------- #
+
+@_never_break
 def send_liaison_note_notification(note):
     """
-    Notifie le bénévole et/ou la famille lors d'un nouveau mot dans le Carnet de Liaison (No-Reply).
+    Prévient les personnes du binôme d'un nouveau mot dans le carnet de liaison.
+    Le contenu du message n'est volontairement PAS envoyé par e-mail (protection des mineurs).
     """
     pairing = note.pairing
     author = note.author
     author_name = author.get_full_name() or author.username
-    author_role = getattr(author, 'get_role_display', lambda: author.role)()
+    author_role = getattr(author, 'get_role_display', lambda: getattr(author, 'role', ''))()
 
-    recipients = set()
-    if pairing.volunteer and pairing.volunteer.email and pairing.volunteer.email != author.email:
-        recipients.add(pairing.volunteer.email)
-
-    if pairing.student and pairing.student.parent and pairing.student.parent.email and pairing.student.parent.email != author.email:
-        recipients.add(pairing.student.parent.email)
-
-    if pairing.coordinator and pairing.coordinator.email and pairing.coordinator.email != author.email:
-        recipients.add(pairing.coordinator.email)
-
+    candidates = [
+        getattr(pairing, 'volunteer', None),
+        getattr(getattr(pairing, 'student', None), 'parent', None),
+        getattr(pairing, 'coordinator', None),
+    ]
+    recipients = {u.email for u in candidates if u and u.email and u.email != author.email}
     if not recipients:
         return 0
 
-    student_code = pairing.student.anonymous_code if pairing.student else "Élève"
-    subject = f"[JeMentore] Nouveau mot de {author_name} dans le carnet de liaison ({student_code})"
-
-    message = f"""Bonjour,
-
-Un nouveau message vient d'être posté dans le carnet de liaison du binôme {student_code} ({pairing.subject.name}).
-
-Auteur : {author_name} ({author_role})
-Date : {note.created_at.strftime('%d/%m/%Y à %H:%M')}
-
---- Message ---
-{note.message}
-----------------
-
-Répondez directement depuis votre espace sécurisé :
-https://jementore.fr/dashboard
-
-Cordialement,
-L'équipe JeMentore
----
-Cet e-mail est envoyé automatiquement (ne pas répondre directement à ce message).
-Protection des mineurs : Ne partagez jamais vos coordonnées personnelles directes.
-"""
-    return _safe_send_mail(subject, message, list(recipients), from_email=_get_noreply_sender())
+    code = _student_code(pairing)
+    subject = f"[JeMentore] Nouveau mot dans le carnet de liaison ({code})"
+    spec = dict(
+        greeting="Bonjour,",
+        intro=[f"Un nouveau message a été publié dans le carnet de liaison du binôme {code} ({pairing.subject.name})."],
+        details=[("Auteur", f"{author_name} ({author_role})"), ("Date", _fmt_dt(note.created_at))],
+        cta=("Lire le message dans mon espace sécurisé", _url('/dashboard')),
+        outro=["Pour votre sécurité, le contenu des échanges n'est visible que depuis votre espace. "
+               "Protection des mineurs : ne partagez jamais vos coordonnées personnelles directes."],
+        preheader="Un nouveau message vous attend dans votre espace sécurisé.",
+    )
+    return _send(subject, list(recipients), spec)
 
 
+@_never_break
 def send_pairing_welcome_notification(pairing):
-    """
-    Notifie le bénévole et le parent lors de la constitution d'un nouveau binôme (No-Reply).
-    """
-    recipients = []
-    if pairing.volunteer and pairing.volunteer.email:
-        recipients.append(pairing.volunteer.email)
-    if pairing.student and pairing.student.parent and pairing.student.parent.email:
-        recipients.append(pairing.student.parent.email)
+    """Notifie le bénévole et le parent lors de la constitution d'un binôme."""
+    student = getattr(pairing, 'student', None)
+    volunteer = getattr(pairing, 'volunteer', None)
 
-    if not recipients:
+    recipients = []
+    if volunteer and volunteer.email:
+        recipients.append(volunteer.email)
+    if student and student.parent and student.parent.email:
+        recipients.append(student.parent.email)
+    if not recipients or not student or not volunteer:
         return 0
 
-    student_code = pairing.student.anonymous_code
-    grade = pairing.student.grade
-    subject_name = pairing.subject.name
-    volunteer_name = pairing.volunteer.get_full_name() or pairing.volunteer.username
-
-    subject = f"[JeMentore] Nouveau binôme constitué pour l'élève {student_code}"
-
-    message = f"""Bonjour,
-
-Nous avons le plaisir de vous informer qu'un binôme d'accompagnement scolaire a été validé par la coordination pédagogique.
-
-Détails de l'accompagnement :
-- Élève : {student_code} (Classe : {grade})
-- Tuteur bénévole : {volunteer_name}
-- Matière principale : {subject_name}
-- Rythme convenu : {pairing.weekly_frequency}
-
-Le carnet de liaison sécurisé est désormais ouvert :
-https://jementore.fr/dashboard
-
-Rappel déontologique :
-Conformément à notre charte officielle de protection des mineurs, les échanges s'effectuent via la plateforme ou des canaux supervisés.
-
-Bien chaleureusement,
-La Coordination Pédagogique — JeMentore
----
-E-mail automatique (ne pas répondre directement). Pour nous écrire : {_get_contact_recipient()}
-"""
-    return _safe_send_mail(subject, message, recipients, from_email=_get_noreply_sender())
+    volunteer_name = volunteer.get_full_name() or volunteer.username
+    subject = f"[JeMentore] Nouveau binôme constitué pour l'élève {student.anonymous_code}"
+    spec = dict(
+        greeting="Bonjour,",
+        intro=["Nous avons le plaisir de vous informer qu'un binôme d'accompagnement scolaire a été validé "
+               "par la coordination pédagogique."],
+        details=[
+            ("Élève", f"{student.anonymous_code} (classe : {student.grade})"),
+            ("Tuteur bénévole", volunteer_name),
+            ("Matière principale", pairing.subject.name),
+            ("Rythme convenu", pairing.weekly_frequency),
+        ],
+        cta=("Ouvrir le carnet de liaison", _url('/dashboard')),
+        outro=["Rappel déontologique : conformément à notre charte de protection des mineurs, les échanges "
+               "s'effectuent via la plateforme ou des canaux supervisés."],
+        signature="La Coordination Pédagogique — JeMentore",
+        preheader="Votre binôme d'accompagnement est constitué.",
+    )
+    return _send(subject, recipients, spec)
 
 
+@_never_break
 def send_session_scheduled_notification(session):
-    """
-    Rappel de séance planifiée ou modifiée (No-Reply).
-    """
-    recipients = []
+    """Rappel de séance planifiée ou modifiée."""
     pairing = session.pairing
+    recipients = []
     if pairing.volunteer and pairing.volunteer.email:
         recipients.append(pairing.volunteer.email)
     if pairing.student and pairing.student.parent and pairing.student.parent.email:
         recipients.append(pairing.student.parent.email)
-
     if not recipients:
         return 0
 
-    student_code = pairing.student.anonymous_code if pairing.student else "Élève"
-    date_str = session.scheduled_start.strftime('%d/%m/%Y à %H:%M')
-    subject = f"[JeMentore] Séance de soutien planifiée le {date_str} ({session.subject.name})"
-
+    code = _student_code(pairing)
+    date_str = _fmt_dt(session.scheduled_start)
     session_format = session.get_format_display() if hasattr(session, 'get_format_display') else session.format
     objectives = session.objectives or "Révisions et exercices d'application"
 
-    message = f"""Bonjour,
-
-Une séance d'accompagnement scolaire a été programmée pour l'élève {student_code}.
-
-Détails du cours :
-- Matière : {session.subject.name}
-- Date et heure : {date_str}
-- Format : {session_format}
-- Objectif de la séance : {objectives}
-
-En cas d'empêchement ou d'imprévu, merci de prévenir via le carnet de liaison :
-https://jementore.fr/dashboard
-
-Bonne séance de travail !
-L'équipe JeMentore
----
-E-mail automatique (ne pas répondre directement).
-"""
-    return _safe_send_mail(subject, message, recipients, from_email=_get_noreply_sender())
+    subject = f"[JeMentore] Séance de soutien planifiée le {date_str} ({session.subject.name})"
+    spec = dict(
+        greeting="Bonjour,",
+        intro=[f"Une séance d'accompagnement scolaire a été programmée pour l'élève {code}."],
+        details=[
+            ("Matière", session.subject.name),
+            ("Date et heure", date_str),
+            ("Format", session_format),
+            ("Objectif", objectives),
+        ],
+        cta=("Ouvrir mon espace", _url('/dashboard')),
+        outro=["En cas d'empêchement ou d'imprévu, merci de prévenir via le carnet de liaison.",
+               "Bonne séance de travail !"],
+        preheader=f"Séance le {date_str}.",
+    )
+    return _send(subject, recipients, spec)
 
 
+@_never_break
 def send_volunteer_verified_notification(volunteer_profile):
-    """
-    Félicitations et activation du profil bénévole (No-Reply).
-    """
+    """Activation du profil bénévole."""
     user = volunteer_profile.user
     if not user.email:
         return 0
 
-    subject = "[JeMentore] Votre candidature bénévole a été validée !"
-
-    message = f"""Bonjour {user.first_name or user.username},
-
-Félicitations ! Votre profil de bénévole accompagnateur a été vérifié et validé par notre équipe de coordination.
-
-Vous êtes désormais éligible pour être mis en relation avec des élèves selon vos matières de prédilection et vos disponibilités.
-
-Prochaines étapes :
-1. Dès qu'un besoin correspond à votre profil, vous recevrez une notification de binôme.
-2. Consultez également les missions ouvertes sur : https://jementore.fr/missions
-
-Accéder à votre espace bénévole : https://jementore.fr/dashboard
-
-Bienvenue dans l'équipe !
-La Coordination des Bénévoles — JeMentore
----
-E-mail automatique (ne pas répondre directement). Pour nous écrire : {_get_contact_recipient()}
-"""
-    return _safe_send_mail(subject, message, [user.email], from_email=_get_noreply_sender())
+    spec = dict(
+        greeting=f"Bonjour {user.first_name or user.username},",
+        intro=[
+            "Félicitations ! Votre profil de bénévole accompagnateur a été vérifié et validé par notre équipe "
+            "de coordination.",
+            "Vous êtes désormais éligible pour être mis en relation avec des élèves selon vos matières de "
+            "prédilection et vos disponibilités.",
+            "Prochaines étapes :\n"
+            "1. Dès qu'un besoin correspond à votre profil, vous recevrez une notification de binôme.\n"
+            f"2. Vous pouvez aussi consulter les missions ouvertes : {_url('/missions')}",
+        ],
+        cta=("Accéder à mon espace bénévole", _url('/dashboard')),
+        outro=["Bienvenue dans l'équipe !"],
+        signature="La Coordination des Bénévoles — JeMentore",
+        preheader="Votre candidature bénévole a été validée.",
+    )
+    return _send("[JeMentore] Votre candidature bénévole a été validée !", [user.email], spec)
 
 
+@_never_break
 def send_safeguarding_alert_notification(report):
-    """
-    Alerte confidentielle prioritaire au Référent Protection des Mineurs.
-    """
+    """Alerte confidentielle prioritaire au Référent Protection des Mineurs."""
     officer_email = _get_safeguarding_recipient()
-    subject = f"[CONFIDENTIEL - Protection] Signalement {report.report_number}"
-
-    message = f"""ALERTE DE PROTECTION DES MINEURS
-
-Un nouveau signalement sensible vient d'être déposé sur le canal confidentiel sécurisé.
-
-- Numéro de dossier : {report.report_number}
-- Niveau d'urgence : {report.urgency if hasattr(report, 'urgency') else 'ÉLEVÉ'}
-- Date de transmission : {report.created_at.strftime('%d/%m/%Y à %H:%M')}
-- Type de fait : {report.category if hasattr(report, 'category') else 'Signalement de sauvegarde'}
-
-Accéder au dossier sécurisé :
-https://jementore.fr/dashboard
-
-Ce message est strictement confidentiel.
-Cellule de Protection des Mineurs — JeMentore
-"""
-    return _safe_send_mail(subject, message, [officer_email], from_email=_get_noreply_sender())
+    spec = dict(
+        greeting="ALERTE DE PROTECTION DES MINEURS",
+        intro=["Un nouveau signalement sensible vient d'être déposé sur le canal confidentiel sécurisé."],
+        details=[
+            ("Numéro de dossier", report.report_number),
+            ("Niveau d'urgence", getattr(report, 'urgency', None) or 'ÉLEVÉ'),
+            ("Date de transmission", _fmt_dt(report.created_at)),
+            ("Type de fait", getattr(report, 'category', None) or 'Signalement de sauvegarde'),
+        ],
+        cta=("Accéder au dossier sécurisé", _url('/dashboard')),
+        outro=["Ce message est strictement confidentiel."],
+        signature="Cellule de Protection des Mineurs — JeMentore",
+        footer="Message confidentiel — ne pas transférer.",
+        preheader="Nouveau signalement confidentiel.",
+    )
+    return _send(f"[CONFIDENTIEL - Protection] Signalement {report.report_number}", [officer_email], spec)
 
 
+@_never_break
 def send_contact_message_notification(contact_msg):
     """
-    Notifie l'équipe Contact (To: EMAIL_TO_CONTACT) avec Reply-To sur le visiteur,
-    et envoie un accusé de réception No-Reply à l'expéditeur.
+    Notifie l'équipe Contact (Reply-To = visiteur) et envoie un accusé de réception au visiteur.
+    L'accusé ne répète PAS le message du visiteur.
     """
     contact_recipient = _get_contact_recipient()
 
-    admin_subject = f"[JeMentore - Contact] {contact_msg.subject}"
-    admin_body = f"""Nouveau message reçu depuis le formulaire de contact de jementore.fr :
-
-- Nom : {contact_msg.name}
-- E-mail : {contact_msg.email}
-- Téléphone / WhatsApp : {contact_msg.phone or 'Non renseigné'}
-- Objet : {contact_msg.subject}
-- Date : {contact_msg.created_at.strftime('%d/%m/%Y à %H:%M')}
-
---- Message ---
-{contact_msg.message}
-----------------
-
-Vous pouvez répondre directement à cet e-mail pour contacter {contact_msg.name}.
-"""
-    _safe_send_mail(
-        admin_subject,
-        admin_body,
+    admin_spec = dict(
+        greeting="Nouveau message reçu depuis le formulaire de contact de jementore.fr :",
+        details=[
+            ("Nom", contact_msg.name),
+            ("E-mail", contact_msg.email),
+            ("Téléphone / WhatsApp", contact_msg.phone or 'Non renseigné'),
+            ("Objet", contact_msg.subject),
+            ("Date", _fmt_dt(contact_msg.created_at)),
+        ],
+        quote=("Message", contact_msg.message),
+        outro=[f"Vous pouvez répondre directement à cet e-mail pour contacter {contact_msg.name}."],
+        signature="JeMentore",
+        footer="Notification interne du formulaire de contact.",
+        preheader=f"Message de {contact_msg.name}.",
+    )
+    sent = _send(
+        f"[JeMentore - Contact] {contact_msg.subject}",
         [contact_recipient],
+        admin_spec,
         from_email=_get_contact_sender(),
         reply_to=[contact_msg.email] if contact_msg.email else None,
     )
 
-    # Accusé de réception automatique (No-Reply) à l'expéditeur
     if contact_msg.email:
-        ack_subject = "[JeMentore] Nous avons bien reçu votre message"
-        ack_body = f"""Bonjour {contact_msg.name},
-
-Nous vous confirmons la bonne réception de votre message concernant : « {contact_msg.subject} ».
-
-Notre équipe va l'étudier avec attention et vous répondra depuis {contact_recipient} sous 48h ouvrées.
-
-Rappel de votre message :
-« {contact_msg.message} »
-
-Bien cordialement,
-L'équipe JeMentore (jementore.fr)
----
-Ceci est un accusé de réception automatique, merci de ne pas répondre directement à cet e-mail.
-"""
-        _safe_send_mail(ack_subject, ack_body, [contact_msg.email], from_email=_get_noreply_sender())
+        ack_spec = dict(
+            greeting=f"Bonjour {contact_msg.name},",
+            intro=[
+                f"Nous vous confirmons la bonne réception de votre message concernant : « {contact_msg.subject} ».",
+                f"Notre équipe va l'étudier avec attention et vous répondra depuis {contact_recipient} "
+                f"sous 48 h ouvrées.",
+            ],
+            outro=["Bien cordialement,"],
+            signature="L'équipe JeMentore (jementore.fr)",
+            footer="Accusé de réception automatique, merci de ne pas répondre directement.",
+            preheader="Nous avons bien reçu votre message.",
+        )
+        _send("[JeMentore] Nous avons bien reçu votre message", [contact_msg.email], ack_spec)
+    return sent
 
 
+@_never_break
 def send_registration_confirmation(user, token=None, expiry_hours=24, notify_admin=True):
-    """
-    E-mail de confirmation d'inscription (No-Reply) avec lien à durée configurable,
-    et alerte optionnelle à la coordination / administration lors de la création initiale.
-    """
+    """Confirmation d'inscription avec lien à durée configurable + alerte optionnelle à l'équipe."""
     if not user or not user.email:
         return 0
 
     full_name = user.get_full_name() or user.username
     role = getattr(user, 'role', '')
-    contact_email = _get_contact_recipient()
-    confirm_url = f"https://jementore.fr/confirmer-inscription?token={token}" if token else "https://jementore.fr/login"
-    duration_label = f"{expiry_hours} heure{'s' if int(expiry_hours) > 1 else ''}"
+    confirm_url = _url(f"/confirmer-inscription?token={quote(str(token))}") if token else _url('/login')
+    duration_label = _plural(expiry_hours, 'heure')
 
     if role == 'VOLUNTEER':
         subject = "[JeMentore] Confirmez votre adresse e-mail (candidature bénévole)"
-        body = f"""Bonjour {full_name},
-
-Merci infiniment pour votre inscription en tant que bénévole sur JeMentore (jementore.fr) !
-
-Votre compte a bien été créé avec l'adresse : {user.email}
-
-Pour activer définitivement votre compte et accéder à votre espace personnel, veuillez confirmer votre adresse e-mail en cliquant sur le lien ci-dessous (valable {duration_label}) :
-{confirm_url}
-
-Une fois votre e-mail validé, vous serez automatiquement redirigé(e) vers votre espace sur la plateforme.
-
-Prochaines étapes de votre parcours :
-1. Examen de votre profil par notre équipe de coordination (sous 48h à 72h).
-2. Court entretien d'accueil (téléphone ou WhatsApp) pour confirmer vos disponibilités.
-3. Validation de votre profil et mise en relation avec un élève ou une mission.
-
-Chaleureusement,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement). Contact : {contact_email}
-"""
+        spec = dict(
+            greeting=f"Bonjour {full_name},",
+            intro=[
+                "Merci infiniment pour votre inscription en tant que bénévole sur JeMentore !",
+                f"Votre compte a bien été créé avec l'adresse : {user.email}",
+                f"Pour l'activer, confirmez votre adresse e-mail (lien valable {duration_label}).",
+            ],
+            cta=("Confirmer mon adresse e-mail", confirm_url),
+            outro=[
+                "Prochaines étapes de votre parcours :\n"
+                "1. Examen de votre profil par notre équipe de coordination (sous 48 h à 72 h).\n"
+                "2. Court entretien d'accueil (téléphone ou WhatsApp) pour confirmer vos disponibilités.\n"
+                "3. Validation de votre profil et mise en relation avec un élève ou une mission."
+            ],
+            signature="L'équipe JeMentore (jementore.fr)",
+            preheader="Confirmez votre adresse e-mail pour activer votre compte.",
+        )
         if notify_admin:
-            _safe_send_mail(
-                f"[JeMentore - Coordination] Nouveau bénévole : {full_name}",
-                f"Un nouveau bénévole vient de s'inscrire :\n- Nom : {full_name}\n- E-mail : {user.email}\n- Ville : {user.city or 'Non précisée'} ({user.island})\n\nConsulter le tableau de bord : https://jementore.fr/dashboard\n",
-                [_get_coordination_recipient()],
-                from_email=_get_noreply_sender(),
-                reply_to=[user.email],
+            admin_spec = dict(
+                greeting="Un nouveau bénévole vient de s'inscrire :",
+                details=[
+                    ("Nom", full_name),
+                    ("E-mail", user.email),
+                    ("Ville", f"{getattr(user, 'city', '') or 'Non précisée'} ({getattr(user, 'island', '')})"),
+                ],
+                cta=("Consulter le tableau de bord", _url('/dashboard')),
+                footer="Notification interne.",
             )
+            _send(f"[JeMentore - Coordination] Nouveau bénévole : {full_name}",
+                  [_get_coordination_recipient()], admin_spec, reply_to=[user.email])
     else:
         subject = "[JeMentore] Confirmez votre adresse e-mail — Espace Famille"
-        body = f"""Bonjour {full_name},
-
-Votre compte sur la plateforme JeMentore (jementore.fr) a bien été créé avec l'adresse : {user.email}
-
-Pour activer votre compte et accéder à votre tableau de bord, veuillez confirmer votre adresse e-mail en cliquant sur le lien ci-dessous (valable {duration_label}) :
-{confirm_url}
-
-Une fois validé, vous serez automatiquement redirigé(e) vers le site.
-
-Bien cordialement,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement). Contact : {contact_email}
-"""
+        spec = dict(
+            greeting=f"Bonjour {full_name},",
+            intro=[
+                f"Votre compte sur la plateforme JeMentore a bien été créé avec l'adresse : {user.email}",
+                f"Pour l'activer et accéder à votre tableau de bord, confirmez votre adresse e-mail "
+                f"(lien valable {duration_label}).",
+            ],
+            cta=("Confirmer mon adresse e-mail", confirm_url),
+            outro=["Bien cordialement,"],
+            signature="L'équipe JeMentore (jementore.fr)",
+            preheader="Confirmez votre adresse e-mail pour activer votre compte.",
+        )
         if notify_admin:
-            _safe_send_mail(
-                f"[JeMentore - Admin] Nouveau compte créé : {full_name} ({role})",
-                f"Nouvel utilisateur inscrit :\n- Nom : {full_name}\n- Rôle : {role}\n- E-mail : {user.email}\n",
-                [_get_admin_recipient()],
-                from_email=_get_noreply_sender(),
+            admin_spec = dict(
+                greeting="Nouvel utilisateur inscrit :",
+                details=[("Nom", full_name), ("Rôle", role), ("E-mail", user.email)],
+                footer="Notification interne.",
             )
+            _send(f"[JeMentore - Admin] Nouveau compte créé : {full_name} ({role})",
+                  [_get_admin_recipient()], admin_spec)
 
-    return _safe_send_mail(subject, body, [user.email], from_email=_get_noreply_sender())
+    return _send(subject, [user.email], spec)
 
 
+@_never_break
 def send_mission_application_confirmation(application):
-    """
-    Confirmation (No-Reply) au bénévole lors de sa postulation à une mission,
-    et alerte à la coordination / au porteur de mission.
-    """
+    """Confirmation au bénévole qui postule + alerte à la coordination / au porteur de mission."""
     volunteer = application.volunteer
     mission = application.mission
     volunteer_name = volunteer.get_full_name() or volunteer.username
+    subject_name = mission.subject.name if mission.subject else 'Accompagnement scolaire'
 
+    sent = 0
     if volunteer and volunteer.email:
-        subject = f"[JeMentore] Candidature enregistrée : {mission.title}"
-        body = f"""Bonjour {volunteer_name},
-
-Nous vous confirmons que votre candidature à la mission suivante a bien été enregistrée :
-
-- Mission : {mission.title}
-- Matière : {mission.subject.name if mission.subject else 'Accompagnement scolaire'}
-- Zone : {mission.island} {f'({mission.city})' if mission.city else ''}
-- Format : {mission.get_format_display()}
-- Engagement : {mission.expected_commitment}
-
-Votre message de motivation a été transmis à notre coordination pédagogique et au référent de la mission.
-
-Suivez vos candidatures depuis votre espace bénévole :
-https://jementore.fr/dashboard
-
-Merci pour votre engagement !
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement). Contact : {_get_contact_recipient()}
-"""
-        _safe_send_mail(subject, body, [volunteer.email], from_email=_get_noreply_sender())
+        spec = dict(
+            greeting=f"Bonjour {volunteer_name},",
+            intro=["Nous vous confirmons que votre candidature à la mission suivante a bien été enregistrée :"],
+            details=[
+                ("Mission", mission.title),
+                ("Matière", subject_name),
+                ("Zone", _zone(mission)),
+                ("Format", mission.get_format_display()),
+                ("Engagement", mission.expected_commitment),
+            ],
+            cta=("Suivre mes candidatures", _url('/dashboard')),
+            outro=["Votre message de motivation a été transmis à notre coordination pédagogique et au référent "
+                   "de la mission.", "Merci pour votre engagement !"],
+            signature="L'équipe JeMentore (jementore.fr)",
+            preheader=f"Candidature enregistrée : {mission.title}",
+        )
+        sent = _send(f"[JeMentore] Candidature enregistrée : {mission.title}", [volunteer.email], spec)
 
     coord_recipients = {_get_coordination_recipient()}
     if getattr(mission, 'contact_email', None):
         coord_recipients.add(mission.contact_email)
 
-    _safe_send_mail(
+    coord_spec = dict(
+        greeting=f"Nouvelle candidature reçue pour la mission « {mission.title} » :",
+        details=[
+            ("Bénévole", f"{volunteer_name} ({volunteer.email})"),
+            ("Téléphone", getattr(volunteer, 'phone', '') or 'Non renseigné'),
+        ],
+        quote=("Motivation / disponibilités", application.motivation),
+        cta=("Gérer les candidatures", _url('/dashboard')),
+        footer="Notification interne.",
+    )
+    _send(
         f"[JeMentore - Coordination] Postulation : {volunteer_name} -> {mission.title}",
-        f"""Nouvelle candidature reçue pour la mission « {mission.title} » :
-
-- Bénévole : {volunteer_name} ({volunteer.email})
-- Téléphone : {getattr(volunteer, 'phone', '') or 'Non renseigné'}
-- Motivation / Disponibilités :
-{application.motivation}
-
-Gérer les candidatures sur : https://jementore.fr/dashboard
-""",
         list(coord_recipients),
+        coord_spec,
         from_email=_get_contact_sender(),
         reply_to=[volunteer.email] if volunteer and volunteer.email else None,
     )
+    return sent
 
 
+@_never_break
 def send_public_mission_confirmation(mission):
-    """
-    Confirmation (No-Reply) de publication d'une mission de bénévolat + alerte Coordination.
-    """
+    """Confirmation de publication d'une mission + alerte à la coordination."""
     recipient = getattr(mission, 'contact_email', '') or (mission.creator.email if mission.creator else '')
+    sent = 0
     if recipient:
-        _safe_send_mail(
-            f"[JeMentore] Votre appel à bénévoles est publié : {mission.title}",
-            f"""Bonjour {mission.published_by},
-
-Votre mission « {mission.title} » a bien été enregistrée et publiée sur JeMentore (jementore.fr).
-
-- Établissement / Porteur : {mission.organization_name}
-- Matière : {mission.subject.name if mission.subject else 'Général'}
-- Niveau : {mission.school_level}
-- Zone : {mission.island} {f'({mission.city})' if mission.city else ''}
-
-Consulter l'annonce en ligne : https://jementore.fr/missions/{mission.id}
-
-Vous recevrez une notification dès qu'un bénévole postulera.
-
-Cordialement,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement).
-""",
-            [recipient],
-            from_email=_get_noreply_sender(),
+        spec = dict(
+            greeting=f"Bonjour {mission.published_by},",
+            intro=[f"Votre mission « {mission.title} » a bien été enregistrée et publiée sur JeMentore."],
+            details=[
+                ("Établissement / porteur", mission.organization_name),
+                ("Matière", mission.subject.name if mission.subject else 'Général'),
+                ("Niveau", mission.school_level),
+                ("Zone", _zone(mission)),
+            ],
+            cta=("Consulter l'annonce en ligne", _url(f"/missions/{mission.id}")),
+            outro=["Vous recevrez une notification dès qu'un bénévole postulera."],
+            signature="L'équipe JeMentore (jementore.fr)",
+            preheader=f"Votre appel à bénévoles est publié : {mission.title}",
         )
+        sent = _send(f"[JeMentore] Votre appel à bénévoles est publié : {mission.title}", [recipient], spec)
 
-    _safe_send_mail(
+    coord_spec = dict(
+        greeting=f"Nouvelle mission publiée par {mission.published_by} ({mission.organization_name}) :",
+        cta=("Voir la mission", _url(f"/missions/{mission.id}")),
+        footer="Notification interne.",
+    )
+    _send(
         f"[JeMentore - Coordination] Nouvelle mission publiée : {mission.title}",
-        f"Nouvelle mission publiée par {mission.published_by} ({mission.organization_name}) :\nhttps://jementore.fr/missions/{mission.id}\n",
         [_get_coordination_recipient()],
-        from_email=_get_noreply_sender(),
+        coord_spec,
         reply_to=[recipient] if recipient else None,
     )
+    return sent
 
 
+@_never_break
 def send_support_request_confirmation(support_request):
-    """
-    Confirmation d'inscription d'un élève (No-Reply) + alerte anonyme à la Coordination.
-    """
+    """Confirmation de demande d'accompagnement + alerte anonyme à la coordination."""
     student = support_request.student
     parent = support_request.requested_by
     subjects_list = ", ".join(s.name for s in support_request.subjects.all()) or "À préciser"
 
+    sent = 0
     if parent and parent.email:
         parent_name = parent.get_full_name() or parent.username
-        subject = f"[JeMentore] Demande d'accompagnement enregistrée ({student.anonymous_code})"
-        body = f"""Bonjour {parent_name},
-
-Nous avons bien enregistré votre demande d'accompagnement scolaire gratuit pour votre enfant sur JeMentore (jementore.fr).
-
-Récapitulatif confidentiel de votre dossier :
-- Code élève anonymisé : {student.anonymous_code} (à conserver)
-- Classe : {student.grade} ({student.get_school_level_display()})
-- Matières demandées : {subjects_list}
-- Format souhaité : {support_request.get_format_preference_display()}
-- Localisation : {student.city} ({student.get_island_display()})
-
-Notre coordination pédagogique analyse votre demande et vous attribue un tuteur bénévole qualifié dans les meilleurs délais.
-Suivez l'avancement du dossier sur : https://jementore.fr/dashboard
-
-Bien cordialement,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement). Contact : {_get_contact_recipient()}
-"""
-        _safe_send_mail(subject, body, [parent.email], from_email=_get_noreply_sender())
-
-    _safe_send_mail(
-        f"[JeMentore - Coordination] Nouvel élève {student.anonymous_code} ({student.grade})",
-        f"""Nouvelle demande d'accompagnement scolaire déposée :
-
-- Code anonymisé : {student.anonymous_code}
-- Classe : {student.grade} ({student.get_school_level_display()})
-- Localisation : {student.city} ({student.get_island_display()})
-- Matières : {subjects_list}
-- Urgence : {support_request.get_urgency_display()}
-- Format : {support_request.get_format_preference_display()}
-
-Attribuer un tuteur sur : https://jementore.fr/dashboard
-""",
-        [_get_coordination_recipient()],
-        from_email=_get_noreply_sender(),
-    )
-
-
-def send_donation_pledge_confirmation(donation):
-    """
-    Accusé de réception (No-Reply) pour une promesse de don + notification à l'Admin / Contact.
-    """
-    contact_email = _get_contact_recipient()
-    if donation.donor_email:
-        _safe_send_mail(
-            "[JeMentore] Merci pour votre promesse de don",
-            f"""Bonjour {donation.donor_name},
-
-Nous vous remercions chaleureusement pour votre promesse de soutien en faveur des élèves accompagnés par JeMentore (jementore.fr).
-
-Récapitulatif :
-- Montant / Nature : {donation.amount} {donation.currency}
-- Affectation souhaitée : {donation.allocation}
-
-Notre équipe va vous recontacter très prochainement depuis {contact_email} avec les modalités pratiques.
-
-Avec toute notre gratitude,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement).
-""",
-            [donation.donor_email],
-            from_email=_get_noreply_sender(),
+        spec = dict(
+            greeting=f"Bonjour {parent_name},",
+            intro=["Nous avons bien enregistré votre demande d'accompagnement scolaire gratuit pour votre enfant.",
+                   "Récapitulatif confidentiel de votre dossier :"],
+            details=[
+                ("Code élève anonymisé (à conserver)", student.anonymous_code),
+                ("Classe", f"{student.grade} ({student.get_school_level_display()})"),
+                ("Matières demandées", subjects_list),
+                ("Format souhaité", support_request.get_format_preference_display()),
+                ("Localisation", f"{student.city} ({student.get_island_display()})"),
+            ],
+            cta=("Suivre l'avancement du dossier", _url('/dashboard')),
+            outro=["Notre coordination pédagogique analyse votre demande et vous attribue un tuteur bénévole "
+                   "qualifié dans les meilleurs délais."],
+            signature="L'équipe JeMentore (jementore.fr)",
+            preheader="Votre demande d'accompagnement est enregistrée.",
         )
+        sent = _send(f"[JeMentore] Demande d'accompagnement enregistrée ({student.anonymous_code})",
+                     [parent.email], spec)
 
-    _safe_send_mail(
+    coord_spec = dict(
+        greeting="Nouvelle demande d'accompagnement scolaire déposée :",
+        details=[
+            ("Code anonymisé", student.anonymous_code),
+            ("Classe", f"{student.grade} ({student.get_school_level_display()})"),
+            ("Localisation", f"{student.city} ({student.get_island_display()})"),
+            ("Matières", subjects_list),
+            ("Urgence", support_request.get_urgency_display()),
+            ("Format", support_request.get_format_preference_display()),
+        ],
+        cta=("Attribuer un tuteur", _url('/dashboard')),
+        footer="Notification interne.",
+    )
+    _send(f"[JeMentore - Coordination] Nouvel élève {student.anonymous_code} ({student.grade})",
+          [_get_coordination_recipient()], coord_spec)
+    return sent
+
+
+@_never_break
+def send_donation_pledge_confirmation(donation):
+    """Accusé de réception d'une promesse de don + notification à l'admin."""
+    contact_email = _get_contact_recipient()
+    sent = 0
+    if donation.donor_email:
+        spec = dict(
+            greeting=f"Bonjour {donation.donor_name},",
+            intro=["Nous vous remercions chaleureusement pour votre promesse de soutien en faveur des élèves "
+                   "accompagnés par JeMentore.", "Récapitulatif :"],
+            details=[
+                ("Montant / nature", f"{donation.amount} {donation.currency}"),
+                ("Affectation souhaitée", donation.allocation),
+            ],
+            outro=[f"Notre équipe va vous recontacter très prochainement depuis {contact_email} avec les "
+                   f"modalités pratiques."],
+            signature="Avec toute notre gratitude, l'équipe JeMentore",
+            footer="E-mail automatique, merci de ne pas répondre directement.",
+            preheader="Merci pour votre promesse de don.",
+        )
+        sent = _send("[JeMentore] Merci pour votre promesse de don", [donation.donor_email], spec)
+
+    admin_spec = dict(
+        greeting="Nouvelle promesse de don reçue :",
+        details=[
+            ("Donateur", f"{donation.donor_name} ({donation.donor_email or 'e-mail non fourni'})"),
+            ("Montant", f"{donation.amount} {donation.currency}"),
+            ("Affectation", donation.allocation),
+            ("Notes", donation.notes or 'Aucune'),
+        ],
+        footer="Notification interne.",
+    )
+    _send(
         f"[JeMentore - Admin / Don] Promesse de {donation.donor_name} ({donation.amount} {donation.currency})",
-        f"""Nouvelle promesse de don reçue :
-- Donateur : {donation.donor_name} ({donation.donor_email or 'e-mail non fourni'})
-- Montant : {donation.amount} {donation.currency}
-- Affectation : {donation.allocation}
-- Notes : {donation.notes or 'Aucune'}
-""",
         [_get_admin_recipient()],
+        admin_spec,
         from_email=_get_contact_sender(),
         reply_to=[donation.donor_email] if donation.donor_email else None,
     )
+    return sent
 
 
+@_never_break
 def send_tech_alert(title: str, details: str):
-    """
-    Alerte dédiée à l'équipe technique (EMAIL_TO_TECH).
-    """
-    return _safe_send_mail(
-        f"[JeMentore - Technique] {title}",
-        f"""Alerte technique de la plateforme jementore.fr :
-
-{details}
-""",
-        [_get_tech_recipient()],
-        from_email=_get_noreply_sender(),
+    """Alerte dédiée à l'équipe technique (EMAIL_TO_TECH)."""
+    spec = dict(
+        greeting="Alerte technique de la plateforme jementore.fr :",
+        quote=("Détails", details),
+        signature="JeMentore — Technique",
+        footer="Notification interne.",
     )
+    return _send(f"[JeMentore - Technique] {title}", [_get_tech_recipient()], spec)
 
 
+@_never_break
 def send_login_otp_email(user, otp_code: str, expiry_minutes: int = 10, user_agent: str = '', ip_address: str = ''):
     """
-    Envoie un code de vérification à usage unique (OTP) lors d'une connexion depuis un nouvel appareil.
+    Code de vérification à usage unique (nouvel appareil).
+    Le code n'apparaît PAS dans l'objet (visible sur l'écran verrouillé), seulement dans le corps.
     """
     if not user or not user.email:
         return 0
 
     full_name = user.get_full_name() or user.username
-    contact_email = _get_contact_recipient()
-    duration_label = f"{expiry_minutes} minute{'s' if int(expiry_minutes) > 1 else ''}"
     device_line = user_agent[:120] if user_agent else "Appareil non identifié"
-    ip_line = ip_address or "Inconnue"
-
-    subject = f"[JeMentore] Code de vérification : {otp_code}"
-    body = f"""Bonjour {full_name},
-
-Une connexion à votre compte JeMentore (jementore.fr) a été détectée depuis un nouvel appareil ou navigateur.
-
-Voici votre code de sécurité à usage unique (valable {duration_label}) :
-
-    {otp_code}
-
-Détails de la tentative :
-- Appareil / Navigateur : {device_line}
-- Adresse IP : {ip_line}
-
-Si vous n'êtes pas à l'origine de cette connexion, ignorez cet e-mail et contactez immédiatement notre équipe à {contact_email} afin de changer votre mot de passe.
-
-Bien cordialement,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement).
-"""
-    return _safe_send_mail(subject, body, [user.email], from_email=_get_noreply_sender())
+    spec = dict(
+        greeting=f"Bonjour {full_name},",
+        intro=[
+            "Une connexion à votre compte JeMentore a été détectée depuis un nouvel appareil ou navigateur.",
+            f"Voici votre code de sécurité à usage unique (valable {_plural(expiry_minutes, 'minute')}) :",
+        ],
+        big_code=str(otp_code),
+        details=[("Appareil / navigateur", device_line), ("Adresse IP", ip_address or 'Inconnue')],
+        outro=[f"Si vous n'êtes pas à l'origine de cette connexion, ignorez cet e-mail et contactez "
+               f"immédiatement {_get_contact_recipient()} afin de changer votre mot de passe.",
+               "Ne communiquez jamais ce code, même à quelqu'un qui se présente comme membre de l'équipe."],
+        signature="L'équipe JeMentore (jementore.fr)",
+        footer="E-mail automatique, merci de ne pas répondre directement.",
+        preheader="Votre code de vérification JeMentore.",
+    )
+    return _send("[JeMentore] Votre code de vérification", [user.email], spec)
 
 
+@_never_break
 def send_password_reset_email(user, token: str, expiry_minutes: int = 60):
-    """
-    Envoie un lien sécurisé de réinitialisation de mot de passe (No-Reply).
-    """
+    """Lien sécurisé de réinitialisation du mot de passe."""
     if not user or not user.email:
         return 0
 
     full_name = user.get_full_name() or user.username
-    contact_email = _get_contact_recipient()
-    reset_url = f"https://jementore.fr/reinitialiser-mot-de-passe?token={token}"
-
-    subject = "[JeMentore] Réinitialisation de votre mot de passe"
-    body = f"""Bonjour {full_name},
-
-Vous avez demandé à réinitialiser le mot de passe de votre compte JeMentore (jementore.fr).
-
-Cliquez sur le lien ci-dessous pour choisir un nouveau mot de passe (valable {expiry_minutes} minutes) :
-{reset_url}
-
-Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet e-mail en toute sécurité : votre mot de passe actuel reste inchangé.
-
-Bien cordialement,
-L'équipe JeMentore (jementore.fr)
----
-E-mail automatique (ne pas répondre directement). Contact : {contact_email}
-"""
-    return _safe_send_mail(subject, body, [user.email], from_email=_get_noreply_sender())
+    reset_url = _url(f"/reinitialiser-mot-de-passe?token={quote(str(token))}")
+    spec = dict(
+        greeting=f"Bonjour {full_name},",
+        intro=[
+            "Vous avez demandé à réinitialiser le mot de passe de votre compte JeMentore.",
+            f"Cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe "
+            f"(lien valable {_plural(expiry_minutes, 'minute')}).",
+        ],
+        cta=("Choisir un nouveau mot de passe", reset_url),
+        outro=["Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel "
+               "reste inchangé."],
+        signature="L'équipe JeMentore (jementore.fr)",
+        preheader="Réinitialisation de votre mot de passe.",
+    )
+    return _send("[JeMentore] Réinitialisation de votre mot de passe", [user.email], spec)
