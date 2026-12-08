@@ -6,7 +6,7 @@ puis rendu en deux versions : HTML (aux couleurs du logo) et texte brut (secours
 
 Réglages optionnels dans settings.py :
     SITE_URL            = "https://jementore.fr"
-    EMAIL_LOGO_URL      = "https://jementore.fr/static/logo.png"   # URL publique en HTTPS
+    EMAIL_LOGO_URL      = "https://jementore.fr/logo.png"          # URL publique en HTTPS
     EMAIL_BRAND_COLOR   = "#1F4E79"   # couleur principale du logo (titres, boutons)
     EMAIL_ACCENT_COLOR  = "#F2A900"   # couleur secondaire (liseré)
 """
@@ -43,7 +43,7 @@ def _accent_color() -> str:
 
 
 def _logo_url() -> str:
-    return getattr(settings, 'EMAIL_LOGO_URL', _url('/static/logo.png'))
+    return getattr(settings, 'EMAIL_LOGO_URL', _url('/logo.png'))
 
 
 def _extract_pure_email(value: str, fallback: str = 'contact@jementore.fr') -> str:
@@ -119,7 +119,9 @@ def _zone(mission) -> str:
 
 def _student_code(pairing) -> str:
     student = getattr(pairing, 'student', None)
-    return student.anonymous_code if student else 'Élève'
+    if not student:
+        return 'Élève'
+    return f"{student.full_name} ({student.anonymous_code})"
 
 
 # --------------------------------------------------------------------------- #
@@ -235,7 +237,7 @@ def _build_email(
            style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;
                   font-family:Arial,Helvetica,sans-serif;">
       <tr><td style="padding:24px;text-align:center;border-bottom:4px solid {accent};">
-        <img src="{escape(_logo_url())}" alt="JeMentore" height="48" style="height:48px;border:0;">
+        <img src="{escape(_logo_url())}" alt="JeMentore" width="220" style="width:100%;max-width:220px;height:auto;display:block;margin:0 auto;border:0;">
       </td></tr>
       <tr><td style="padding:28px 32px;">
 {body_html}
@@ -390,20 +392,28 @@ def send_pairing_welcome_notification(pairing):
         return 0
 
     volunteer_name = volunteer.get_full_name() or volunteer.username
-    subject = f"[JeMentore] Nouveau binôme constitué pour l'élève {student.anonymous_code}"
+    parent_user = getattr(student, 'parent', None)
+    parent_summary = (
+        f"{parent_user.get_full_name() or parent_user.username}"
+        + (f" — Tél : {parent_user.phone}" if getattr(parent_user, 'phone', '') else '')
+        + (f" — {parent_user.email}" if getattr(parent_user, 'email', '') else '')
+    ) if parent_user else 'Non renseigné'
+    subject = f"[JeMentore] Nouveau binôme constitué pour {student.full_name} ({student.anonymous_code})"
     spec = dict(
         greeting="Bonjour,",
         intro=["Nous avons le plaisir de vous informer qu'un binôme d'accompagnement scolaire a été validé "
                "par la coordination pédagogique."],
         details=[
-            ("Élève", f"{student.anonymous_code} (classe : {student.grade})"),
+            ("Élève", f"{student.full_name} ({student.anonymous_code}) — Classe : {student.grade}"),
+            ("Établissement & lieu", f"{student.school_name + ' — ' if student.school_name else ''}{student.city} ({student.get_island_display()})"),
+            ("Parent / Responsable", parent_summary),
             ("Tuteur bénévole", volunteer_name),
             ("Matière principale", pairing.subject.name),
             ("Rythme convenu", pairing.weekly_frequency),
         ],
         cta=("Ouvrir le carnet de liaison", _url('/dashboard')),
         outro=["Rappel déontologique : conformément à notre charte de protection des mineurs, les échanges "
-               "s'effectuent via la plateforme ou des canaux supervisés."],
+               "et bilans restent tracés sur la plateforme."],
         signature="La Coordination Pédagogique — JeMentore",
         preheader="Votre binôme d'accompagnement est constitué.",
     )
@@ -710,11 +720,13 @@ def send_support_request_confirmation(support_request):
         parent_name = parent.get_full_name() or parent.username
         spec = dict(
             greeting=f"Bonjour {parent_name},",
-            intro=["Nous avons bien enregistré votre demande d'accompagnement scolaire gratuit pour votre enfant.",
-                   "Récapitulatif confidentiel de votre dossier :"],
+            intro=[f"Nous avons bien enregistré votre demande d'accompagnement scolaire gratuit pour {student.full_name}.",
+                   "Récapitulatif de votre dossier :"],
             details=[
-                ("Code élève anonymisé (à conserver)", student.anonymous_code),
+                ("Élève", f"{student.full_name}"),
+                ("Référence dossier", student.anonymous_code),
                 ("Classe", f"{student.grade} ({student.get_school_level_display()})"),
+                ("Établissement", student.school_name or "Non précisé"),
                 ("Matières demandées", subjects_list),
                 ("Format souhaité", support_request.get_format_preference_display()),
                 ("Localisation", f"{student.city} ({student.get_island_display()})"),
@@ -725,23 +737,29 @@ def send_support_request_confirmation(support_request):
             signature="L'équipe JeMentore (jementore.fr)",
             preheader="Votre demande d'accompagnement est enregistrée.",
         )
-        sent = _send(f"[JeMentore] Demande d'accompagnement enregistrée ({student.anonymous_code})",
+        sent = _send(f"[JeMentore] Demande d'accompagnement enregistrée — {student.full_name} ({student.anonymous_code})",
                      [parent.email], spec)
 
+    parent_name_coord = (parent.get_full_name() or parent.username) if parent else "Non renseigné"
+    parent_contact_coord = " / ".join(
+        part for part in [getattr(parent, 'phone', ''), getattr(parent, 'email', '')] if part
+    ) or "Non renseigné"
     coord_spec = dict(
         greeting="Nouvelle demande d'accompagnement scolaire déposée :",
         details=[
-            ("Code anonymisé", student.anonymous_code),
+            ("Élève", f"{student.full_name} ({student.anonymous_code})"),
             ("Classe", f"{student.grade} ({student.get_school_level_display()})"),
+            ("Établissement", student.school_name or "Non précisé"),
             ("Localisation", f"{student.city} ({student.get_island_display()})"),
+            ("Parent / Responsable", f"{parent_name_coord} ({parent_contact_coord})"),
             ("Matières", subjects_list),
             ("Urgence", support_request.get_urgency_display()),
             ("Format", support_request.get_format_preference_display()),
         ],
         cta=("Attribuer un tuteur", _url('/dashboard')),
-        footer="Notification interne.",
+        footer="Notification interne — Espace sécurisé JeMentore.",
     )
-    _send(f"[JeMentore - Coordination] Nouvel élève {student.anonymous_code} ({student.grade})",
+    _send(f"[JeMentore - Coordination] Nouvel élève : {student.full_name} ({student.grade})",
           [_get_coordination_recipient()], coord_spec)
     return sent
 
