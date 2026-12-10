@@ -64,13 +64,20 @@ jobs:
     steps:
       - name: Configurer la clé SSH et déployer sur jementore
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_USER: ${{ secrets.SSH_USER }}
         run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$SSH_USER" ]; then
+            echo "Erreur : vérifie que SSH_HOST, SSH_KEY et SSH_USER sont bien renseignés."
+            exit 1
+          fi
+          
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh -o StrictHostKeyChecking=no "ubuntu@$DEPLOY_HOST" '
+          
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" '
             set -e
             cd /chemin/reel/vers/projet
             git pull origin main
