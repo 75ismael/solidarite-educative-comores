@@ -1,16 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import {SocialLinks} from './SocialLinks';
+import { SocialLinks } from './SocialLinks';
 
 describe('SocialLinks', () => {
-    it('affiche les liens vers les réseaux sociaux', () => {
+    it('affiche le titre et les réseaux sociaux en attente de configuration', () => {
         render(<SocialLinks />);
 
-        const links = screen.getAllByRole('link');
-        expect(links.length).toBeGreaterThan(0);
+        expect(
+            screen.getByText('Nous rejoindre sur les réseaux sociaux')
+        ).toBeInTheDocument();
 
-        links.forEach((link) => {
-            expect(link).toHaveAttribute('href');
-        });
+        expect(screen.getByText(/Facebook/)).toBeInTheDocument();
+        expect(screen.getByText(/YouTube/)).toBeInTheDocument();
+        expect(screen.getByText(/Instagram/)).toBeInTheDocument();
+        expect(screen.getAllByText(/À définir/)).toHaveLength(3);
     });
 });
