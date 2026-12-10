@@ -1,1 +1,19 @@
 name : deploy
+
+#Écouter l'événement (on:)
+  #Condition : Un push arrive-t-il sur la 
+       #branche main ?
+      #Si non : ne rien faire.
+#Si oui : démarrer le workflow.
+
+on : 
+  push:
+     branches: main
+
+
+
+jobs:
+  # 2. Job test : vérifie le code sur une machine propre
+  test:
+    runs-on: ubuntu-latest
+  
