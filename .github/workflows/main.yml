@@ -1,34 +1,16 @@
-name : deploy
-
-# 1. Déclencheur : démarre uniquement sur un push vers la branche main
-#Écouter l'événement (on:)
-  #Condition : Un push arrive-t-il sur la 
-       #branche main ?
-      #Si non : ne rien faire.
-#Si oui : démarrer le workflow.
+name: deploy
 
 on:
   push:
     branches:
       - main
 
-
-# 2. jobs: puis runs-on: (le lancement d'une mission)
-# Sous jobs:, chaque bloc (comme test: ou deploy:) est une mission. 
-# runs-on: ubuntu-latest dit à GitHub : "Démarre une machine virtuelle Ubuntu pour exécuter ce job."
-      
-
 jobs:
-  # 2. Job test : vérifie le code sur une machine propre
-  test:
+  test-backend:
     runs-on: ubuntu-latest
-
-    # 3. steps: puis uses: et run: (les étapes dans l'ordre)
-    #À l'intérieur d'un job, steps: est une liste (avec des -) lue ligne par ligne de haut en bas :
-    #uses: : appelle une action prête à l'emploi (ex. actions/checkout@v4 pour récupérer ton code, 
-    #actions/setup-python@v5 pour installer Python). Si cette action échoue, GitHub arrête le job.
-    #run: : exécute une commande shell dans le terminal de la machine virtuelle (ex. python manage.py test). 
-    #C'est là que GitHub regarde le code de sortie (0 = continue à la step suivante, autre chose = arrête le job).
+    defaults:
+      run:
+        working-directory: backend
 
     steps:
       - name: Récupérer le code du dépôt
@@ -38,22 +20,45 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
 
       - name: Installer les dépendances
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Lancer les tests automatiques
+      - name: Lancer les tests Django
+        env:
+          SECRET_KEY: "ci-test-secret-key"
+          DEBUG: "True"
         run: python manage.py test
-        # Si une étape échoue ici, GitHub arrête le workflow automatiquement
 
-  # 3. Job deploy : ne s'exécute que si le job "test" a réussi
+  test-frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Récupérer le code du dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lancer les tests Vitest
+        run: npm test
+
   deploy:
-    #4. needs: (la condition entre deux jobs)
-    #Sur le job deploy:, la ligne needs: test dit :
-    #"Regarde le résultat final du job test."
-    #Si test a réussi (0 partout) → continue et lance deploy.
-    #Si test a échoué → arrête / ignore (skipped) deploy.
-    needs: test
+    needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
 
     steps:
@@ -66,6 +71,78 @@ jobs:
           echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh -o StrictHostKeyChecking=no "ubuntu@$DEPLOY_HOST" "cd /chemin/vers/projet && git pull origin main"
+
+
+
+
+      #name : deploy
+
+# 1. Déclencheur : démarre uniquement sur un push vers la branche main
+#Écouter l'événement (on:)
+  #Condition : Un push arrive-t-il sur la 
+       #branche main ?
+      #Si non : ne rien faire.
+#Si oui : démarrer le workflow.
+
+  #on:
+    # push:
+      # branches:
+      #  - main
+
+
+# 2. jobs: puis runs-on: (le lancement d'une mission)
+# Sous jobs:, chaque bloc (comme test: ou deploy:) est une mission. 
+# runs-on: ubuntu-latest dit à GitHub : "Démarre une machine virtuelle Ubuntu pour exécuter ce job."
+      
+
+  #jobs:
+  # 2. Job test : vérifie le code sur une machine propre
+    #test:
+      #runs-on: ubuntu-latest
+
+    # 3. steps: puis uses: et run: (les étapes dans l'ordre)
+    #À l'intérieur d'un job, steps: est une liste (avec des -) lue ligne par ligne de haut en bas :
+    #uses: : appelle une action prête à l'emploi (ex. actions/checkout@v4 pour récupérer ton code, 
+    #actions/setup-python@v5 pour installer Python). Si cette action échoue, GitHub arrête le job.
+    #run: : exécute une commande shell dans le terminal de la machine virtuelle (ex. python manage.py test). 
+    #C'est là que GitHub regarde le code de sortie (0 = continue à la step suivante, autre chose = arrête le job).
+
+      #steps:
+        #- name: Récupérer le code du dépôt
+        # uses: actions/checkout@v4
+
+        # - name: Installer Python 3.12
+        # uses: actions/setup-python@v5
+          #with:
+        # python-version: "3.12"
+
+        # - name: Installer les dépendances
+        # run: pip install -r requirements.txt
+
+        # - name: Lancer les tests automatiques
+        # run: python manage.py test
+        # Si une étape échoue ici, GitHub arrête le workflow automatiquement
+
+  # 3. Job deploy : ne s'exécute que si le job "test" a réussi
+    # deploy:
+    #4. needs: (la condition entre deux jobs)
+    #Sur le job deploy:, la ligne needs: test dit :
+    #"Regarde le résultat final du job test."
+    #Si test a réussi (0 partout) → continue et lance deploy.
+    #Si test a échoué → arrête / ignore (skipped) deploy.
+    # needs: test
+    # runs-on: ubuntu-latest
+
+      #steps:
+        #  - name: Configurer la clé SSH et déployer sur jementore
+          #  env:
+          #  DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        # SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          # run: |
+          # mkdir -p ~/.ssh
+          # echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          #chmod 600 ~/.ssh/id_ed25519
+          #ssh -o StrictHostKeyChecking=no "ubuntu@$DEPLOY_HOST" "cd /chemin/vers/projet && git pull origin main"
 
 
 
