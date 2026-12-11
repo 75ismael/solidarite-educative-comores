@@ -83,6 +83,32 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
           '
+          
+          
+          
+          
+          
+          
+          
+
+  # Deux termes techniques essentiels dans les pipelines CI/CD, suivis du bilan de notre stratégie de déploiement.
+
+  ### 1. Qu'est-ce qu'un *Runner* et un *Artéfact* ?
+
+  # * **Le Runner (exécuteur) :** C'est le serveur virtuel temporaire fourni par GitHub (`runs-on: ubuntu-latest` dans ton fichier YAML). Dès que tu fais un `git push`, GitHub démarre cette machine fraîche, y installe Python et Node.js, exécute tes tests (`manage.py test` et `npm test`), lance la connexion SSH, puis détruit complètement cette machine une fois le workflow terminé.
+  # * **L'Artéfact (build artifact) :** C'est le produit fini et prêt à l'emploi issu d'une étape de compilation. Dans ton projet, le code source React/TypeScript (`.tsx`, `.ts`) n'est pas directement lisible par les navigateurs : il faut le compiler avec `npm run build`. Le résultat généré dans le dossier `frontend/dist/` (fichiers HTML, CSS et JS minifiés) est un artéfact.
+
+#---
+
+### 2. Résumé de ce que nous avons mis en place au lieu de `scp`
+
+  #Plutôt que d'utiliser **`scp`** (qui copierait bêtement tous les fichiers depuis le *runner* GitHub vers ton VPS à chaque déploiement, ce qui est lent et risque d'écraser des fichiers sensibles comme le `.env` du serveur), nous avons choisi une approche pilotée par **Git en mode "Pull"** :
+
+  # 1. **Authentification SSH sécurisée :** Le *runner* GitHub récupère ta clé privée depuis le secret `SSH_KEY`, la place temporairement dans `~/.ssh/id_rsa`, et ouvre une session SSH sur `ubuntu@141.145.192.63`.
+  # 2. **Synchronisation Git directe sur le VPS :** Une fois connecté dans `/home/ubuntu/solidarite-educative-comores`, le serveur interroge lui-même GitHub (`git fetch origin main`). Seules les différences du dernier commit sont téléchargées.
+  # 3. **Alignement forcé (`git reset --hard origin/main`) :** Plutôt que `git pull` (qui bloquait à cause de modifications locales sur `emails.py` et `index.html`), cette commande force le code du serveur à être le miroir exact de la branche `main` de GitHub, tout en préservant les fichiers ignorés par Git (ton `.env` de production, ta base de données locale ou tes médias).
+
+          #Il ne te reste plus qu'à ajouter les commandes post-synchronisation dans ce même bloc SSH (migrations Django, `npm run build` et redémarrage de Gunicorn/Nginx) pour que chaque `git push` mette à jour le site en production de bout en bout.
 
       #name : deploy
 
