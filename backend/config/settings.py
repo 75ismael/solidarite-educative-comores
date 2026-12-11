@@ -178,6 +178,7 @@ CSRF_TRUSTED_ORIGINS = [
     'https://solidarite-educative.duckdns.org',
 ]
 
+EMAIL_LOGO_URL = os.getenv('EMAIL_LOGO_URL', 'https://jementore.fr/frontend/public/logo.png')
 # Journalisation des notifications e-mail vers stdout (visible dans journalctl)
 LOGGING = {
     'version': 1,
