@@ -181,25 +181,31 @@ def _build_email(
     h.append(para(greeting))
     h += [para(p) for p in intro]
 
-    if big_code:
-        h.append(
-            f'<div style="margin:8px 0 20px 0;padding:16px;text-align:center;background:#f1f5f9;'
-            f'border-radius:8px;font-size:32px;font-weight:bold;letter-spacing:8px;color:{brand};">'
-            f'{escape(big_code)}</div>'
-        )
-    if details:
-        rows = ''.join(
-            f'<tr><td style="padding:6px 12px 6px 0;font-size:14px;color:#6b7280;vertical-align:top;'
-            f'white-space:nowrap;">{escape(str(label))}</td>'
-            f'<td style="padding:6px 0;font-size:14px;color:#111827;font-weight:600;">{escape(str(value))}</td></tr>'
-            for label, value in details
-        )
-        h.append(
-            f'<table role="presentation" cellpadding="0" cellspacing="0" width="100%" '
-            f'style="margin:0 0 20px 0;padding:12px 16px;background:#f8fafc;border-left:4px solid {accent};'
-            f'border-radius:4px;"><tr><td><table role="presentation" cellpadding="0" cellspacing="0">{rows}</table>'
-            f'</td></tr></table>'
-        )
+
+
+
+
+        if big_code:
+            digits = ''.join(
+                f'<td style="padding:0 3px;">'
+                f'<div style="width:38px;height:50px;line-height:50px;text-align:center;'
+                f'background:#f1f5f9;border-radius:6px;font-family:Consolas,Menlo,monospace;'
+                f'font-size:28px;font-weight:bold;color:{brand};">{escape(ch)}</div></td>'
+                for ch in str(big_code)
+            )
+            h.append(
+                f'<table role="presentation" cellpadding="0" cellspacing="0" '
+                f'style="margin:8px 0 8px 0;width:100%;background:#f8fafc;border-radius:10px;">'
+                f'<tr><td style="padding:16px 16px 6px 16px;font-size:14px;color:#6b7280;">Code demandé</td></tr>'
+                f'<tr><td style="padding:6px 13px 16px 13px;">'
+                f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>{digits}</tr></table>'
+                f'</td></tr></table>'
+                f'<p style="margin:0 0 20px 0;font-size:12px;color:#6b7280;">'
+                f'Code en texte (pour le copier) : '
+                f'<span style="font-family:Consolas,Menlo,monospace;color:#111827;font-weight:bold;">'
+                f'{escape(big_code)}</span></p>'
+            )
+
     if quote:
         h.append(
             f'<div style="margin:0 0 20px 0;padding:12px 16px;border:1px solid #e5e7eb;border-radius:6px;">'
