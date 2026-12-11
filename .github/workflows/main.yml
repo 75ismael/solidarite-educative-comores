@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Configurer la clé SSH et déployer sur jementor
+      - name: Configurer la clé SSH et déployer sur jementore
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
@@ -80,7 +80,8 @@ jobs:
           ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" '
             set -e
             cd /home/ubuntu/solidarite-educative-comores
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
           '
 
       #name : deploy
