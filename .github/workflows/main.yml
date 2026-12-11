@@ -72,18 +72,16 @@ jobs:
             echo "Erreur : vérifie que SSH_HOST, SSH_KEY et SSH_USER sont bien renseignés."
             exit 1
           fi
-          
+
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          
-          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" '
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" '
             set -e
-            cd /chemin/reel/vers/projet
+            cd /home/ubuntu/solidarite-educative-comores
             git pull origin main
           '
-
-
 
       #name : deploy
 
