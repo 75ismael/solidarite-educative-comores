@@ -41,8 +41,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = (data: { access: string; refresh: string; user: User }) => {
+    if (!data?.access || !data?.user) {
+      return;
+    }
     localStorage.setItem('access_token', data.access);
-    localStorage.setItem('refresh_token', data.refresh);
+    if (data.refresh) {
+      localStorage.setItem('refresh_token', data.refresh);
+    }
     localStorage.setItem('user_data', JSON.stringify(data.user));
     setUser(data.user);
   };
