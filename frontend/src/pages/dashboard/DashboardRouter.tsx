@@ -33,26 +33,31 @@ class DashboardErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundary
   render() {
     if (this.state.hasError) {
       return (
-        <div className="max-w-xl mx-auto my-16 p-8 bg-[#140F2D] border border-rose-500/30 rounded-3xl shadow-xl text-center space-y-4 text-slate-100">
-          <div className="w-12 h-12 rounded-2xl bg-rose-950/40 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto">
-            <AlertCircle className="w-6 h-6" />
+        <div className="max-w-xl mx-auto my-12 px-4">
+          <div className="bg-white border border-rose-200 rounded-3xl shadow-lg overflow-hidden text-center">
+            <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
+            <div className="p-8 space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-200 text-[#D95338] flex items-center justify-center mx-auto">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <h2 className="font-display text-lg font-bold text-[#12355B]">
+                Une interruption est survenue lors du chargement de votre espace
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600">
+                {this.state.error?.message || "Une erreur inattendue s'est produite lors de la synchronisation des données."}
+              </p>
+              <button
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  window.location.reload();
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Actualiser mon espace
+              </button>
+            </div>
           </div>
-          <h2 className="text-lg font-bold text-white">
-            Une interruption est survenue lors du chargement de votre espace
-          </h2>
-          <p className="text-xs text-slate-400">
-            {this.state.error?.message || "Une erreur inattendue s'est produite lors de la synchronisation des données."}
-          </p>
-          <button
-            onClick={() => {
-              this.setState({ hasError: false });
-              window.location.reload();
-            }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold hover:bg-purple-500 shadow-md shadow-purple-900/40 transition-colors"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Actualiser mon espace
-          </button>
         </div>
       );
     }
@@ -66,8 +71,9 @@ export const DashboardRouter: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh] text-slate-500 text-sm">
-        Chargement de votre session...
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 bg-[#F7FAFC] text-slate-600 text-sm">
+        <div className="w-8 h-8 border-[3px] border-[#0E7C86]/25 border-t-[#0E7C86] rounded-full animate-spin" />
+        <span className="font-medium">Chargement de votre session...</span>
       </div>
     );
   }

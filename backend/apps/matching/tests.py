@@ -34,11 +34,17 @@ class MatchingAndLiaisonNoteTestCase(TestCase):
             password='password123',
             role=User.Role.PARENT
         )
-        self.subject = Subject.objects.create(name='Mathématiques')
+        self.safeguarding = User.objects.create_user(
+            username='safe_test',
+            email='safe@test.km',
+            password='password123',
+            role=User.Role.SAFEGUARDING_OFFICER
+        )
+        self.subject, _ = Subject.objects.get_or_create(name='Mathématiques')
         self.student = Student.objects.create(
             parent=self.parent,
             first_name='Ali',
-            last_name_initial='M.',
+            last_name='Mohamed',
             school_level=Student.SchoolLevel.COLLEGE,
             grade='3ème',
             island=Student.Island.NGAZIDJA,
@@ -73,3 +79,31 @@ class MatchingAndLiaisonNoteTestCase(TestCase):
         res_unrelated = self.client.get(url)
         self.assertEqual(res_unrelated.status_code, status.HTTP_200_OK)
         self.assertEqual(len(res_unrelated.data), 0)
+
+    def test_student_full_identity_visibility_by_role(self):
+        # 1. Bénévole assigné au binôme -> voit prénom, nom complet, classe, ville, île et ELV-XXXXXX
+        self.client.force_authenticate(user=self.volunteer)
+        res_vol = self.client.get('/api/matching/pairings/')
+        self.assertEqual(res_vol.status_code, status.HTTP_200_OK)
+        items = res_vol.data['results'] if isinstance(res_vol.data, dict) else res_vol.data
+        student_data = items[0]['student_details']
+        self.assertEqual(student_data['first_name'], 'Ali')
+        self.assertEqual(student_data['last_name'], 'Mohamed')
+        self.assertEqual(student_data['full_name'], 'Ali Mohamed')
+        self.assertEqual(student_data['grade'], '3ème')
+        self.assertEqual(student_data['city'], 'Moroni')
+        self.assertTrue(student_data['anonymous_code'].startswith('ELV-'))
+
+        # 2. Coordinateur, parent et responsable protection -> voient toutes les infos de l'élève
+        for authorized_user in [self.coordinator, self.parent, self.safeguarding]:
+            self.client.force_authenticate(user=authorized_user)
+            res = self.client.get(f'/api/pedagogy/students/{self.student.id}/')
+            self.assertEqual(res.status_code, status.HTTP_200_OK)
+            self.assertEqual(res.data['first_name'], 'Ali')
+            self.assertEqual(res.data['last_name'], 'Mohamed')
+            self.assertEqual(res.data['full_name'], 'Ali Mohamed')
+
+        # 3. Utilisateur non autorisé -> accès refusé à la fiche et identité masquée si sérialisée directement
+        self.client.force_authenticate(user=self.unrelated_user)
+        res_forbidden = self.client.get(f'/api/pedagogy/students/{self.student.id}/')
+        self.assertEqual(res_forbidden.status_code, status.HTTP_404_NOT_FOUND)

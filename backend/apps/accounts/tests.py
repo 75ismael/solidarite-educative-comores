@@ -32,7 +32,7 @@ class EducationalPlatformTests(TestCase):
         )
 
         # Matière
-        self.maths = Subject.objects.create(name='Mathématiques')
+        self.maths, _ = Subject.objects.get_or_create(name='Mathématiques')
 
         # Profil bénévole vérifié
         self.vol_profile = VolunteerProfile.objects.create(
@@ -47,7 +47,7 @@ class EducationalPlatformTests(TestCase):
         # Élève et demande
         self.student = Student.objects.create(
             first_name='Ali',
-            last_name_initial='M.',
+            last_name='Mohamed',
             parent=self.parent,
             school_level=Student.SchoolLevel.COLLEGE,
             grade='3ème',
@@ -75,6 +75,7 @@ class EducationalPlatformTests(TestCase):
 
     def test_anonymous_code_generated_for_student(self):
         self.assertTrue(self.student.anonymous_code.startswith('ELV-'))
+        self.assertEqual(self.student.full_name, 'Ali Mohamed')
 
     def test_matching_suggestion_engine(self):
         suggestions = calculate_match_suggestions(self.support_req.id)

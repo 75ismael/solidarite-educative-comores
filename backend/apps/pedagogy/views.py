@@ -50,8 +50,10 @@ class StudentListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER'] or user.is_staff or user.is_superuser:
             return Student.objects.all()
+        if user.role == 'VOLUNTEER':
+            return Student.objects.filter(pairings__volunteer=user).distinct()
         # Un parent ne voit que ses propres enfants inscrits
         return Student.objects.filter(parent=user)
 
@@ -64,8 +66,10 @@ class StudentDetailView(generics.RetrieveUpdateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
+        if user.role in ['TECH', 'ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER'] or user.is_staff or user.is_superuser:
             return Student.objects.all()
+        if user.role == 'VOLUNTEER':
+            return Student.objects.filter(pairings__volunteer=user).distinct()
         return Student.objects.filter(parent=user)
 
 class SupportRequestListCreateView(generics.ListCreateAPIView):

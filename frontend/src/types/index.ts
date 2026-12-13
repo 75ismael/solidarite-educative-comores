@@ -49,7 +49,8 @@ export interface Student {
   id: number;
   anonymous_code: string;
   first_name: string;
-  last_name_initial: string;
+  last_name: string;
+  full_name?: string;
   birth_year?: number;
   school_level: 'PRIMAIRE' | 'COLLEGE' | 'LYCEE';
   school_level_display: string;

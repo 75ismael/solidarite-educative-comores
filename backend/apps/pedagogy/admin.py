@@ -9,9 +9,9 @@ class SubjectAdmin(admin.ModelAdmin):
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ('anonymous_code', 'first_name', 'last_name_initial', 'school_level', 'grade', 'island', 'city', 'parental_consent_granted', 'created_at')
+    list_display = ('anonymous_code', 'first_name', 'last_name', 'school_level', 'grade', 'island', 'city', 'parental_consent_granted', 'created_at')
     list_filter = ('school_level', 'island', 'parental_consent_granted')
-    search_fields = ('anonymous_code', 'first_name', 'city', 'school_name')
+    search_fields = ('anonymous_code', 'first_name', 'last_name', 'city', 'school_name')
     readonly_fields = ('anonymous_code', 'consent_date', 'created_at')
 
 @admin.register(SupportRequest)

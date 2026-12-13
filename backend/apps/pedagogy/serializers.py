@@ -9,26 +9,38 @@ class SubjectSerializer(serializers.ModelSerializer):
 class StudentSerializer(serializers.ModelSerializer):
     school_level_display = serializers.CharField(source='get_school_level_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
+    full_name = serializers.CharField(read_only=True)
 
     class Meta:
         model = Student
         fields = [
-            'id', 'anonymous_code', 'first_name', 'last_name_initial',
+            'id', 'anonymous_code', 'first_name', 'last_name', 'full_name',
             'birth_year', 'school_level', 'school_level_display',
             'grade', 'island', 'island_display', 'city', 'school_name',
             'parent', 'parental_consent_granted', 'consent_date', 'created_at'
         ]
-        read_only_fields = ['id', 'anonymous_code', 'consent_date', 'created_at']
+        read_only_fields = ['id', 'anonymous_code', 'full_name', 'consent_date', 'created_at']
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get('request')
-        # Respect de la vie privée : Si l'utilisateur n'est pas le parent ni un admin/coordinateur, masquer le prénom
-        if request and request.user.is_authenticated:
-            is_parent = (instance.parent_id == request.user.id)
-            is_staff = request.user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or request.user.is_staff
-            if not (is_parent or is_staff):
-                data['first_name'] = f"Élève {instance.anonymous_code}"
+        user = getattr(request, 'user', None)
+
+        can_view_identity = False
+        if user and user.is_authenticated:
+            is_parent = instance.parent_id == user.id
+            is_staff = (
+                user.role in ['TECH', 'ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER']
+                or user.is_staff
+                or user.is_superuser
+            )
+            is_assigned_volunteer = instance.pairings.filter(volunteer_id=user.id).exists()
+            can_view_identity = is_parent or is_staff or is_assigned_volunteer
+
+        if not can_view_identity:
+            data['first_name'] = f"Élève {instance.anonymous_code}"
+            data['last_name'] = ''
+            data['full_name'] = f"Élève {instance.anonymous_code}"
         return data
 
 class SupportRequestSerializer(serializers.ModelSerializer):

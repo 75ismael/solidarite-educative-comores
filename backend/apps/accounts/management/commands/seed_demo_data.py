@@ -187,7 +187,7 @@ class Command(BaseCommand):
         # 4. Élèves
         student1, _ = Student.objects.get_or_create(
             first_name='Salim',
-            last_name_initial='I.',
+            last_name='Ibrahim',
             parent=parent1,
             defaults={
                 'school_level': Student.SchoolLevel.COLLEGE,
@@ -202,7 +202,7 @@ class Command(BaseCommand):
 
         student2, _ = Student.objects.get_or_create(
             first_name='Amina',
-            last_name_initial='M.',
+            last_name='Mohamed',
             parent=parent1,
             defaults={
                 'school_level': Student.SchoolLevel.PRIMAIRE,

@@ -48,7 +48,7 @@ npm run dev
 | ID | Fonctionnalité | Implémentation |
 | :--- | :--- | :--- |
 | **F01** | **Comptes et rôles** | Modèle `User` personnalisé avec RBAC (`PARENT`, `VOLUNTEER`, `COORDINATOR`, `SAFEGUARDING_OFFICER`, `ADMIN`), auth JWT. |
-| **F02 / F03** | **Dossier Élève & Demandes** | Formulaire avec niveau, matières, difficultés, urgence. Génération d'un identifiant anonymisé (`ELV-XXXXXX`) protégeant l'enfant. |
+| **F02 / F03** | **Dossier Élève & Demandes** | Formulaire avec identité de l'élève, niveau, matières, difficultés et urgence. Génération d'un identifiant dossier (`ELV-XXXXXX`) utilisé comme référence interne. |
 | **F04** | **Appels au bénévolat** | Missions publiques anonymisées (`/missions`) avec filtres par matière et île, formulaire de candidature direct. |
 | **F05** | **Profils bénévoles** | Matières, disponibilités, niveaux, expérience, vérification manuelle et signature obligatoire de la Charte de protection. |
 | **F06** | **Attribution & Matching** | Algorithme de correspondance calculant un score d'adéquation (matières, niveau, localisation, créneaux) avec validation humaine obligatoire. |

@@ -26,10 +26,10 @@ class Student(models.Model):
         NDZUWANI = 'NDZUWANI', 'Anjouan (Ndzuwani)'
         MWALI = 'MWALI', 'Mohéli (Mwali)'
 
-    # Identifiant anonyme respectant la vie privée des mineurs
-    anonymous_code = models.CharField('Code Anonymisé', max_length=30, unique=True, editable=False)
+    # Identifiant de dossier interne généré automatiquement (ELV-XXXXXX)
+    anonymous_code = models.CharField('Identifiant élève', max_length=30, unique=True, editable=False)
     first_name = models.CharField('Prénom de l\'élève', max_length=100)
-    last_name_initial = models.CharField('Initiale du nom', max_length=10)
+    last_name = models.CharField('Nom de l\'élève', max_length=100)
     birth_year = models.PositiveIntegerField('Année de naissance', null=True, blank=True)
     school_level = models.CharField('Niveau scolaire', max_length=20, choices=SchoolLevel.choices)
     grade = models.CharField('Classe (ex: CM2, 3ème, 1ère)', max_length=50)
@@ -58,8 +58,12 @@ class Student(models.Model):
             self.anonymous_code = f"ELV-{short_id}"
         super().save(*args, **kwargs)
 
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+
     def __str__(self):
-        return f"{self.anonymous_code} ({self.grade} - {self.get_island_display()})"
+        return f"{self.full_name} ({self.anonymous_code} - {self.grade} - {self.get_island_display()})"
 
 class SupportRequest(models.Model):
     class Urgency(models.TextChoices):

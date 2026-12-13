@@ -57,7 +57,7 @@ export const RequestSupportPage: React.FC = () => {
     parent_email: '',
     parent_password: '',
     student_first_name: '',
-    student_last_name_initial: '',
+    student_last_name: '',
     birth_year: '',
     school_level: 'COLLEGE',
     grade: '',
@@ -140,8 +140,8 @@ export const RequestSupportPage: React.FC = () => {
     if (!form.student_first_name.trim()) {
       errors.student_first_name = "Veuillez indiquer le prénom de l'élève.";
     }
-    if (!form.student_last_name_initial.trim()) {
-      errors.student_last_name_initial = "Veuillez indiquer l'initiale du nom (1 lettre).";
+    if (!form.student_last_name.trim()) {
+      errors.student_last_name = "Veuillez indiquer le nom de famille de l'élève.";
     }
     if (!form.grade.trim()) {
       errors.grade = 'Veuillez préciser la classe (ex : CM2, 3ème, Terminale).';
@@ -221,7 +221,7 @@ export const RequestSupportPage: React.FC = () => {
 
       const studentPayload: Record<string, any> = {
         first_name: form.student_first_name.trim(),
-        last_name_initial: form.student_last_name_initial.trim().toUpperCase().slice(0, 1) + '.',
+        last_name: form.student_last_name.trim(),
         school_level: form.school_level,
         grade: form.grade.trim(),
         island: form.island,
@@ -291,13 +291,13 @@ export const RequestSupportPage: React.FC = () => {
 
             <div className="bg-[#F7FAFC] border border-slate-200 rounded-2xl p-5 space-y-2">
               <p className="text-xs font-bold text-[#0A6B74] uppercase tracking-wider">
-                Identifiant confidentiel du dossier
+                Identifiant du dossier élève
               </p>
               <p className="text-2xl font-mono font-extrabold text-[#12355B] tracking-widest bg-white border border-slate-200 rounded-xl py-3 px-4">
                 {generatedCode}
               </p>
               <p className="text-xs text-slate-600">
-                Conservez ce code : il protège l'identité de l'élève et permet de suivre le dossier.
+                Conservez cet identifiant : il permet de retrouver et suivre le dossier de l’élève.
               </p>
             </div>
 
@@ -580,7 +580,7 @@ export const RequestSupportPage: React.FC = () => {
                   2. Élève
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Nous demandons uniquement les informations essentielles afin de protéger l’anonymat du mineur.
+                  Renseignez les informations de l’élève afin de permettre un accompagnement adapté.
                 </p>
               </div>
             </div>
@@ -596,7 +596,7 @@ export const RequestSupportPage: React.FC = () => {
                   required
                   value={form.student_first_name}
                   onChange={(e) => setField('student_first_name', e.target.value)}
-                  placeholder="Prénom uniquement"
+                  placeholder="Prénom de l'élève"
                   className={inputCls(!!fieldErrors.student_first_name)}
                 />
                 {fieldErrors.student_first_name && (
@@ -606,23 +606,22 @@ export const RequestSupportPage: React.FC = () => {
                 )}
               </div>
 
-              <div id="field-student_last_name_initial">
-                <label htmlFor="input-student-initial" className={labelCls}>
-                  Initiale du nom de famille *
+              <div id="field-student_last_name">
+                <label htmlFor="input-student-last" className={labelCls}>
+                  Nom de famille de l’élève *
                 </label>
                 <input
-                  id="input-student-initial"
+                  id="input-student-last"
                   type="text"
                   required
-                  maxLength={2}
-                  value={form.student_last_name_initial}
-                  onChange={(e) => setField('student_last_name_initial', e.target.value)}
-                  placeholder="Une seule lettre (ex : M)"
-                  className={inputCls(!!fieldErrors.student_last_name_initial)}
+                  value={form.student_last_name}
+                  onChange={(e) => setField('student_last_name', e.target.value)}
+                  placeholder="Nom de famille complet"
+                  className={inputCls(!!fieldErrors.student_last_name)}
                 />
-                {fieldErrors.student_last_name_initial && (
+                {fieldErrors.student_last_name && (
                   <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
-                    {fieldErrors.student_last_name_initial}
+                    {fieldErrors.student_last_name}
                   </p>
                 )}
               </div>

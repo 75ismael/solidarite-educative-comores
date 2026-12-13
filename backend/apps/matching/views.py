@@ -173,7 +173,7 @@ class ReassignPairingView(APIView):
         # 3. Notification par e-mail
         send_pairing_welcome_notification(new_pairing)
 
-        return Response(PairingSerializer(new_pairing).data, status=status.HTTP_201_CREATED)
+        return Response(PairingSerializer(new_pairing, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
 from apps.safeguarding.models import Alert
 
@@ -232,9 +232,9 @@ class RequestPairingChangeView(APIView):
             severity=Alert.Severity.WARNING,
             pairing=pairing,
             student=pairing.student,
-            title=f"Demande de changement de tuteur : {pairing.student.anonymous_code}",
+            title=f"Demande de changement de tuteur : {pairing.student.full_name} ({pairing.student.anonymous_code})",
             description=f"La famille ou le tuteur sollicite une réattribution. Motif : {reason}"
         )
 
-        return Response(PairingSerializer(pairing).data, status=status.HTTP_200_OK)
+        return Response(PairingSerializer(pairing, context={'request': request}).data, status=status.HTTP_200_OK)
 
