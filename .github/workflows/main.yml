@@ -54,8 +54,8 @@ jobs:
       - name: Installer les dépendances
         run: npm ci
 
-      - name: Lancer les tests Vitest
-        run: npm test
+      - name: Lancer les tests Vitest et vérifier le build
+        run: npm test && npm run build
 
   deploy:
     needs: [test-backend, test-frontend]
@@ -104,11 +104,17 @@ jobs:
 
             if command -v systemctl >/dev/null 2>&1; then
               for svc in benevolat gunicorn; do
-                if systemctl list-unit-files "${svc}.service" >/dev/null 2>&1; then
-                  sudo -n systemctl restart "$svc" || true
+                if systemctl list-unit-files "${svc}.service" --no-legend 2>/dev/null | grep -q .; then
+                  if ! sudo -n systemctl restart "$svc"; then
+                    echo "Erreur : autorise sudo -n systemctl restart $svc via visudo."
+                    exit 1
+                  fi
                 fi
               done
-              sudo -n systemctl reload nginx || true
+              if ! sudo -n systemctl reload nginx; then
+                echo "Erreur : autorise sudo -n systemctl reload nginx via visudo."
+                exit 1
+              fi
             fi
           '
           

@@ -9,7 +9,7 @@ interface LogsAuditTabProps {
 
 export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
   const [source, setSource] = useState<'journal' | 'app' | 'nginx_error' | 'nginx_access'>('journal');
-  const [service, setService] = useState('benevolat');
+  const [service, setService] = useState('gunicorn');
   const [level, setLevel] = useState('');
   const [linesCount, setLinesCount] = useState(100);
   const [searchText, setSearchText] = useState('');
@@ -88,10 +88,10 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
               onChange={(e) => setService(e.target.value)}
               className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#12355B] bg-white"
             >
-              <option value="benevolat">Service: benevolat</option>
               <option value="gunicorn">Service: gunicorn</option>
               <option value="nginx">Service: nginx</option>
               <option value="postgresql">Service: postgresql</option>
+              <option value="benevolat">Service: benevolat</option>
             </select>
           )}
 

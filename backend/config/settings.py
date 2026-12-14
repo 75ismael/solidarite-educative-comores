@@ -195,5 +195,10 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
+        'admin_dashboard.audit': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
