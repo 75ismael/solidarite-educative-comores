@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Wrench,
@@ -18,20 +18,42 @@ export const MaintenancePage: React.FC = () => {
   const [checking, setChecking] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
+  const [customMessage, setCustomMessage] = useState<string>(
+    "Nous effectuons actuellement une mise à niveau technique de nos serveurs et de nos outils pédagogiques pour vous offrir un service toujours plus fluide et sécurisé."
+  );
+  const [estimatedDuration, setEstimatedDuration] = useState<string>(
+    "Interruption habituelle de moins de 30 minutes. Rétablissement rapide."
+  );
+
+  useEffect(() => {
+    apiClient
+      .get('/cms/status/')
+      .then((res) => {
+        if (res.data?.maintenance_message) {
+          setCustomMessage(res.data.maintenance_message);
+        }
+        if (res.data?.estimated_duration) {
+          setEstimatedDuration(`Durée estimée : ${res.data.estimated_duration}`);
+        }
+      })
+      .catch(() => {
+        // Repli sur les messages par défaut si l'API est temporairement arrêtée
+      });
+  }, []);
 
   const checkStatus = async () => {
     setChecking(true);
     setStatusMessage(null);
     try {
-      const res = await apiClient.get('/cms/metrics/');
-      if (res.status === 200) {
+      const statusRes = await apiClient.get('/cms/status/');
+      if (statusRes.status === 200 && statusRes.data?.maintenance_mode === false) {
         setIsOnline(true);
         setStatusMessage("Bonne nouvelle ! Les services sont de nouveau opérationnels. Vous pouvez naviguer sur le site.");
       } else {
         setIsOnline(false);
         setStatusMessage("L'intervention est toujours en cours. Merci pour votre patience.");
       }
-    } catch (err: any) {
+    } catch {
       setIsOnline(false);
       setStatusMessage("L'intervention est toujours en cours. Nos équipes finalisent la mise à jour.");
     } finally {
@@ -40,8 +62,12 @@ export const MaintenancePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12">
+    <div className="min-h-screen bg-white text-[#12355B] flex items-center justify-center px-4 sm:px-6 lg:px-8 py-12 antialiased">
       <div className="max-w-2xl w-full text-center space-y-8">
+        <div className="flex justify-center">
+          <img src="/logo.png" alt="JeMentore" className="h-12 w-auto object-contain" />
+        </div>
+
         {/* Badge Statut */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 text-amber-800 text-xs sm:text-sm font-semibold border border-amber-200 shadow-2xs">
           <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
@@ -59,7 +85,7 @@ export const MaintenancePage: React.FC = () => {
           </h1>
 
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl mx-auto">
-            Nous effectuons actuellement une mise à niveau technique de nos serveurs et de nos outils pédagogiques pour vous offrir un service toujours plus fluide et sécurisé.
+            {customMessage}
           </p>
         </div>
 
@@ -82,7 +108,7 @@ export const MaintenancePage: React.FC = () => {
             </div>
             <h3 className="font-bold text-xs sm:text-sm text-slate-900">Durée estimée</h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              Interruption habituelle de moins de 30 minutes. Rétablissement rapide.
+              {estimatedDuration}
             </p>
           </div>
 

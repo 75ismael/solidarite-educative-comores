@@ -43,6 +43,7 @@ export const App: React.FC = () => {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/maintenance" element={<MaintenancePage />} />
           <Route path="/" element={<Layout />}>
             <Route index element={<HomePage />} />
             <Route path="a-propos" element={<AboutPage />} />
@@ -58,7 +59,6 @@ export const App: React.FC = () => {
             <Route path="devenir-benevole" element={<ApplyVolunteerPage />} />
             <Route path="demande-soutien" element={<RequestSupportPage />} />
             <Route path="signalement-protection" element={<ConfidentialReportPage />} />
-            <Route path="maintenance" element={<MaintenancePage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="mot-de-passe-oublie" element={<ForgotPasswordPage />} />
             <Route path="reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />

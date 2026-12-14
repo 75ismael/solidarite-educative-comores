@@ -1,10 +1,59 @@
-import React from 'react';
-import { Outlet } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { ScrollProgressBar, ScrollLogoSpinner } from './Reveal';
+import { apiClient } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+
+const MAINTENANCE_EXEMPT_PREFIXES = [
+  '/maintenance',
+  '/login',
+  '/mot-de-passe-oublie',
+  '/reinitialiser-mot-de-passe',
+  '/confirmer-inscription',
+  '/dashboard',
+  '/admin-control',
+  '/coordination',
+  '/signalement-protection',
+];
 
 export const Layout: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { user, isLoading } = useAuth();
+
+  useEffect(() => {
+    if (isLoading) return;
+    const isExempt = MAINTENANCE_EXEMPT_PREFIXES.some((prefix) =>
+      location.pathname.startsWith(prefix)
+    );
+    if (isExempt) return;
+
+    const isPrivileged =
+      Boolean(user) &&
+      (user?.role === 'ADMIN' ||
+        user?.role === 'TECH' ||
+        Boolean(user?.is_staff) ||
+        Boolean(user?.is_superuser));
+    if (isPrivileged) return;
+
+    let cancelled = false;
+    apiClient
+      .get('/cms/status/')
+      .then((res) => {
+        if (!cancelled && res.data?.maintenance_mode) {
+          navigate('/maintenance', { replace: true });
+        }
+      })
+      .catch(() => {
+        // Ignorer si hors ligne
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.pathname, user, isLoading, navigate]);
+
   return (
     <div className="relative flex flex-col min-h-screen bg-white text-[#12355B] antialiased">
       <ScrollProgressBar />
