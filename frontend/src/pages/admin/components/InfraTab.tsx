@@ -69,6 +69,7 @@ export const InfraTab: React.FC<InfraTabProps> = ({
     }
   );
   const [savingStatus, setSavingStatus] = useState(false);
+  const [notifyUsers, setNotifyUsers] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   React.useEffect(() => {
@@ -102,9 +103,20 @@ export const InfraTab: React.FC<InfraTabProps> = ({
     setSavingStatus(true);
     setStatusFeedback(null);
     try {
-      const res = await apiClient.patch<SiteStatusData>('/cms/status/', form);
+      const res = await apiClient.patch<SiteStatusData & { notified_users_count?: number }>(
+        '/cms/status/',
+        { ...form, notify_users: notifyUsers }
+      );
       onSiteStatusUpdated(res.data);
-      setStatusFeedback({ ok: true, text: 'Paramètres système et mode maintenance enregistrés.' });
+      const count = res.data.notified_users_count || 0;
+      const notifyNote = notifyUsers
+        ? ` (${count} utilisateur(s) informé(s) par e-mail)`
+        : '';
+      setNotifyUsers(false);
+      setStatusFeedback({
+        ok: true,
+        text: `Paramètres système et mode maintenance enregistrés${notifyNote}.`,
+      });
       await onRefresh();
     } catch (err) {
       setStatusFeedback({ ok: false, text: formatApiError(err, 'Erreur lors de la sauvegarde.') });
@@ -355,6 +367,25 @@ export const InfraTab: React.FC<InfraTabProps> = ({
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B]"
               />
             </div>
+
+            <label className="flex items-start justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/80 cursor-pointer">
+              <div>
+                <div className="text-xs font-bold text-[#12355B]">
+                  Informer les utilisateurs par e-mail
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  {form.maintenance_mode
+                    ? 'Envoie un avis de mise en maintenance (en copie cachée) aux comptes actifs.'
+                    : 'Envoie un avis de fin de maintenance / remise en ligne aux comptes actifs.'}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={notifyUsers}
+                onChange={(e) => setNotifyUsers(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-[#0E7C86] cursor-pointer"
+              />
+            </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>

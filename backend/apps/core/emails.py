@@ -883,3 +883,93 @@ def send_password_reset_email(user, token: str, expiry_minutes: int = 60):
         preheader="Réinitialisation de votre mot de passe.",
     )
     return _send("[JeMentore] Réinitialisation de votre mot de passe", [user.email], spec)
+
+
+@_never_break
+def send_maintenance_status_notification(
+    maintenance_mode: bool,
+    message: str = '',
+    estimated_duration: str = '',
+) -> int:
+    """
+    Informe les utilisateurs actifs (en BCC par lots) de la mise en maintenance
+    ou de la remise en ligne de la plateforme. Retourne le nombre de destinataires notifiés.
+    """
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    raw_emails = (
+        User.objects.filter(is_active=True)
+        .exclude(email='')
+        .values_list('email', flat=True)
+    )
+    recipients = sorted({e.strip().lower() for e in raw_emails if e and '@' in e})
+    if not recipients:
+        return 0
+
+    if maintenance_mode:
+        subject = "[JeMentore] Maintenance programmée en cours"
+        details = []
+        if estimated_duration:
+            details.append(("Durée estimée", estimated_duration))
+        spec = dict(
+            greeting="Bonjour,",
+            intro=[
+                "La plateforme JeMentore est temporairement placée en mode maintenance afin d'effectuer une mise à jour technique.",
+                message or "Nos équipes finalisent l'intervention dans les meilleurs délais.",
+            ],
+            details=details,
+            outro=[
+                "Vos données, dossiers et séances planifiées restent intégralement préservés.",
+                "Merci pour votre patience et votre confiance.",
+            ],
+            signature="L'équipe JeMentore (jementore.fr)",
+            footer="E-mail d'information envoyé aux membres JeMentore.",
+            preheader="Maintenance temporaire de la plateforme JeMentore.",
+        )
+    else:
+        subject = "[JeMentore] Maintenance achevée — Plateforme de nouveau en ligne"
+        spec = dict(
+            greeting="Bonjour,",
+            intro=[
+                "La maintenance technique de la plateforme JeMentore est désormais achevée.",
+                "Tous les services sont de nouveau pleinement accessibles.",
+            ],
+            cta=("Accéder à JeMentore", _url('/')),
+            outro=["Merci pour votre patience. À très bientôt sur la plateforme !"],
+            signature="L'équipe JeMentore (jementore.fr)",
+            footer="E-mail d'information envoyé aux membres JeMentore.",
+            preheader="La plateforme JeMentore est de nouveau en ligne.",
+        )
+
+    try:
+        text, html = _build_email(**spec)
+    except Exception:
+        logger.exception("Construction du HTML impossible pour '%s' : envoi en texte brut", subject)
+        text, html = _plain_fallback(spec), None
+
+    sender = _get_noreply_sender()
+    pure_sender = _extract_pure_email(sender)
+    clean_subj = _clean_subject(subject)
+    notified = 0
+    batch_size = 50
+
+    for i in range(0, len(recipients), batch_size):
+        batch = recipients[i : i + batch_size]
+        try:
+            email_msg = EmailMultiAlternatives(
+                subject=clean_subj,
+                body=text,
+                from_email=sender,
+                to=[pure_sender],
+                bcc=batch,
+            )
+            if html:
+                email_msg.attach_alternative(html, 'text/html')
+            email_msg.send(fail_silently=False)
+            notified += len(batch)
+        except Exception as exc:
+            logger.error("Erreur d'envoi notification maintenance (lot %s) : %s", i, exc)
+
+    logger.info("Notification maintenance (%s) envoyée à %d utilisateur(s).", maintenance_mode, notified)
+    return notified

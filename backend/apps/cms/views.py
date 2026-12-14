@@ -21,7 +21,10 @@ from apps.matching.models import Pairing
 from apps.volunteering.models import VolunteerProfile
 from apps.sessions_track.models import TutoringSession, SessionReport
 from apps.finance.models import Donation, Expense
-from apps.core.emails import send_contact_message_notification
+from apps.core.emails import (
+    send_contact_message_notification,
+    send_maintenance_status_notification,
+)
 
 class PageContentView(generics.RetrieveAPIView):
     queryset = PageContent.objects.filter(is_published=True)
@@ -251,9 +254,18 @@ class SiteStatusView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
         status_obj = SiteStatus.get_solo()
+        raw_notify = request.data.get('notify_users', False)
+        notify_users = raw_notify if isinstance(raw_notify, bool) else str(raw_notify).lower() in ('1', 'true', 'yes')
         serializer = SiteStatusSerializer(status_obj, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save()
+            updated_obj = serializer.save()
+            notified_count = 0
+            if notify_users:
+                notified_count = send_maintenance_status_notification(
+                    maintenance_mode=updated_obj.maintenance_mode,
+                    message=updated_obj.maintenance_message,
+                    estimated_duration=updated_obj.estimated_duration,
+                ) or 0
             try:
                 from apps.admin_dashboard.services import record_admin_audit
                 record_admin_audit(
@@ -261,11 +273,16 @@ class SiteStatusView(APIView):
                     action='site.maintenance_toggle',
                     target='SiteStatus',
                     status='OK',
-                    details=f"maintenance_mode={serializer.data.get('maintenance_mode')}",
+                    details=(
+                        f"maintenance_mode={serializer.data.get('maintenance_mode')}, "
+                        f"notify_users={notify_users}, notified={notified_count}"
+                    ),
                 )
             except Exception:
                 pass
-            return Response(serializer.data)
+            payload = dict(serializer.data)
+            payload['notified_users_count'] = notified_count
+            return Response(payload)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -172,3 +173,40 @@ class AdminDashboardAPITests(TestCase):
         self.assertTrue(
             any(log['action'] == 'site.maintenance_toggle' for log in res.data['recent_audit_logs'])
         )
+
+    def test_maintenance_optional_email_notifications(self):
+        self.client.force_authenticate(user=self.admin)
+        mail.outbox.clear()
+
+        # 1. Sans notify_users -> aucun e-mail envoyé
+        res_silent = self.client.patch(
+            '/api/cms/status/',
+            {'maintenance_mode': True, 'notify_users': False},
+            format='json',
+        )
+        self.assertEqual(res_silent.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_silent.data['notified_users_count'], 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # 2. Avec notify_users=True (mise en maintenance) -> 1 e-mail BCC aux 4 utilisateurs actifs
+        res_on = self.client.patch(
+            '/api/cms/status/',
+            {'maintenance_mode': True, 'estimated_duration': '20 minutes', 'notify_users': True},
+            format='json',
+        )
+        self.assertEqual(res_on.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_on.data['notified_users_count'], 4)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Maintenance programmée', mail.outbox[0].subject)
+        self.assertEqual(len(mail.outbox[0].bcc), 4)
+
+        # 3. Avec notify_users=True (maintenance achevée) -> 1 e-mail BCC de remise en ligne
+        res_off = self.client.patch(
+            '/api/cms/status/',
+            {'maintenance_mode': False, 'notify_users': True},
+            format='json',
+        )
+        self.assertEqual(res_off.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_off.data['notified_users_count'], 4)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('Maintenance achevée', mail.outbox[1].subject)

@@ -7,6 +7,7 @@ import { InfraTab } from './components/InfraTab';
 import { LogsAuditTab } from './components/LogsAuditTab';
 import { UsersTab } from './components/UsersTab';
 import { CmsTab } from './components/CmsTab';
+import { APP_VERSION } from '../../version';
 import {
   Activity,
   AlertTriangle,
@@ -110,6 +111,9 @@ export const AdminControlDashboard: React.FC = () => {
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#12355B] text-white">
                   <Activity className="w-3.5 h-3.5 text-[#FFB627]" />
                   Centre de Contrôle A à Z
+                </span>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-[#12355B] border border-slate-200">
+                  {APP_VERSION}
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${

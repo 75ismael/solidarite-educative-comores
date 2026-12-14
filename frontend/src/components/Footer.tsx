@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Reveal } from './Reveal';
 import { SocialLinks } from './SocialLinks';
+import { APP_VERSION } from '../version';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -179,7 +180,7 @@ export const Footer: React.FC = () => {
         {/* Barre inférieure : Copyright + Signature 4 couleurs du logo */}
         <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
           <p className="text-center sm:text-left">
-            © {new Date().getFullYear()} <strong className="text-white font-semibold">JeMentore</strong> (jementore.fr). Plateforme associative d'accompagnement scolaire solidaire.
+            © {new Date().getFullYear()} <strong className="text-white font-semibold">JeMentore</strong> (jementore.fr). Plateforme associative d'accompagnement scolaire solidaire. <span className="font-mono text-slate-400">• {APP_VERSION}</span>
           </p>
 
           <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">

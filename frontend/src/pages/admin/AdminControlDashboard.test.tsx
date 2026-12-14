@@ -236,6 +236,7 @@ describe('AdminControlDashboard', () => {
     );
 
     expect(await screen.findByText(/Pilotage Complet Plateforme/i)).toBeInTheDocument();
+    expect(screen.getByText('v0.3.0')).toBeInTheDocument();
     expect(screen.getByText('Site EN LIGNE')).toBeInTheDocument();
     expect(screen.getByText('42')).toBeInTheDocument();
 
@@ -244,6 +245,7 @@ describe('AdminControlDashboard', () => {
     expect(await screen.findByText('24.5%')).toBeInTheDocument();
     expect(screen.getByText('benevolat')).toBeInTheDocument();
     expect(screen.getByText('nginx')).toBeInTheDocument();
+    expect(screen.getByText(/Informer les utilisateurs par e-mail/i)).toBeInTheDocument();
 
     // Onglet Utilisateurs & Rôles
     await user.click(screen.getByRole('button', { name: /Utilisateurs & Rôles/i }));
