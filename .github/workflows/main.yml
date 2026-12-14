@@ -82,6 +82,34 @@ jobs:
             cd /home/ubuntu/solidarite-educative-comores
             git fetch origin main
             git reset --hard origin/main
+
+            if [ -x "./venv/bin/python" ]; then
+              PY="./venv/bin/python"
+              PIP="./venv/bin/pip"
+            elif [ -x "./backend/venv/bin/python" ]; then
+              PY="./backend/venv/bin/python"
+              PIP="./backend/venv/bin/pip"
+            else
+              PY="python3"
+              PIP="pip3"
+            fi
+
+            "$PIP" install -r backend/requirements.txt
+            "$PY" backend/manage.py migrate --noinput
+            "$PY" backend/manage.py collectstatic --noinput
+
+            cd frontend
+            npm ci || npm install
+            npm run build
+
+            if command -v systemctl >/dev/null 2>&1; then
+              for svc in benevolat gunicorn; do
+                if systemctl list-unit-files "${svc}.service" >/dev/null 2>&1; then
+                  sudo -n systemctl restart "$svc" || true
+                fi
+              done
+              sudo -n systemctl reload nginx || true
+            fi
           '
           
           
