@@ -17,6 +17,7 @@ urlpatterns = [
     path('api/sessions/', include('apps.sessions_track.urls')),
     path('api/safeguarding/', include('apps.safeguarding.urls')),
     path('api/finance/', include('apps.finance.urls')),
+    path('api/admin-dashboard/', include('apps.admin_dashboard.urls')),
 ]
 
 if settings.DEBUG:

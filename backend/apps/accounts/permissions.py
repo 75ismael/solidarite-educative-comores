@@ -1,5 +1,16 @@
 from rest_framework import permissions
 
+class IsAdminOrTech(permissions.BasePermission):
+    """Autorise uniquement les administrateurs, l'équipe technique, staff ou superuser."""
+    def has_permission(self, request, view):
+        u = request.user
+        return bool(
+            u
+            and u.is_authenticated
+            and (getattr(u, 'role', '') in ['TECH', 'ADMIN'] or u.is_staff or u.is_superuser)
+        )
+
+
 class IsAdminOrCoordinator(permissions.BasePermission):
     def has_permission(self, request, view):
         return bool(

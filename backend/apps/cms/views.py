@@ -254,6 +254,17 @@ class SiteStatusView(APIView):
         serializer = SiteStatusSerializer(status_obj, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            try:
+                from apps.admin_dashboard.services import record_admin_audit
+                record_admin_audit(
+                    request,
+                    action='site.maintenance_toggle',
+                    target='SiteStatus',
+                    status='OK',
+                    details=f"maintenance_mode={serializer.data.get('maintenance_mode')}",
+                )
+            except Exception:
+                pass
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

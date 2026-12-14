@@ -194,7 +194,13 @@ export const Navbar: React.FC = () => {
       ? 'Portail Bénévole'
       : user?.role === 'COORDINATOR'
       ? 'Coordination'
-      : user?.role === 'PARENT'
+      : user?.role === 'ADMIN'
+      ? 'Contrôle Admin'
+      : user?.role === 'TECH'
+      ? 'Contrôle Tech'
+      : user?.role === 'SAFEGUARDING_OFFICER'
+      ? 'Protection'
+      : user?.role === 'PARENT' || user?.role === 'TEACHER'
       ? 'Espace Famille'
       : 'Mon compte';
 

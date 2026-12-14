@@ -1,0 +1,374 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { apiClient, formatApiError } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+import { PlatformActivity, ServerStats, ServicesResponse, SiteStatusData } from './adminTypes';
+import { InfraTab } from './components/InfraTab';
+import { LogsAuditTab } from './components/LogsAuditTab';
+import { UsersTab } from './components/UsersTab';
+import { CmsTab } from './components/CmsTab';
+import {
+  Activity,
+  AlertTriangle,
+  BookOpen,
+  Briefcase,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  GraduationCap,
+  HeartHandshake,
+  LayoutDashboard,
+  RefreshCw,
+  Server,
+  ShieldAlert,
+  Users,
+  Wallet,
+} from 'lucide-react';
+
+type AdminTab = 'overview' | 'infra' | 'logs' | 'users' | 'cms';
+
+export const AdminControlDashboard: React.FC = () => {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [stats, setStats] = useState<ServerStats | null>(null);
+  const [services, setServices] = useState<ServicesResponse | null>(null);
+  const [activity, setActivity] = useState<PlatformActivity | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [error, setError] = useState('');
+
+  const fetchAll = useCallback(async (isBackground = false) => {
+    if (!isBackground) setRefreshing(true);
+    setError('');
+    try {
+      const [statsRes, servicesRes, activityRes] = await Promise.all([
+        apiClient.get<ServerStats>('/admin-dashboard/stats/'),
+        apiClient.get<ServicesResponse>('/admin-dashboard/services/'),
+        apiClient.get<PlatformActivity>('/admin-dashboard/activity/'),
+      ]);
+      setStats(statsRes.data);
+      setServices(servicesRes.data);
+      setActivity(activityRes.data);
+    } catch (err) {
+      setError(formatApiError(err, 'Erreur lors du chargement du centre de contrôle.'));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchAll();
+  }, [fetchAll]);
+
+  useEffect(() => {
+    if (!autoRefresh) return undefined;
+    const timer = window.setInterval(() => {
+      void fetchAll(true);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [autoRefresh, fetchAll]);
+
+  const handleSiteStatusUpdated = (next: SiteStatusData) => {
+    setActivity((prev) => (prev ? { ...prev, site_status: next } : prev));
+  };
+
+  const maxDailySignup = Math.max(
+    1,
+    ...(activity?.users.signups_by_day || []).map((d) => d.signups)
+  );
+
+  const tabs: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'overview', label: 'Vue globale', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'infra', label: 'Serveur & Services', icon: <Server className="w-4 h-4" /> },
+    { id: 'logs', label: 'Journaux & Audit', icon: <FileText className="w-4 h-4" /> },
+    { id: 'users', label: 'Utilisateurs & Rôles', icon: <Users className="w-4 h-4" /> },
+    { id: 'cms', label: 'CMS & Contenu', icon: <BookOpen className="w-4 h-4" /> },
+  ];
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 bg-[#F7FAFC] text-slate-600 text-sm">
+        <div className="w-8 h-8 border-[3px] border-[#0E7C86]/25 border-t-[#0E7C86] rounded-full animate-spin" />
+        <span className="font-medium">Chargement du Centre de Contrôle JeMentore...</span>
+      </div>
+    );
+  }
+
+  const maintenanceActive = Boolean(activity?.site_status?.maintenance_mode);
+
+  return (
+    <div className="min-h-screen bg-[#F7FAFC] py-6 sm:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        {/* En-tête Centre de Contrôle */}
+        <div className="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
+          <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
+          <div className="p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#12355B] text-white">
+                  <Activity className="w-3.5 h-3.5 text-[#FFB627]" />
+                  Centre de Contrôle A à Z
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
+                    maintenanceActive
+                      ? 'bg-rose-50 text-[#D95338] border-rose-200'
+                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  }`}
+                >
+                  {maintenanceActive ? (
+                    <>
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      Site en MAINTENANCE
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Site EN LIGNE
+                    </>
+                  )}
+                </span>
+                <span className="text-xs text-slate-500 font-medium">
+                  Connecté : <strong>{user?.first_name || user?.email}</strong> ({user?.role_display || user?.role})
+                </span>
+              </div>
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#12355B]">
+                Pilotage Complet Plateforme &amp; Infrastructure
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-[#12355B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoRefresh}
+                  onChange={(e) => setAutoRefresh(e.target.checked)}
+                  className="accent-[#0E7C86]"
+                />
+                Auto 15s
+              </label>
+
+              <button
+                type="button"
+                onClick={() => void fetchAll()}
+                disabled={refreshing}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold transition-colors"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+                Actualiser
+              </button>
+
+              <Link
+                to="/coordination"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
+              >
+                <HeartHandshake className="w-3.5 h-3.5 text-[#0E7C86]" />
+                Espace Coordination
+              </Link>
+
+              <a
+                href="/admin/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
+              >
+                Django Admin
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+
+          {/* Barre d'onglets */}
+          <div className="px-5 sm:px-7 pb-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  activeTab === tab.id
+                    ? 'bg-[#12355B] text-white shadow-sm'
+                    : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
+                }`}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800">
+            {error}
+          </div>
+        )}
+
+        {/* Contenu par onglet */}
+        {activeTab === 'overview' && activity && (
+          <div className="space-y-6">
+            {/* Cartes KPI 360° */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Utilisateurs</span>
+                  <Users className="w-4 h-4 text-[#0E7C86]" />
+                </div>
+                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.users.total}
+                </div>
+                <p className="text-xs text-slate-500">
+                  +{activity.users.signups_7d} inscrits (7j) • {activity.users.active_7d} actifs (7j) •{' '}
+                  {activity.users.verified} vérifiés
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Élèves &amp; Demandes</span>
+                  <GraduationCap className="w-4 h-4 text-[#12355B]" />
+                </div>
+                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.pedagogy.students_total} élèves
+                </div>
+                <p className="text-xs text-slate-500">
+                  {activity.pedagogy.requests_pending} en attente • {activity.pedagogy.requests_matched} appairées •{' '}
+                  {activity.pedagogy.objectives_achieved}/{activity.pedagogy.objectives_total} objectifs atteints
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Bénévoles &amp; Missions</span>
+                  <Briefcase className="w-4 h-4 text-[#FFB627]" />
+                </div>
+                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.volunteering.volunteers_verified} / {activity.volunteering.volunteers_total} vérifiés
+                </div>
+                <p className="text-xs text-slate-500">
+                  {activity.volunteering.volunteers_pending} candidatures en attente •{' '}
+                  {activity.volunteering.missions_open} missions ouvertes
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Binômes &amp; Séances</span>
+                  <HeartHandshake className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.matching.pairings_active} binômes actifs
+                </div>
+                <p className="text-xs text-slate-500">
+                  {activity.matching.sessions_completed} / {activity.matching.sessions_total} séances complétées
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Protection &amp; Alertes</span>
+                  <ShieldAlert className="w-4 h-4 text-[#D95338]" />
+                </div>
+                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.safeguarding.alerts_unresolved} alertes ouvertes
+                </div>
+                <p className="text-xs text-slate-500">
+                  {activity.safeguarding.reports_open} signalements confidentiels en cours
+                </p>
+              </div>
+
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-slate-500">Finances &amp; CMS</span>
+                  <Wallet className="w-4 h-4 text-[#0E7C86]" />
+                </div>
+                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.finance.donations_received_eur.toLocaleString('fr-FR')} € reçus
+                </div>
+                <p className="text-xs text-slate-500">
+                  {activity.cms.contacts_unaddressed} messages contact à traiter •{' '}
+                  {activity.cms.partners_pending} partenaires en attente
+                </p>
+              </div>
+            </div>
+
+            {/* Graphique 14 jours + Répartition par rôle */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+                <h3 className="font-display font-bold text-[#12355B] mb-1">
+                  Inscriptions sur les 14 derniers jours
+                </h3>
+                <p className="text-xs text-slate-500 mb-5">Évolution quotidienne des nouveaux comptes</p>
+                <div className="h-44 flex items-end gap-2">
+                  {activity.users.signups_by_day.map((d) => {
+                    const heightPct = Math.round((d.signups / maxDailySignup) * 100);
+                    return (
+                      <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5 group">
+                        <span className="text-[10px] font-bold text-[#12355B] opacity-80">
+                          {d.signups > 0 ? d.signups : ''}
+                        </span>
+                        <div className="w-full h-32 flex items-end bg-slate-100 rounded-lg overflow-hidden">
+                          <div
+                            className="w-full bg-[#0E7C86] group-hover:bg-[#12355B] transition-all rounded-t-md"
+                            style={{ height: `${Math.max(heightPct, d.signups > 0 ? 12 : 4)}%` }}
+                            title={`${d.date} : ${d.signups} inscription(s)`}
+                          />
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {d.date.slice(5)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+                <h3 className="font-display font-bold text-[#12355B] mb-1">Répartition par rôle</h3>
+                <p className="text-xs text-slate-500 mb-4">Distribution des comptes de la plateforme</p>
+                <div className="space-y-3">
+                  {activity.users.by_role.map((row) => {
+                    const pct = activity.users.total
+                      ? Math.round((row.count / activity.users.total) * 100)
+                      : 0;
+                    return (
+                      <div key={row.role} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-[#12355B]">{row.label}</span>
+                          <span className="text-slate-500 font-mono">
+                            {row.count} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-[#12355B]" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'infra' && (
+          <InfraTab
+            stats={stats}
+            services={services}
+            siteStatus={activity?.site_status || null}
+            onRefresh={() => fetchAll()}
+            onSiteStatusUpdated={handleSiteStatusUpdated}
+          />
+        )}
+
+        {activeTab === 'logs' && <LogsAuditTab auditLogs={activity?.recent_audit_logs || []} />}
+
+        {activeTab === 'users' && <UsersTab />}
+
+        {activeTab === 'cms' && <CmsTab />}
+      </div>
+    </div>
+  );
+};

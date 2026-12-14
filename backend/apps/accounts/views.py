@@ -615,6 +615,17 @@ class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
         target.refresh_from_db()
         if not target.is_active:
             _revoke_all_user_tokens(target)
+        try:
+            from apps.admin_dashboard.services import record_admin_audit
+            record_admin_audit(
+                request,
+                action='user.update',
+                target=target.email,
+                status='OK',
+                details=f"role={target.role}, active={target.is_active}, verified={target.is_verified}",
+            )
+        except Exception:
+            pass
         return response
 
     def destroy(self, request, *args, **kwargs):
@@ -629,4 +640,11 @@ class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
                 {'detail': 'Action non autorisée sur un compte super-administrateur.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        return super().destroy(request, *args, **kwargs)
+        target_email = target.email
+        res = super().destroy(request, *args, **kwargs)
+        try:
+            from apps.admin_dashboard.services import record_admin_audit
+            record_admin_audit(request, action='user.delete', target=target_email, status='OK')
+        except Exception:
+            pass
+        return res

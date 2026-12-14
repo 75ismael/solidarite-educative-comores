@@ -6,6 +6,7 @@ export type UserRole =
   | 'COORDINATOR'
   | 'SAFEGUARDING_OFFICER'
   | 'FINANCIAL_OFFICER'
+  | 'TECH'
   | 'ADMIN';
 
 export type Island = 'NGAZIDJA' | 'NDZUWANI' | 'MWALI' | 'FRANCE' | 'AUTRE';
@@ -22,10 +23,13 @@ export interface User {
   island: Island;
   island_display: string;
   city?: string;
+  email_verified?: boolean;
   is_verified: boolean;
   safeguarding_signed: boolean;
   bio?: string;
   date_joined: string;
+  is_staff?: boolean;
+  is_superuser?: boolean;
 }
 
 export interface Subject {

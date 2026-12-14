@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'apps.sessions_track',
     'apps.safeguarding',
     'apps.finance',
+    'apps.admin_dashboard',
 ]
 
 MIDDLEWARE = [

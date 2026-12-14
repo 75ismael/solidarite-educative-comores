@@ -18,6 +18,7 @@ class MaintenanceMiddleware:
         '/api/auth/',
         '/api/cms/status/',
         '/api/safeguarding/',
+        '/api/admin-dashboard/',
     )
 
     def __init__(self, get_response):

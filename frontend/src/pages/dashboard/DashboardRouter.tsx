@@ -5,6 +5,7 @@ import { VolunteerDashboard } from '../volunteer/VolunteerDashboard';
 import { FamilyDashboard } from '../family/FamilyDashboard';
 import { CoordinatorDashboard } from '../coordinator/CoordinatorDashboard';
 import { SafeguardingDashboard } from '../safeguarding/SafeguardingDashboard';
+import { AdminControlDashboard } from '../admin/AdminControlDashboard';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 
 interface ErrorBoundaryProps {
@@ -83,6 +84,9 @@ export const DashboardRouter: React.FC = () => {
   }
 
   const renderDashboardByRole = () => {
+    if (user.role === 'ADMIN' || user.role === 'TECH' || user.is_superuser || user.is_staff) {
+      return <AdminControlDashboard />;
+    }
     switch (user.role) {
       case 'VOLUNTEER':
         return <VolunteerDashboard />;
@@ -90,7 +94,6 @@ export const DashboardRouter: React.FC = () => {
       case 'TEACHER':
         return <FamilyDashboard />;
       case 'COORDINATOR':
-      case 'ADMIN':
         return <CoordinatorDashboard />;
       case 'SAFEGUARDING_OFFICER':
         return <SafeguardingDashboard />;

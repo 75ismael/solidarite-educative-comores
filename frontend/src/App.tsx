@@ -20,8 +20,23 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
 import { DashboardRouter } from './pages/dashboard/DashboardRouter';
+import { AdminControlDashboard } from './pages/admin/AdminControlDashboard';
+import { CoordinatorDashboard } from './pages/coordinator/CoordinatorDashboard';
+import { useAuth } from './context/AuthContext';
 import { MaintenancePage } from './pages/public/MaintenancePage';
 import { PublishMissionPage } from './pages/public/PublishMissionPage';
+
+const RoleGuard: React.FC<{ allowedRoles: string[]; children: React.ReactNode }> = ({
+  allowedRoles,
+  children,
+}) => {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (!isAuthenticated || !user) return <Navigate to="/login" replace />;
+  const allowed =
+    allowedRoles.includes(user.role) || Boolean(user.is_superuser) || Boolean(user.is_staff);
+  return allowed ? <>{children}</> : <Navigate to="/dashboard" replace />;
+};
 
 export const App: React.FC = () => {
   return (
@@ -49,6 +64,22 @@ export const App: React.FC = () => {
             <Route path="reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
             <Route path="confirmer-inscription" element={<ConfirmEmailPage />} />
             <Route path="dashboard" element={<DashboardRouter />} />
+            <Route
+              path="admin-control"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'TECH']}>
+                  <AdminControlDashboard />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="coordination"
+              element={
+                <RoleGuard allowedRoles={['ADMIN', 'TECH', 'COORDINATOR']}>
+                  <CoordinatorDashboard />
+                </RoleGuard>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
