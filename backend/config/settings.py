@@ -163,8 +163,8 @@ DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'JeMentore <contact@jemento
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # Différenciation des adresses d'expédition et de réception par rôle
-EMAIL_FROM_NOREPLY = os.getenv('EMAIL_FROM_NOREPLY', f'Je Mentor (Ne pas répondre) <{DEFAULT_FROM_EMAIL.split("<")[-1].rstrip(">").strip()}>')
-EMAIL_FROM_CONTACT = os.getenv('EMAIL_FROM_CONTACT', f'Je Mentor Contact <{DEFAULT_FROM_EMAIL.split("<")[-1].rstrip(">").strip()}>')
+EMAIL_FROM_NOREPLY = os.getenv('EMAIL_FROM_NOREPLY', f'JeMentore (Ne pas répondre) <{DEFAULT_FROM_EMAIL.split("<")[-1].rstrip(">").strip()}>')
+EMAIL_FROM_CONTACT = os.getenv('EMAIL_FROM_CONTACT', f'JeMentore Contact <{DEFAULT_FROM_EMAIL.split("<")[-1].rstrip(">").strip()}>')
 
 EMAIL_TO_CONTACT = os.getenv('EMAIL_TO_CONTACT', 'contact@jementore.fr')
 EMAIL_TO_COORDINATION = os.getenv('EMAIL_TO_COORDINATION', EMAIL_TO_CONTACT)

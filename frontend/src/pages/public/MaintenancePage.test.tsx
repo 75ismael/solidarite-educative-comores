@@ -69,6 +69,10 @@ describe('MaintenancePage sans navbar ni footer', () => {
 
     expect(await screen.findByText(/Plateforme temporairement en maintenance/i)).toBeInTheDocument();
     expect(await screen.findByText(/Mise à jour serveur en cours\./i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: /Engrenages en rotation/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Vérification automatique dans/i)).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
   });

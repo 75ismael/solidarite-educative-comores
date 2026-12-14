@@ -39,18 +39,24 @@ export const Layout: React.FC = () => {
     if (isPrivileged) return;
 
     let cancelled = false;
-    apiClient
-      .get('/cms/status/')
-      .then((res) => {
-        if (!cancelled && res.data?.maintenance_mode) {
-          navigate('/maintenance', { replace: true });
-        }
-      })
-      .catch(() => {
-        // Ignorer si hors ligne
-      });
+    const checkMaintenance = () => {
+      apiClient
+        .get(`/cms/status/?_=${Date.now()}`)
+        .then((res) => {
+          if (!cancelled && res.data?.maintenance_mode) {
+            navigate('/maintenance', { replace: true });
+          }
+        })
+        .catch(() => {
+          // Ignorer si hors ligne
+        });
+    };
+
+    checkMaintenance();
+    const timer = window.setInterval(checkMaintenance, 20000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [location.pathname, user, isLoading, navigate]);
 

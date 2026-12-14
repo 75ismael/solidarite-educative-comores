@@ -104,6 +104,26 @@
   }
 }
 
+@keyframes jmSpinCw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes jmSpinCcw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+.jm-gear-cw {
+  transform-origin: center;
+  animation: jmSpinCw 10s linear infinite;
+}
+
+.jm-gear-ccw {
+  transform-origin: center;
+  animation: jmSpinCcw 7s linear infinite;
+}
+
 .jm-hero-enter {
   opacity: 0;
   animation: jmFadeUp 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -219,7 +239,9 @@
     transform: none !important;
   }
   .jm-float-slow,
-  .jm-watermark-drift {
+  .jm-watermark-drift,
+  .jm-gear-cw,
+  .jm-gear-ccw {
     animation: none !important;
   }
   .jm-reveal {

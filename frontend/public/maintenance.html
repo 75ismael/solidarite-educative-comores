@@ -189,7 +189,7 @@
 </main>
 
 <script>
-  var CHECK_EVERY_MS = 30000;
+  var CHECK_EVERY_MS = 10000;
   var RETURN_AT = null;
 
   var logo = document.getElementById('logo');
@@ -217,15 +217,18 @@
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
 
-    fetch('/?_=' + Date.now(), {
-      method: 'HEAD',
+    fetch('/api/cms/status/?_=' + Date.now(), {
+      method: 'GET',
       cache: 'no-store',
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (res) {
-      if (res.ok) {
+      if (!res.ok) return null;
+      return res.json();
+    }).then(function (data) {
+      if (data && data.maintenance_mode === false) {
         checkEl.className = 'check ok';
-        checkEl.textContent = 'Le site est de retour, redirection en cours…';
-        setTimeout(function () { window.location.reload(); }, 800);
+        checkEl.textContent = 'Le site est de retour, rechargement automatique…';
+        setTimeout(function () { window.location.replace('/'); }, 600);
       } else {
         notYet();
       }
@@ -238,11 +241,12 @@
   function notYet() {
     var n = new Date();
     checkEl.className = 'check';
-    checkEl.textContent = 'Toujours en maintenance (vérifié à ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ').';
+    checkEl.textContent = 'Toujours en maintenance (vérifié à ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ' — prochain contrôle dans 10s).';
   }
 
   document.getElementById('retry').addEventListener('click', probe);
   setInterval(probe, CHECK_EVERY_MS);
+  probe();
 </script>
 </body>
 </html>
