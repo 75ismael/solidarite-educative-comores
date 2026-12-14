@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { BrandLogo } from './BrandLogo';
 import {
   Menu,
   X,
@@ -231,9 +232,8 @@ export const Navbar: React.FC = () => {
               to="/"
               className="flex items-center shrink-0 group py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
             >
-              <img
-                src="/logo.png"
-                alt="JeMentore — Apprendre • Évoluer • Réussir"
+              <BrandLogo
+                variant="light"
                 className="h-9 sm:h-10 xl:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </Link>

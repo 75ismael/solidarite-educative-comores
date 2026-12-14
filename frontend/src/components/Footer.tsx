@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Reveal } from './Reveal';
 import { SocialLinks } from './SocialLinks';
+import { BrandLogo } from './BrandLogo';
 import { APP_VERSION } from '../version';
 import {
   ShieldCheck,
@@ -39,23 +40,12 @@ export const Footer: React.FC = () => {
             <Reveal variant="up" delay={0}>
             <Link
               to="/"
-              className="inline-flex items-center gap-3.5 group focus-visible:ring-2 focus-visible:ring-[#FFB627] rounded-2xl"
+              className="inline-flex items-center group focus-visible:ring-2 focus-visible:ring-[#FFB627] rounded-2xl"
             >
-              <div className="w-12 h-12 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105">
-                <img
-                  src="/logo-icon.png"
-                  alt="JeMentore"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div>
-                <div className="font-display text-xl font-bold text-white tracking-tight leading-tight">
-                  JeMentore
-                </div>
-                <div className="text-xs font-semibold text-[#FFB627] tracking-wide mt-0.5">
-                  Apprendre &bull; Évoluer &bull; Réussir
-                </div>
-              </div>
+              <BrandLogo
+                variant="dark"
+                className="h-11 sm:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+              />
             </Link>
 
             <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-sm">

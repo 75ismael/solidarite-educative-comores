@@ -24,6 +24,13 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'user', 'verification_status', 'verification_notes', 'created_at']
 
+
+class VolunteerProfileManageSerializer(VolunteerProfileSerializer):
+    """Sérialiseur utilisé par les coordinateurs et admins pour valider/rejeter un bénévole."""
+
+    class Meta(VolunteerProfileSerializer.Meta):
+        read_only_fields = ['id', 'user', 'created_at']
+
 class PublicMissionSerializer(serializers.ModelSerializer):
     subject_name = serializers.CharField(source='subject.name', read_only=True)
     format_display = serializers.CharField(source='get_format_display', read_only=True)

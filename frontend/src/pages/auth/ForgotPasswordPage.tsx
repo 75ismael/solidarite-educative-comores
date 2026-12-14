@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiClient, formatApiError } from '../../api/client';
+import { BrandLogo } from '../../components/BrandLogo';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
 
 export const ForgotPasswordPage: React.FC = () => {
@@ -36,11 +37,7 @@ export const ForgotPasswordPage: React.FC = () => {
     <div className="max-w-md mx-auto px-4 py-12 space-y-6 text-slate-800">
       <div className="jm-hero-enter text-center space-y-2">
         <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
-          <img
-            src="/logo.png"
-            alt="JeMentore"
-            className="h-14 sm:h-16 w-auto mx-auto object-contain"
-          />
+          <BrandLogo variant="light" alt="JeMentore" className="h-14 sm:h-16 w-auto mx-auto object-contain" />
         </Link>
         <h1 className="text-2xl font-extrabold text-[#12355B] tracking-tight pt-2">
           Mot de passe oublié

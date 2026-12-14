@@ -157,11 +157,11 @@ export const CoordinatorDashboard: React.FC = () => {
 
   const handleValidateVolunteer = async (profileId: number, status: 'VERIFIED' | 'REJECTED') => {
     try {
-      await apiClient.patch(`/volunteering/profiles/${profileId}/`, {
+      const res = await apiClient.patch<VolunteerProfile>(`/volunteering/profiles/${profileId}/`, {
         verification_status: status,
       });
       setVolunteerProfiles((prev) =>
-        prev.map((p) => (p.id === profileId ? { ...p, verification_status: status } : p))
+        prev.map((p) => (p.id === profileId ? res.data : p))
       );
     } catch (err) {
       alert("Erreur lors de la mise à jour du profil bénévole.");

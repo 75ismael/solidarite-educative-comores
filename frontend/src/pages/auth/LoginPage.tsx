@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient, formatApiError } from '../../api/client';
 import { getDeviceId } from '../../utils/device';
+import { BrandLogo } from '../../components/BrandLogo';
 import {
   Lock,
   Mail,
@@ -242,11 +243,7 @@ export const LoginPage: React.FC = () => {
       {/* En-tête centré avec logo */}
       <div className="jm-hero-enter text-center space-y-2.5">
         <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
-          <img
-            src="/logo.png"
-            alt="JeMentore"
-            className="h-14 w-auto mx-auto object-contain"
-          />
+          <BrandLogo variant="light" alt="JeMentore" className="h-14 w-auto mx-auto object-contain" />
         </Link>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B] tracking-tight pt-1">
           {step === 'otp' ? 'Vérification de sécurité' : 'Connexion à votre espace'}

@@ -1,9 +1,11 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.accounts.permissions import IsAdminOrCoordinator
 from .models import VolunteerProfile, PublicMission, MissionApplication
 from .serializers import (
     VolunteerProfileSerializer,
+    VolunteerProfileManageSerializer,
     PublicMissionSerializer,
     MissionApplicationSerializer,
     MissionApplicationManageSerializer,
@@ -47,13 +49,17 @@ from apps.core.emails import (
 
 class VolunteerProfileDetailView(generics.RetrieveUpdateAPIView):
     queryset = VolunteerProfile.objects.all()
-    serializer_class = VolunteerProfileSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = VolunteerProfileManageSerializer
+    permission_classes = [IsAdminOrCoordinator]
 
     def perform_update(self, serializer):
         old_status = self.get_object().verification_status
         profile = serializer.save()
-        if old_status != VolunteerProfile.VerificationStatus.VERIFIED and profile.verification_status == VolunteerProfile.VerificationStatus.VERIFIED:
+        should_be_verified = profile.verification_status == VolunteerProfile.VerificationStatus.VERIFIED
+        if profile.user.is_verified != should_be_verified:
+            profile.user.is_verified = should_be_verified
+            profile.user.save(update_fields=['is_verified'])
+        if old_status != VolunteerProfile.VerificationStatus.VERIFIED and should_be_verified:
             send_volunteer_verified_notification(profile)
 
 class IsMissionManagerOrReadOnly(permissions.BasePermission):

@@ -9,6 +9,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { apiClient } from '../../api/client';
+import { BrandLogo } from '../../components/BrandLogo';
 
 const AUTO_CHECK_SECONDS = 10;
 
@@ -85,7 +86,7 @@ export const MaintenancePage: React.FC = () => {
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10">
         <div className="max-w-2xl w-full bg-white border border-slate-200/90 rounded-3xl shadow-[0_24px_60px_-22px_rgba(18,53,91,0.16)] p-6 sm:p-10 text-center space-y-6">
           <div className="flex justify-center">
-            <img src="/logo.png" alt="JeMentore" className="h-12 w-auto object-contain" />
+            <BrandLogo variant="light" alt="JeMentore" className="h-12 w-auto object-contain" />
           </div>
 
           {/* Engrenages animés (dents qui circulent) */}
