@@ -3,7 +3,20 @@ from django.db.models import Sum, Count
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone, SiteStatus
+from .models import (
+    PageContent,
+    Article,
+    KeyMetric,
+    Testimonial,
+    FAQItem,
+    ContactMessage,
+    Partner,
+    Milestone,
+    SiteStatus,
+    SiteSettings,
+    BoardMember,
+    HeroSlide,
+)
 from .serializers import (
     PageContentSerializer,
     ArticleSerializer,
@@ -15,6 +28,9 @@ from .serializers import (
     PartnerSerializer,
     MilestoneSerializer,
     SiteStatusSerializer,
+    SiteSettingsSerializer,
+    BoardMemberSerializer,
+    HeroSlideSerializer,
 )
 from apps.pedagogy.models import Student, Subject
 from apps.matching.models import Pairing
@@ -359,3 +375,82 @@ class ManageMilestoneListCreateView(_BaseCmsManageList):
 class ManageMilestoneDetailView(_BaseCmsManageDetail):
     queryset = Milestone.objects.all()
     serializer_class = MilestoneSerializer
+
+
+class SiteSettingsView(APIView):
+    """Lecture publique des contenus éditoriaux & visuels du site (stockés en base)."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        settings_obj = SiteSettings.get_solo()
+        return Response(SiteSettingsSerializer(settings_obj).data)
+
+
+class ManageSiteSettingsView(APIView):
+    """Mise à jour CMS complète de la page d'accueil et des paramètres globaux."""
+
+    permission_classes = [IsCmsManager]
+
+    def get(self, request):
+        settings_obj = SiteSettings.get_solo()
+        return Response(SiteSettingsSerializer(settings_obj).data)
+
+    def put(self, request):
+        return self._update(request, partial=False)
+
+    def patch(self, request):
+        return self._update(request, partial=True)
+
+    def _update(self, request, partial: bool):
+        settings_obj = SiteSettings.get_solo()
+        serializer = SiteSettingsSerializer(settings_obj, data=request.data, partial=partial)
+        if serializer.is_valid():
+            serializer.save()
+            try:
+                from apps.admin_dashboard.services import record_admin_audit
+                record_admin_audit(
+                    request,
+                    action='cms.settings_update',
+                    target='SiteSettings',
+                    status='OK',
+                    details=', '.join(sorted(request.data.keys()))[:300],
+                )
+            except Exception:
+                pass
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class BoardMemberListView(generics.ListAPIView):
+    queryset = BoardMember.objects.filter(is_active=True).select_related('user')
+    serializer_class = BoardMemberSerializer
+    permission_classes = [permissions.AllowAny]
+    pagination_class = None
+
+
+class ManageBoardMemberListCreateView(_BaseCmsManageList):
+    queryset = BoardMember.objects.all().select_related('user').order_by('order', 'id')
+    serializer_class = BoardMemberSerializer
+
+
+class ManageBoardMemberDetailView(_BaseCmsManageDetail):
+    queryset = BoardMember.objects.all().select_related('user')
+    serializer_class = BoardMemberSerializer
+
+
+class HeroSlideListView(generics.ListAPIView):
+    queryset = HeroSlide.objects.filter(is_active=True)
+    serializer_class = HeroSlideSerializer
+    permission_classes = [permissions.AllowAny]
+    pagination_class = None
+
+
+class ManageHeroSlideListCreateView(_BaseCmsManageList):
+    queryset = HeroSlide.objects.all().order_by('order', 'id')
+    serializer_class = HeroSlideSerializer
+
+
+class ManageHeroSlideDetailView(_BaseCmsManageDetail):
+    queryset = HeroSlide.objects.all()
+    serializer_class = HeroSlideSerializer

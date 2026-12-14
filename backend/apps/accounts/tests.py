@@ -1,8 +1,12 @@
+from io import BytesIO
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework import status
 from django.contrib.auth import get_user_model
+from apps.accounts.models import TrustedDevice
 from apps.matching.services import calculate_match_suggestions
 from apps.pedagogy.models import Subject, Student, SupportRequest
 from apps.volunteering.models import VolunteerProfile
@@ -20,8 +24,9 @@ class EducationalPlatformTests(TestCase):
         )
         self.coordinator = User.objects.create_user(
             email='coord@test.km', username='coord_test', password='password123',
-            role=User.Role.COORDINATOR
+            role=User.Role.COORDINATOR, email_verified=True
         )
+        TrustedDevice.objects.create(user=self.coordinator, device_id='coord-dev-1')
         self.volunteer = User.objects.create_user(
             email='vol@test.km', username='vol_test', password='password123',
             role=User.Role.VOLUNTEER, island=User.Island.NGAZIDJA
@@ -67,7 +72,8 @@ class EducationalPlatformTests(TestCase):
     def test_jwt_login(self):
         response = self.client.post('/api/auth/login/', {
             'email': 'coord@test.km',
-            'password': 'password123'
+            'password': 'password123',
+            'device_id': 'coord-dev-1',
         })
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn('access', response.data)
@@ -107,15 +113,11 @@ class EducationalPlatformTests(TestCase):
             'city': 'Mutsamudu'
         })
         self.assertEqual(reg_res.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(reg_res.data['role'], 'VOLUNTEER')
+        self.assertEqual(reg_res.data['user']['role'], 'VOLUNTEER')
+        self.assertTrue(reg_res.data['requires_email_confirmation'])
 
-        # 2. Login
-        login_res = self.client.post('/api/auth/login/', {
-            'email': 'nouveau_benevole@test.km',
-            'password': 'password123'
-        })
-        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
-        token = login_res.data['access']
+        # 2. Authentification avec le jeton délivré à l'inscription
+        token = reg_res.data['access']
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
 
         # 3. Signature Charte
@@ -148,4 +150,43 @@ class EducationalPlatformTests(TestCase):
         })
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('email', res.data)
+
+    def test_user_can_edit_profile_and_photo(self):
+        self.client.force_authenticate(user=self.parent)
+
+        import tempfile
+        from django.test import override_settings
+
+        buf = BytesIO()
+        Image.new('RGB', (20, 20), color='teal').save(buf, format='PNG')
+        buf.seek(0)
+        avatar_file = SimpleUploadedFile('avatar.png', buf.read(), content_type='image/png')
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                patch_res = self.client.patch(
+                    '/api/auth/me/',
+                    {
+                        'first_name': 'Nadia',
+                        'last_name': 'Hachim',
+                        'phone': '+269 331 00 11',
+                        'island': 'MWALI',
+                        'city': 'Fomboni',
+                        'bio': 'Parent engagée à Mohéli.',
+                        'avatar': avatar_file,
+                    },
+                    format='multipart',
+                )
+                self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(patch_res.data['first_name'], 'Nadia')
+                self.assertEqual(patch_res.data['city'], 'Fomboni')
+                self.assertTrue(patch_res.data['avatar_display'].startswith('/media/avatars/'))
+
+                remove_res = self.client.patch(
+                    '/api/auth/me/',
+                    {'remove_avatar': True},
+                    format='json',
+                )
+                self.assertEqual(remove_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(remove_res.data['avatar_display'], '')
 

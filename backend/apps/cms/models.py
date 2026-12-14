@@ -1,4 +1,5 @@
 import uuid
+from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
 
@@ -56,6 +57,7 @@ class KeyMetric(models.Model):
     label = models.CharField('Intitulé', max_length=100)
     value = models.CharField('Valeur (ex: 120+, 95%)', max_length=50)
     icon = models.CharField('Nom d\'icône (ex: Users, BookOpen, Heart, Award)', max_length=50, default='BookOpen')
+    image_url = models.CharField('Image illustrative (URL ou /images/...)', max_length=500, blank=True)
     description = models.CharField('Explication complémentaire', max_length=200, blank=True)
     order = models.PositiveIntegerField('Ordre d\'affichage', default=0)
     is_active = models.BooleanField('Actif', default=True)
@@ -240,3 +242,209 @@ class SiteStatus(models.Model):
 
     def __str__(self):
         return "🔴 Site en MAINTENANCE" if self.maintenance_mode else "🟢 Site EN LIGNE"
+
+
+class SiteSettings(models.Model):
+    """Contenus et visuels éditables de la page d'accueil et du site public (stockés en base)."""
+
+    # 1. Hero Accueil
+    hero_badge = models.CharField(
+        'Badge Hero',
+        max_length=160,
+        default='Programme Pilote 2026 • Coordination France – Comores',
+    )
+    hero_title = models.CharField(
+        'Titre principal Hero',
+        max_length=240,
+        default='Offrons un soutien scolaire bienveillant et gratuit.',
+    )
+    hero_subtitle = models.TextField(
+        'Sous-titre Hero',
+        default=(
+            'Nous mettons en relation des élèves du primaire, collège et lycée avec des bénévoles engagés '
+            '(étudiants, enseignants, diaspora) pour un accompagnement méthodique, régulier et sécurisé.'
+        ),
+    )
+    hero_image = models.CharField('Photo Hero (URL ou /images/...)', max_length=500, default='/images/hero-mentoring.jpg')
+    hero_tag_left = models.CharField(
+        'Pastille Hero gauche',
+        max_length=140,
+        default='Accompagnement individualisé & bienveillant',
+    )
+    hero_tag_right = models.CharField(
+        'Pastille Hero droite',
+        max_length=140,
+        default='100% gratuit • Présentiel & Visio',
+    )
+
+    # 2. C'est quoi JeMentore ?
+    about_badge = models.CharField('Badge Présentation', max_length=120, default="C'est quoi JeMentore ?")
+    about_title = models.CharField(
+        'Titre Présentation',
+        max_length=240,
+        default='Un accompagnement scolaire solidaire, structuré et gratuit pour chaque élève',
+    )
+    about_content = models.TextField(
+        'Explication détaillée (séparer les paragraphes par une ligne vide)',
+        default=(
+            "JeMentore (Solidarité Éducative Comores) est une initiative associative qui met en relation des élèves "
+            "du primaire, du collège et du lycée aux Comores avec des mentors bénévoles qualifiés — étudiants, "
+            "enseignants et membres de la diaspora.\n\n"
+            "Chaque élève bénéficie d'un binôme adapté à son niveau, ses matières prioritaires et ses disponibilités, "
+            "en présentiel ou en visio légère pensée pour les connexions mobiles. Après chaque séance, un compte rendu "
+            "simple dans le carnet de liaison permet aux parents et aux coordinateurs de suivre les progrès semaine après semaine."
+        ),
+    )
+    about_image = models.CharField('Photo Présentation (URL ou /images/...)', max_length=500, default='/images/collaborative-learning.jpg')
+    about_badge_image = models.CharField(
+        'Étiquette sur photo Présentation',
+        max_length=140,
+        default='Ngazidja • Ndzuwani • Mwali • Diaspora',
+    )
+    about_caption = models.CharField(
+        'Légende photo Présentation',
+        max_length=260,
+        default='Des binômes vérifiés et accompagnés pour donner à chaque élève les mêmes chances de réussite.',
+    )
+
+    # 3. Message du directeur
+    director_name = models.CharField('Nom du directeur', max_length=120, default='Direction JeMentore')
+    director_role = models.CharField(
+        'Fonction du directeur',
+        max_length=180,
+        default='Directeur de la plateforme • Solidarité Éducative Comores',
+    )
+    director_photo = models.CharField(
+        'Photo portrait du directeur (URL ou /images/...)',
+        max_length=500,
+        default='/images/mentors-community.jpg',
+    )
+    director_quote = models.CharField(
+        'Citation forte du directeur',
+        max_length=320,
+        default="Aucun élève ne devrait être freiné dans sa réussite faute de moyens ou d'accompagnement.",
+    )
+    director_message = models.TextField(
+        'Message complet du directeur',
+        default=(
+            "Nous avons créé JeMentore avec une conviction simple : la solidarité entre les générations, les "
+            "enseignants sur place et la diaspora peut transformer durablement le parcours scolaire d'un enfant aux Comores.\n\n"
+            "Chaque heure donnée par un bénévole, chaque compte rendu partagé avec les parents et chaque don affecté "
+            "aux outils d'étude bâtissent un cadre exigeant, bienveillant et transparent au service de la jeunesse comorienne."
+        ),
+    )
+
+    # 4. Appel à participer (bas de page d'accueil)
+    cta_title = models.CharField(
+        'Titre Appel à participer',
+        max_length=240,
+        default='Vous souhaitez participer au projet ou inscrire un enfant ?',
+    )
+    cta_subtitle = models.TextField(
+        'Sous-titre Appel à participer',
+        default=(
+            "Que vous ayez 1 heure par semaine à offrir ou que votre enfant ait besoin d'aide pour réussir ses examens, "
+            "rejoignez notre communauté solidaire."
+        ),
+    )
+
+    # 5. Bannières & Liens globaux du site
+    families_image = models.CharField('Photo Familles / Soutien', max_length=500, default='/images/online-tutoring.jpg')
+    community_image = models.CharField('Photo Communauté (À propos)', max_length=500, default='/images/mentors-community.jpg')
+    success_image = models.CharField('Photo Réussite (Programmes)', max_length=500, default='/images/student-success.jpg')
+    donation_url = models.CharField('Lien cagnotte / don externe', max_length=500, blank=True, default='https://www.helloasso.com')
+    facebook_url = models.CharField('Lien Facebook', max_length=500, blank=True)
+    instagram_url = models.CharField('Lien Instagram', max_length=500, blank=True)
+    tiktok_url = models.CharField('Lien TikTok', max_length=500, blank=True)
+    youtube_url = models.CharField('Lien YouTube', max_length=500, blank=True)
+    updated_at = models.DateTimeField('Dernière mise à jour', auto_now=True)
+
+    class Meta:
+        verbose_name = 'Configuration CMS du site'
+        verbose_name_plural = 'Configuration CMS du site'
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return 'Configuration éditoriale & visuels JeMentore'
+
+
+class BoardMember(models.Model):
+    """Membre nommé au Bureau de l'association (lié à un compte inscrit et doté d'une fonction statutaire)."""
+
+    class Position(models.TextChoices):
+        PRESIDENT = 'PRESIDENT', 'Président(e)'
+        VICE_PRESIDENT = 'VICE_PRESIDENT', 'Vice-président(e)'
+        SECRETARY = 'SECRETARY', 'Secrétaire général(e)'
+        DEPUTY_SECRETARY = 'DEPUTY_SECRETARY', 'Secrétaire adjoint(e)'
+        TREASURER = 'TREASURER', 'Trésorier(ère)'
+        DEPUTY_TREASURER = 'DEPUTY_TREASURER', 'Trésorier(ère) adjoint(e)'
+        BOARD_MEMBER = 'BOARD_MEMBER', 'Membre du bureau / Responsable de pôle'
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='board_mandates',
+        verbose_name='Membre inscrit associé',
+    )
+    display_name = models.CharField('Nom complet affiché', max_length=150, blank=True)
+    position = models.CharField(
+        'Fonction au bureau',
+        max_length=30,
+        choices=Position.choices,
+        default=Position.BOARD_MEMBER,
+    )
+    custom_title = models.CharField('Intitulé personnalisé (optionnel)', max_length=120, blank=True)
+    pole = models.CharField('Pôle / Responsabilité', max_length=120, blank=True)
+    mandate_period = models.CharField('Mandat (ex: 2026–2028)', max_length=50, blank=True, default='2026–2028')
+    photo_url = models.CharField('Photo portrait (URL ou /images/...)', max_length=500, blank=True)
+    bio = models.TextField('Présentation courte', blank=True)
+    order = models.PositiveIntegerField("Ordre d'affichage", default=0)
+    is_active = models.BooleanField('Affiché sur le site', default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Membre du Bureau'
+        verbose_name_plural = 'Bureau de l’association'
+        ordering = ['order', 'id']
+
+    def save(self, *args, **kwargs):
+        if self.user:
+            if not self.display_name.strip():
+                self.display_name = self.user.get_full_name() or self.user.username
+            if not self.user.is_association_member:
+                self.user.is_association_member = True
+                self.user.save(update_fields=['is_association_member'])
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        name = self.display_name or (self.user.get_full_name() if self.user else 'Membre')
+        title = self.custom_title or self.get_position_display()
+        return f"{name} — {title}"
+
+
+class HeroSlide(models.Model):
+    """Diapositive photo + texte du carrousel principal de la page d'accueil."""
+
+    badge = models.CharField('Badge / Sur-titre', max_length=160, blank=True)
+    title = models.CharField('Titre principal sur la photo', max_length=240)
+    subtitle = models.TextField('Sous-titre / Description', blank=True)
+    image_url = models.CharField('Photo (URL ou /images/...)', max_length=500)
+    tag_left = models.CharField('Pastille gauche', max_length=140, blank=True)
+    tag_right = models.CharField('Pastille droite', max_length=140, blank=True)
+    order = models.PositiveIntegerField("Ordre d'affichage", default=0)
+    is_active = models.BooleanField('Affichée sur l’accueil', default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Diapositive d'accueil"
+        verbose_name_plural = "Diaporama d'accueil (Photos & Textes)"
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return f"#{self.order} — {self.title[:60]}"

@@ -18,10 +18,28 @@ const MAINTENANCE_EXEMPT_PREFIXES = [
   '/signalement-protection',
 ];
 
+const FULL_BLEED_HERO_ROUTES = [
+  '/',
+  '/a-propos',
+  '/programmes',
+  '/transparence',
+  '/devenir-benevole',
+  '/publier-mission',
+  '/charte-ethique',
+  '/signalement-protection',
+  '/missions',
+  '/actualites',
+  '/contact',
+  '/demande-soutien',
+];
+
 export const Layout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
+  const hasFullBleedHero =
+    FULL_BLEED_HERO_ROUTES.includes(location.pathname) ||
+    location.pathname.startsWith('/missions/');
 
   useEffect(() => {
     if (isLoading) return;
@@ -94,7 +112,10 @@ export const Layout: React.FC = () => {
         Aller au contenu principal
       </a>
       <Navbar />
-      <main id="contenu-principal" className="flex-1 relative z-10">
+      <main
+        id="contenu-principal"
+        className={`flex-1 relative z-10 ${hasFullBleedHero ? '' : 'pt-[74px]'}`}
+      >
         <Outlet />
       </main>
       <div className="relative z-10">

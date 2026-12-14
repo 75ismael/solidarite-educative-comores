@@ -2,20 +2,25 @@ import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults, formatApiError } from '../../../api/client';
 import {
   CmsArticle,
+  CmsBoardMember,
   CmsContact,
   CmsFaq,
+  CmsHeroSlide,
   CmsMetric,
   CmsMilestone,
   CmsPage,
   CmsPartner,
   CmsTestimonial,
 } from '../adminTypes';
+import { SiteSettings, User } from '../../../types';
 import {
   BookOpen,
   Building2,
   Check,
   Edit3,
+  Globe,
   HelpCircle,
+  Image as ImageIcon,
   Layers,
   Mail,
   MessageSquareQuote,
@@ -23,9 +28,13 @@ import {
   Plus,
   Trash2,
   TrendingUp,
+  Users,
 } from 'lucide-react';
 
 type CmsSection =
+  | 'site_settings'
+  | 'slides'
+  | 'board'
   | 'articles'
   | 'pages'
   | 'metrics'
@@ -39,6 +48,24 @@ const SECTION_CONFIG: Record<
   CmsSection,
   { label: string; listEndpoint: string; itemEndpoint: (id: number) => string; creatable: boolean }
 > = {
+  site_settings: {
+    label: 'Contenu du site',
+    listEndpoint: '/cms/settings/manage/',
+    itemEndpoint: () => '/cms/settings/manage/',
+    creatable: false,
+  },
+  slides: {
+    label: 'Diaporama',
+    listEndpoint: '/cms/slides/manage/',
+    itemEndpoint: (id) => `/cms/slides/manage/${id}/`,
+    creatable: true,
+  },
+  board: {
+    label: 'Bureau',
+    listEndpoint: '/cms/board/manage/',
+    itemEndpoint: (id) => `/cms/board/manage/${id}/`,
+    creatable: true,
+  },
   articles: {
     label: 'Articles',
     listEndpoint: '/cms/articles/manage/',
@@ -89,7 +116,7 @@ const SECTION_CONFIG: Record<
   },
 };
 
-const EMPTY_TEMPLATES: Record<Exclude<CmsSection, 'contacts'>, Record<string, any>> = {
+const EMPTY_TEMPLATES: Record<Exclude<CmsSection, 'contacts' | 'site_settings'>, Record<string, any>> = {
   articles: {
     title: '',
     slug: '',
@@ -112,6 +139,7 @@ const EMPTY_TEMPLATES: Record<Exclude<CmsSection, 'contacts'>, Record<string, an
     label: '',
     value: '',
     icon: 'BookOpen',
+    image_url: '',
     description: '',
     order: 0,
     is_active: true,
@@ -151,27 +179,91 @@ const EMPTY_TEMPLATES: Record<Exclude<CmsSection, 'contacts'>, Record<string, an
     is_active: true,
     order: 0,
   },
+  board: {
+    user: null,
+    display_name: '',
+    position: 'BOARD_MEMBER',
+    custom_title: '',
+    pole: '',
+    mandate_period: '2026–2028',
+    photo_url: '',
+    bio: '',
+    order: 0,
+    is_active: true,
+  },
+  slides: {
+    badge: '',
+    title: '',
+    subtitle: '',
+    image_url: '/images/hero-mentoring.jpg',
+    tag_left: '',
+    tag_right: '',
+    order: 0,
+    is_active: true,
+  },
 };
 
 export const CmsTab: React.FC = () => {
   const [section, setSection] = useState<CmsSection>('articles');
+  const [loadedSection, setLoadedSection] = useState<CmsSection | null>(null);
   const [items, setItems] = useState<any[]>([]);
+  const [siteSettingsForm, setSiteSettingsForm] = useState<SiteSettings | null>(null);
+  const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Record<string, any> | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const selectSection = (next: CmsSection) => {
+    if (next === section) return;
+    setEditing(null);
+    setIsCreating(false);
+    setFeedback(null);
+    setItems([]);
+    setLoading(true);
+    setSection(next);
+  };
+
   const fetchItems = async (targetSection: CmsSection) => {
     setLoading(true);
     setFeedback(null);
     try {
-      const res = await apiClient.get(SECTION_CONFIG[targetSection].listEndpoint);
-      setItems(extractResults(res.data));
+      if (targetSection === 'site_settings') {
+        const res = await apiClient.get<SiteSettings>(SECTION_CONFIG.site_settings.listEndpoint);
+        setSiteSettingsForm(res.data);
+      } else {
+        const res = await apiClient.get(SECTION_CONFIG[targetSection].listEndpoint);
+        setItems(extractResults(res.data));
+        if (targetSection === 'board') {
+          apiClient
+            .get('/auth/users/')
+            .then((uRes) => setRegisteredUsers(extractResults<User>(uRes.data)))
+            .catch(() => {});
+        }
+      }
+      setLoadedSection(targetSection);
     } catch (err) {
+      setItems([]);
       setFeedback({ ok: false, text: formatApiError(err, 'Erreur lors du chargement CMS.') });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveSiteSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!siteSettingsForm) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      const res = await apiClient.patch<SiteSettings>('/cms/settings/manage/', siteSettingsForm);
+      setSiteSettingsForm(res.data);
+      setFeedback({ ok: true, text: 'Contenu global du site enregistré en base de données.' });
+    } catch (err) {
+      setFeedback({ ok: false, text: formatApiError(err, 'Erreur lors de la sauvegarde du site.') });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -229,6 +321,9 @@ export const CmsTab: React.FC = () => {
   };
 
   const sectionIcons: Record<CmsSection, React.ReactNode> = {
+    site_settings: <Globe className="w-3.5 h-3.5" />,
+    slides: <ImageIcon className="w-3.5 h-3.5" />,
+    board: <Users className="w-3.5 h-3.5" />,
     articles: <BookOpen className="w-3.5 h-3.5" />,
     pages: <Layers className="w-3.5 h-3.5" />,
     metrics: <TrendingUp className="w-3.5 h-3.5" />,
@@ -321,6 +416,19 @@ export const CmsTab: React.FC = () => {
               <input className={inputCls} required value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} />
             </div>
             <div>
+              <label className={labelCls}>Icône</label>
+              <select className={inputCls} value={editing.icon || 'BookOpen'} onChange={(e) => setEditing({ ...editing, icon: e.target.value })}>
+                <option value="Users">Utilisateurs (Users)</option>
+                <option value="Heart">Cœur (Heart)</option>
+                <option value="BookOpen">Livre (BookOpen)</option>
+                <option value="Award">Trophée (Award)</option>
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Image illustrative (URL ou /images/...)</label>
+              <input className={inputCls} placeholder="/images/hero-mentoring.jpg" value={editing.image_url || ''} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} />
+            </div>
+            <div>
               <label className={labelCls}>Ordre</label>
               <input type="number" className={inputCls} value={editing.order} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) || 0 })} />
             </div>
@@ -358,6 +466,14 @@ export const CmsTab: React.FC = () => {
             <div>
               <label className={labelCls}>Localité</label>
               <input className={inputCls} value={editing.location} onChange={(e) => setEditing({ ...editing, location: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>URL photo / avatar</label>
+              <input className={inputCls} value={editing.avatar_url || ''} onChange={(e) => setEditing({ ...editing, avatar_url: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Note (1 à 5)</label>
+              <input type="number" min={1} max={5} className={inputCls} value={editing.rating ?? 5} onChange={(e) => setEditing({ ...editing, rating: Number(e.target.value) || 5 })} />
             </div>
             <div className="md:col-span-2">
               <label className={labelCls}>Témoignage *</label>
@@ -422,8 +538,22 @@ export const CmsTab: React.FC = () => {
               <input className={inputCls} required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </div>
             <div>
+              <label className={labelCls}>Catégorie</label>
+              <select className={inputCls} value={editing.category || 'INSTITUTIONAL'} onChange={(e) => setEditing({ ...editing, category: e.target.value })}>
+                <option value="INSTITUTIONAL">Partenaire Institutionnel</option>
+                <option value="EDUCATION">Éducation &amp; Université</option>
+                <option value="ASSOCIATION">Association &amp; Collectif</option>
+                <option value="CORPORATE">Mécénat &amp; Entreprise</option>
+                <option value="TECH">Connectivité &amp; Numérique</option>
+              </select>
+            </div>
+            <div>
               <label className={labelCls}>Site web</label>
               <input className={inputCls} value={editing.website_url} onChange={(e) => setEditing({ ...editing, website_url: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>URL du logo</label>
+              <input className={inputCls} value={editing.logo_url || ''} onChange={(e) => setEditing({ ...editing, logo_url: e.target.value })} />
             </div>
             <div className="md:col-span-2">
               <label className={labelCls}>Description</label>
@@ -436,6 +566,124 @@ export const CmsTab: React.FC = () => {
           </div>
         );
 
+      case 'board':
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Membre inscrit associé (recommandé)</label>
+              <select
+                className={inputCls}
+                value={editing.user || ''}
+                onChange={(e) => {
+                  const uid = e.target.value ? Number(e.target.value) : null;
+                  const picked = registeredUsers.find((u) => u.id === uid);
+                  const autoName = picked
+                    ? `${picked.first_name} ${picked.last_name}`.trim() || picked.username
+                    : editing.display_name;
+                  setEditing({
+                    ...editing,
+                    user: uid,
+                    display_name: editing.display_name ? editing.display_name : autoName,
+                  });
+                }}
+              >
+                <option value="">— Aucun compte lié (saisie manuelle) —</option>
+                {registeredUsers
+                  .slice()
+                  .sort((a, b) => Number(Boolean(b.is_association_member)) - Number(Boolean(a.is_association_member)))
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {`${u.first_name} ${u.last_name}`.trim() || u.username} ({u.email})
+                      {u.is_association_member ? ' • Membre' : ''}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Nom complet affiché *</label>
+              <input className={inputCls} required={!editing.user} value={editing.display_name || ''} onChange={(e) => setEditing({ ...editing, display_name: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Fonction statutaire au bureau *</label>
+              <select className={inputCls} value={editing.position || 'BOARD_MEMBER'} onChange={(e) => setEditing({ ...editing, position: e.target.value })}>
+                <option value="PRESIDENT">Président(e)</option>
+                <option value="VICE_PRESIDENT">Vice-président(e)</option>
+                <option value="SECRETARY">Secrétaire général(e)</option>
+                <option value="DEPUTY_SECRETARY">Secrétaire adjoint(e)</option>
+                <option value="TREASURER">Trésorier(ère)</option>
+                <option value="DEPUTY_TREASURER">Trésorier(ère) adjoint(e)</option>
+                <option value="BOARD_MEMBER">Membre du bureau / Responsable de pôle</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Intitulé personnalisé (optionnel)</label>
+              <input className={inputCls} placeholder="Ex: Président fondateur" value={editing.custom_title || ''} onChange={(e) => setEditing({ ...editing, custom_title: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Pôle / Responsabilité</label>
+              <input className={inputCls} placeholder="Ex: Finances & Transparence" value={editing.pole || ''} onChange={(e) => setEditing({ ...editing, pole: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Mandat</label>
+              <input className={inputCls} placeholder="2026–2028" value={editing.mandate_period || ''} onChange={(e) => setEditing({ ...editing, mandate_period: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Photo portrait (optionnel — reprend la photo de profil si vide)</label>
+              <input className={inputCls} placeholder="Laisser vide pour utiliser la photo /profil" value={editing.photo_url || ''} onChange={(e) => setEditing({ ...editing, photo_url: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Ordre d'affichage</label>
+              <input type="number" className={inputCls} value={editing.order ?? 0} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) || 0 })} />
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Présentation courte</label>
+              <textarea rows={2} className={inputCls} value={editing.bio || ''} onChange={(e) => setEditing({ ...editing, bio: e.target.value })} />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-bold text-[#12355B]">
+              <input type="checkbox" checked={Boolean(editing.is_active)} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} />
+              Affiché publiquement dans le Bureau
+            </label>
+          </div>
+        );
+
+      case 'slides':
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Photo (URL ou /images/...) *</label>
+              <input className={inputCls} required placeholder="/images/hero-mentoring.jpg" value={editing.image_url || ''} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Badge / Sur-titre</label>
+              <input className={inputCls} placeholder="Programme Pilote 2026" value={editing.badge || ''} onChange={(e) => setEditing({ ...editing, badge: e.target.value })} />
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Titre principal affiché sur la photo *</label>
+              <input className={inputCls} required value={editing.title || ''} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />
+            </div>
+            <div className="md:col-span-2">
+              <label className={labelCls}>Sous-titre / Texte</label>
+              <textarea rows={2} className={inputCls} value={editing.subtitle || ''} onChange={(e) => setEditing({ ...editing, subtitle: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Pastille gauche</label>
+              <input className={inputCls} value={editing.tag_left || ''} onChange={(e) => setEditing({ ...editing, tag_left: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Pastille droite</label>
+              <input className={inputCls} value={editing.tag_right || ''} onChange={(e) => setEditing({ ...editing, tag_right: e.target.value })} />
+            </div>
+            <div>
+              <label className={labelCls}>Ordre</label>
+              <input type="number" className={inputCls} value={editing.order ?? 0} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) || 0 })} />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-bold text-[#12355B] pt-5">
+              <input type="checkbox" checked={Boolean(editing.is_active)} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} />
+              Affichée dans le diaporama
+            </label>
+          </div>
+        );
+
       default:
         return null;
     }
@@ -443,6 +691,26 @@ export const CmsTab: React.FC = () => {
 
   const renderItemSummary = (item: any) => {
     switch (section) {
+      case 'site_settings':
+        return { title: 'Configuration globale', sub: '', flagField: '', flagVal: true };
+      case 'slides': {
+        const s = item as CmsHeroSlide;
+        return {
+          title: s.title,
+          sub: `${s.image_url}${s.badge ? ` • ${s.badge}` : ''}`,
+          flagField: 'is_active',
+          flagVal: s.is_active,
+        };
+      }
+      case 'board': {
+        const b = item as CmsBoardMember;
+        return {
+          title: `${b.effective_name || b.display_name} — ${b.effective_title || b.position_display || b.position}`,
+          sub: `${b.pole ? `${b.pole} • ` : ''}${b.mandate_period || ''}${b.user_email ? ` (${b.user_email})` : ''}`,
+          flagField: 'is_active',
+          flagVal: b.is_active,
+        };
+      }
       case 'articles': {
         const a = item as CmsArticle;
         return { title: a.title, sub: `${a.category_display || a.category} • ${a.author_name}`, flagField: 'is_published', flagVal: a.is_published };
@@ -457,37 +725,37 @@ export const CmsTab: React.FC = () => {
       }
       case 'testimonials': {
         const t = item as CmsTestimonial;
-        return { title: `${t.name} (${t.role})`, sub: t.quote.slice(0, 90), flagField: 'is_published', flagVal: t.is_published };
+        return { title: `${t.name || ''} (${t.role || ''})`, sub: (t.quote || '').slice(0, 90), flagField: 'is_published', flagVal: t.is_published };
       }
       case 'faq': {
         const f = item as CmsFaq;
-        return { title: f.question, sub: `${f.category} • ${f.answer.slice(0, 75)}`, flagField: 'is_published', flagVal: f.is_published };
+        return { title: f.question || '', sub: `${f.category || 'Général'} • ${(f.answer || '').slice(0, 75)}`, flagField: 'is_published', flagVal: f.is_published };
       }
       case 'milestones': {
         const ms = item as CmsMilestone;
-        return { title: `${ms.year} — ${ms.title}`, sub: ms.description.slice(0, 90), flagField: 'is_active', flagVal: ms.is_active };
+        return { title: `${ms.year || ''} — ${ms.title || ''}`, sub: (ms.description || '').slice(0, 90), flagField: 'is_active', flagVal: ms.is_active };
       }
       case 'partners': {
         const pt = item as CmsPartner;
-        return { title: pt.name, sub: pt.category_display || pt.category, flagField: 'is_active', flagVal: pt.is_active };
+        return { title: pt.name || '', sub: pt.category_display || pt.category || '', flagField: 'is_active', flagVal: pt.is_active };
       }
       case 'contacts': {
         const c = item as CmsContact;
-        return { title: `${c.subject} — ${c.name} (${c.email})`, sub: c.message.slice(0, 120), flagField: 'is_addressed', flagVal: c.is_addressed };
+        return { title: `${c.subject || ''} — ${c.name || ''} (${c.email || ''})`, sub: (c.message || '').slice(0, 120), flagField: 'is_addressed', flagVal: c.is_addressed };
       }
     }
   };
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+    <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:pb-0">
           {(Object.keys(SECTION_CONFIG) as CmsSection[]).map((key) => (
             <button
               key={key}
               type="button"
-              onClick={() => setSection(key)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+              onClick={() => selectSection(key)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                 section === key
                   ? 'bg-[#12355B] text-white'
                   : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
@@ -504,15 +772,35 @@ export const CmsTab: React.FC = () => {
             type="button"
             onClick={() => {
               setIsCreating(true);
-              setEditing({ ...EMPTY_TEMPLATES[section as Exclude<CmsSection, 'contacts'>] });
+              setEditing({ ...EMPTY_TEMPLATES[section as Exclude<CmsSection, 'contacts' | 'site_settings'>] });
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#0E7C86] hover:bg-[#0A6B74] text-white transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#0E7C86] hover:bg-[#0A6B74] text-white transition-colors shrink-0 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter
           </button>
         )}
       </div>
+
+      {section === 'board' && (
+        <div className="p-4 rounded-2xl border border-[#0E7C86]/25 bg-[#F0FAFB] text-xs text-[#12355B] space-y-1.5">
+          <div className="font-bold flex items-center gap-1.5">
+            <Users className="w-4 h-4 text-[#0E7C86]" />
+            Comment gérer le Bureau de l&apos;association :
+          </div>
+          <ol className="list-decimal list-inside space-y-0.5 text-slate-700">
+            <li>
+              Dans l&apos;onglet <strong>Utilisateurs &amp; Rôles</strong>, identifiez les membres adhérents (badge <strong>Membre adhérent</strong>) — ou liez directement un utilisateur ici, son statut adhérent s&apos;activera automatiquement.
+            </li>
+            <li>
+              Cliquez sur <strong>Ajouter</strong>, choisissez le compte inscrit et nommez sa fonction statutaire (Président(e), Secrétaire général(e), Trésorier(ère)…), son pôle et son mandat.
+            </li>
+            <li>
+              Laissez <strong>Photo portrait</strong> vide pour reprendre automatiquement la photo définie par l&apos;utilisateur dans son espace <strong>Mon profil (/profil)</strong>. Les membres actifs s&apos;affichent sur <strong>/a-propos</strong>.
+            </li>
+          </ol>
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -554,8 +842,148 @@ export const CmsTab: React.FC = () => {
         </form>
       )}
 
-      {loading ? (
+      {loading || loadedSection !== section ? (
         <div className="py-10 text-center text-xs text-slate-500">Chargement des contenus...</div>
+      ) : section === 'site_settings' && siteSettingsForm ? (
+        <form onSubmit={handleSaveSiteSettings} className="space-y-6">
+          <div className="p-5 rounded-2xl border border-slate-200 bg-[#F7FAFC] space-y-3">
+            <h4 className="font-display font-bold text-sm text-[#12355B]">1. Hero de la page d'accueil</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Badge Hero</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.hero_badge} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, hero_badge: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Photo Hero (URL ou /images/...)</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.hero_image} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, hero_image: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Titre principal Hero</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.hero_title} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, hero_title: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Sous-titre Hero</label>
+                <textarea rows={2} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.hero_subtitle} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, hero_subtitle: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Pastille gauche</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.hero_tag_left} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, hero_tag_left: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Pastille droite</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.hero_tag_right} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, hero_tag_right: e.target.value })} />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl border border-slate-200 bg-[#F7FAFC] space-y-3">
+            <h4 className="font-display font-bold text-sm text-[#12355B]">2. Section « C'est quoi JeMentore ? »</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Badge</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.about_badge} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, about_badge: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Photo illustrative</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.about_image} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, about_image: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Titre</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.about_title} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, about_title: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Explication détaillée (séparer les paragraphes par une ligne vide)</label>
+                <textarea rows={4} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.about_content} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, about_content: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Étiquette sur photo</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.about_badge_image} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, about_badge_image: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Légende photo</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.about_caption} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, about_caption: e.target.value })} />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl border border-slate-200 bg-[#F7FAFC] space-y-3">
+            <h4 className="font-display font-bold text-sm text-[#12355B]">3. Message du directeur</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Nom</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.director_name} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, director_name: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Fonction</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.director_role} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, director_role: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Photo portrait</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.director_photo} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, director_photo: e.target.value })} />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Citation mise en avant</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.director_quote} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, director_quote: e.target.value })} />
+              </div>
+              <div className="md:col-span-3">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Message complet</label>
+                <textarea rows={4} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.director_message} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, director_message: e.target.value })} />
+              </div>
+            </div>
+          </div>
+
+          <div className="p-5 rounded-2xl border border-slate-200 bg-[#F7FAFC] space-y-3">
+            <h4 className="font-display font-bold text-sm text-[#12355B]">4. Appel à participer, bannières &amp; réseaux sociaux</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Titre appel à participer</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.cta_title} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, cta_title: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">Sous-titre appel à participer</label>
+                <textarea rows={2} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.cta_subtitle} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, cta_subtitle: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Photo Communauté (À propos)</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.community_image} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, community_image: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Photo Réussite (Programmes)</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.success_image} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, success_image: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Lien don externe</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.donation_url} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, donation_url: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Facebook URL</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.facebook_url} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, facebook_url: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Instagram URL</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.instagram_url} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, instagram_url: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">TikTok URL</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.tiktok_url || ''} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, tiktok_url: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">YouTube URL</label>
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white" value={siteSettingsForm.youtube_url} onChange={(e) => setSiteSettingsForm({ ...siteSettingsForm, youtube_url: e.target.value })} />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-6 py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-sm disabled:opacity-60 cursor-pointer"
+            >
+              {saving ? 'Enregistrement...' : 'Enregistrer les contenus du site'}
+            </button>
+          </div>
+        </form>
       ) : items.length === 0 ? (
         <div className="py-10 text-center text-xs text-slate-400">Aucun élément dans cette section.</div>
       ) : (
@@ -569,7 +997,7 @@ export const CmsTab: React.FC = () => {
                   <div className="text-xs text-slate-500 truncate">{summary.sub}</div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => void toggleBool(item, summary.flagField)}

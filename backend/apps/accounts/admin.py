@@ -10,7 +10,19 @@ class UserAdmin(BaseUserAdmin):
     ordering = ('-date_joined',)
     fieldsets = BaseUserAdmin.fieldsets + (
         ('Profil & Rôle Solidaire', {
-            'fields': ('role', 'phone', 'island', 'city', 'email_verified', 'is_verified', 'safeguarding_signed', 'bio')
+            'fields': (
+                'role',
+                'phone',
+                'island',
+                'city',
+                'email_verified',
+                'is_verified',
+                'is_association_member',
+                'safeguarding_signed',
+                'avatar',
+                'avatar_url',
+                'bio',
+            )
         }),
     )
 

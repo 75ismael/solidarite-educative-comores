@@ -1,5 +1,18 @@
 from rest_framework import serializers
-from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone, SiteStatus
+from .models import (
+    PageContent,
+    Article,
+    KeyMetric,
+    Testimonial,
+    FAQItem,
+    ContactMessage,
+    Partner,
+    Milestone,
+    SiteStatus,
+    SiteSettings,
+    BoardMember,
+    HeroSlide,
+)
 
 class PageContentSerializer(serializers.ModelSerializer):
     class Meta:
@@ -81,4 +94,58 @@ class SiteStatusSerializer(serializers.ModelSerializer):
             'updated_at',
         ]
         read_only_fields = ['updated_at']
+
+
+class SiteSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SiteSettings
+        fields = '__all__'
+        read_only_fields = ['id', 'updated_at']
+
+
+class BoardMemberSerializer(serializers.ModelSerializer):
+    position_display = serializers.CharField(source='get_position_display', read_only=True)
+    user_email = serializers.EmailField(source='user.email', read_only=True)
+    user_role = serializers.CharField(source='user.role', read_only=True)
+    effective_name = serializers.SerializerMethodField()
+    effective_title = serializers.SerializerMethodField()
+    effective_photo_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BoardMember
+        fields = '__all__'
+        read_only_fields = ['id', 'created_at']
+
+    def get_effective_name(self, obj):
+        if obj.display_name:
+            return obj.display_name
+        if obj.user:
+            return obj.user.get_full_name() or obj.user.username
+        return ''
+
+    def get_effective_title(self, obj):
+        return obj.custom_title or obj.get_position_display()
+
+    def get_effective_photo_url(self, obj):
+        if (obj.photo_url or '').strip():
+            return obj.photo_url.strip()
+        if obj.user:
+            return obj.user.effective_avatar
+        return ''
+
+    def validate(self, attrs):
+        user = attrs.get('user', getattr(self.instance, 'user', None))
+        display_name = attrs.get('display_name', getattr(self.instance, 'display_name', ''))
+        if not user and not (display_name or '').strip():
+            raise serializers.ValidationError(
+                'Veuillez sélectionner un membre inscrit ou renseigner un nom complet.'
+            )
+        return attrs
+
+
+class HeroSlideSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = HeroSlide
+        fields = '__all__'
+        read_only_fields = ['id', 'created_at']
 

@@ -172,12 +172,17 @@ EMAIL_TO_ADMIN = os.getenv('EMAIL_TO_ADMIN', EMAIL_TO_CONTACT)
 EMAIL_TO_TECH = os.getenv('EMAIL_TO_TECH', EMAIL_TO_ADMIN)
 SAFEGUARDING_OFFICER_EMAIL = os.getenv('SAFEGUARDING_OFFICER_EMAIL', EMAIL_TO_ADMIN)
 
-# Sécurité CSRF pour le domaine de production
+# Sécurité CSRF pour le domaine de production (et dev Vite local)
 CSRF_TRUSTED_ORIGINS = [
     'https://jementore.fr',
     'https://www.jementore.fr',
     'https://solidarite-educative.duckdns.org',
 ]
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS += [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+    ]
 
 EMAIL_LOGO_URL = os.getenv('EMAIL_LOGO_URL', 'https://jementore.fr/frontend/public/logo.png')
 # Journalisation des notifications e-mail vers stdout (visible dans journalctl)

@@ -9,11 +9,17 @@
   "publish_mission_banner": "/images/mentors-community.jpg",
   "support_banner": "/images/online-tutoring.jpg",
   "volunteer_banner": "/images/collaborative-learning.jpg",
+  "directeur": {
+    "nom": "Direction JeMentore",
+    "fonction": "Directeur de la plateforme • Solidarité Éducative Comores",
+    "photo": "/images/mentors-community.jpg"
+  },
   "donation_url": "https://www.helloasso.com",
   "social_links": {
     "facebook": "",
-    "youtube": "",
-    "instagram": ""
+    "instagram": "",
+    "tiktok": "",
+    "youtube": ""
   },
   "relais_territoriaux": [
     {

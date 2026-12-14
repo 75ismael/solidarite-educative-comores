@@ -11,8 +11,9 @@ describe('SocialLinks', () => {
         ).toBeInTheDocument();
 
         expect(screen.getByText(/Facebook/)).toBeInTheDocument();
-        expect(screen.getByText(/YouTube/)).toBeInTheDocument();
         expect(screen.getByText(/Instagram/)).toBeInTheDocument();
-        expect(screen.getAllByText(/À définir/)).toHaveLength(3);
+        expect(screen.getByText(/TikTok/)).toBeInTheDocument();
+        expect(screen.getByText(/YouTube/)).toBeInTheDocument();
+        expect(screen.getAllByText(/À définir/)).toHaveLength(4);
     });
 });

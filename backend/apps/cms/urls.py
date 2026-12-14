@@ -15,6 +15,8 @@ from .views import (
     PartnerDetailView,
     MilestoneListView,
     SiteStatusView,
+    SiteSettingsView,
+    ManageSiteSettingsView,
     ManagePageListCreateView,
     ManagePageDetailView,
     ManageKeyMetricListCreateView,
@@ -27,10 +29,18 @@ from .views import (
     ManageContactDetailView,
     ManageMilestoneListCreateView,
     ManageMilestoneDetailView,
+    BoardMemberListView,
+    ManageBoardMemberListCreateView,
+    ManageBoardMemberDetailView,
+    HeroSlideListView,
+    ManageHeroSlideListCreateView,
+    ManageHeroSlideDetailView,
 )
 
 urlpatterns = [
     path('status/', SiteStatusView.as_view(), name='site_status'),
+    path('settings/', SiteSettingsView.as_view(), name='site_settings'),
+    path('settings/manage/', ManageSiteSettingsView.as_view(), name='site_settings_manage'),
     path('pages/', PageContentListView.as_view(), name='page_list'),
     path('pages/manage/', ManagePageListCreateView.as_view(), name='page_manage_list'),
     path('pages/manage/<int:pk>/', ManagePageDetailView.as_view(), name='page_manage_detail'),
@@ -57,4 +67,10 @@ urlpatterns = [
     path('milestones/', MilestoneListView.as_view(), name='milestone_list'),
     path('milestones/manage/', ManageMilestoneListCreateView.as_view(), name='milestone_manage_list'),
     path('milestones/manage/<int:pk>/', ManageMilestoneDetailView.as_view(), name='milestone_manage_detail'),
+    path('board/', BoardMemberListView.as_view(), name='board_list'),
+    path('board/manage/', ManageBoardMemberListCreateView.as_view(), name='board_manage_list'),
+    path('board/manage/<int:pk>/', ManageBoardMemberDetailView.as_view(), name='board_manage_detail'),
+    path('slides/', HeroSlideListView.as_view(), name='hero_slide_list'),
+    path('slides/manage/', ManageHeroSlideListCreateView.as_view(), name='hero_slide_manage_list'),
+    path('slides/manage/<int:pk>/', ManageHeroSlideDetailView.as_view(), name='hero_slide_manage_detail'),
 ]

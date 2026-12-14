@@ -47,7 +47,7 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
   return (
     <div className="space-y-6">
       {/* Explorateur de logs serveur */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+      <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-xl bg-[#12355B]/5 text-[#12355B] flex items-center justify-center">
@@ -135,7 +135,7 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
           </div>
         )}
 
-        <div className="bg-[#0B192C] text-slate-100 rounded-2xl p-4 font-mono text-[11px] leading-relaxed max-h-[380px] overflow-auto">
+        <div className="bg-[#0B192C] text-slate-100 rounded-2xl p-3 sm:p-4 font-mono text-[10.5px] sm:text-[11px] leading-relaxed max-h-[300px] sm:max-h-[380px] overflow-auto">
           {filteredLines.length === 0 ? (
             <div className="text-slate-400 italic">Aucune ligne de log correspondante.</div>
           ) : (
@@ -158,9 +158,9 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
       </div>
 
       {/* Historique d'audit admin */}
-      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+      <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
         <div className="flex items-center gap-2.5 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
@@ -169,7 +169,42 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Vue Mobile Cartes */}
+        <div className="md:hidden space-y-2.5">
+          {auditLogs.length === 0 ? (
+            <div className="py-6 text-center text-xs text-slate-400">
+              Aucune action enregistrée pour le moment.
+            </div>
+          ) : (
+            auditLogs.map((log) => (
+              <div key={log.id} className="p-3.5 rounded-2xl border border-slate-200 bg-[#F7FAFC]/70 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-[11px] text-[#12355B] truncate">{log.action}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                      log.status === 'OK' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                    }`}
+                  >
+                    {log.status}
+                  </span>
+                </div>
+                <div className="text-slate-700 font-semibold break-all">{log.target}</div>
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
+                  <span className="truncate">{log.actor_email || 'Système'}</span>
+                  <span>{new Date(log.created_at).toLocaleString('fr-FR')}</span>
+                </div>
+                {log.details && (
+                  <p className="text-[11px] text-slate-600 break-words pt-1 border-t border-slate-200/70">
+                    {log.details}
+                  </p>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Vue Desktop Tableau */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider">

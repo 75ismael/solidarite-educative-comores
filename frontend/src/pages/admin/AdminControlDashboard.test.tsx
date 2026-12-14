@@ -249,7 +249,8 @@ describe('AdminControlDashboard', () => {
 
     // Onglet Utilisateurs & Rôles
     await user.click(screen.getByRole('button', { name: /Utilisateurs & Rôles/i }));
-    expect(await screen.findByText('benevole@jementore.fr')).toBeInTheDocument();
+    const userMatches = await screen.findAllByText('benevole@jementore.fr');
+    expect(userMatches.length).toBeGreaterThan(0);
 
     // Onglet CMS & Contenu
     await user.click(screen.getByRole('button', { name: /CMS & Contenu/i }));

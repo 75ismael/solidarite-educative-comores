@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from django.contrib.auth import get_user_model
-from apps.cms.models import PageContent, Article, KeyMetric, Testimonial, FAQItem, Partner
+from apps.cms.models import PageContent, Article, KeyMetric, Testimonial, FAQItem, Partner, SiteSettings, BoardMember, HeroSlide
 from apps.pedagogy.models import Subject, Student, SupportRequest, LearningObjective
 from apps.volunteering.models import VolunteerProfile, PublicMission, MissionApplication
 from apps.matching.models import Pairing, PairingHistory, LiaisonNote
@@ -31,6 +31,7 @@ class Command(BaseCommand):
                 'is_staff': True,
                 'is_superuser': True,
                 'is_verified': True,
+                'is_association_member': True,
                 'safeguarding_signed': True
             }
         )
@@ -48,6 +49,7 @@ class Command(BaseCommand):
                 'city': 'Moroni',
                 'is_staff': True,
                 'is_verified': True,
+                'is_association_member': True,
                 'safeguarding_signed': True,
                 'bio': 'Coordinateur pédagogique du programme pilote à Moroni.'
             }
@@ -66,6 +68,7 @@ class Command(BaseCommand):
                 'city': 'Moroni',
                 'is_staff': True,
                 'is_verified': True,
+                'is_association_member': True,
                 'safeguarding_signed': True,
                 'bio': 'Référente protection de l\'enfance et éthique des accompagnements.'
             }
@@ -83,6 +86,7 @@ class Command(BaseCommand):
                 'island': User.Island.FRANCE,
                 'city': 'Marseille',
                 'is_staff': True,
+                'is_association_member': True,
                 'is_verified': True,
                 'safeguarding_signed': True
             }
@@ -415,22 +419,23 @@ Il n'y a pas d'accompagnement les dimanches et jours fériés.""",
                 message="Merci beaucoup Aminata, il a retrouvé confiance en lui et a refait ses exercices avec entrain hier soir !"
             )
 
-        # 11. CMS Contenus (Pages, Articles, Indicateurs, FAQ, Témoignages)
-        KeyMetric.objects.get_or_create(
+        # 11. CMS Contenus (Pages, Articles, Indicateurs, FAQ, Témoignages, Configuration site)
+        SiteSettings.get_solo()
+        KeyMetric.objects.update_or_create(
             label="Élèves accompagnés",
-            defaults={'value': '142', 'icon': 'Users', 'order': 1}
+            defaults={'value': '142', 'icon': 'Users', 'image_url': '/images/hero-mentoring.jpg', 'order': 1}
         )
-        KeyMetric.objects.get_or_create(
+        KeyMetric.objects.update_or_create(
             label="Bénévoles mobilisés",
-            defaults={'value': '48', 'icon': 'Heart', 'order': 2}
+            defaults={'value': '48', 'icon': 'Heart', 'image_url': '/images/collaborative-learning.jpg', 'order': 2}
         )
-        KeyMetric.objects.get_or_create(
+        KeyMetric.objects.update_or_create(
             label="Séances de soutien réalisées",
-            defaults={'value': '890', 'icon': 'BookOpen', 'order': 3}
+            defaults={'value': '890', 'icon': 'BookOpen', 'image_url': '/images/online-tutoring.jpg', 'order': 3}
         )
-        KeyMetric.objects.get_or_create(
+        KeyMetric.objects.update_or_create(
             label="Taux d'assiduité",
-            defaults={'value': '95%', 'icon': 'Award', 'order': 4}
+            defaults={'value': '95%', 'icon': 'Award', 'image_url': '/images/student-success.jpg', 'order': 4}
         )
 
         Article.objects.get_or_create(
@@ -679,6 +684,64 @@ Il n'y a pas d'accompagnement les dimanches et jours fériés.""",
             Partner.objects.update_or_create(
                 name=p_data['name'],
                 defaults=p_data
+            )
+
+        if not BoardMember.objects.exists():
+            BoardMember.objects.create(
+                user=coordinator,
+                display_name='Nassur Ali',
+                position=BoardMember.Position.PRESIDENT,
+                pole='Direction & Coordination Pédagogique',
+                mandate_period='2026–2028',
+                bio='Pilote le déploiement du programme aux Comores et supervise les binômes éducatifs.',
+                order=1,
+            )
+            BoardMember.objects.create(
+                user=safeguarding_officer,
+                display_name='Dr. Mariama Mbae',
+                position=BoardMember.Position.SECRETARY,
+                pole='Secrétariat général & Protection des mineurs',
+                mandate_period='2026–2028',
+                bio='Garante du cadre déontologique, de la charte éthique et du suivi des adhésions.',
+                order=2,
+            )
+            BoardMember.objects.create(
+                user=financial_officer,
+                display_name='Karim Soilihi',
+                position=BoardMember.Position.TREASURER,
+                pole='Trésorerie & Transparence financière',
+                mandate_period='2026–2028',
+                bio='Supervise les comptes, les dons affectés et la publication des justificatifs.',
+                order=3,
+            )
+
+        if not HeroSlide.objects.exists():
+            HeroSlide.objects.create(
+                badge='Programme Pilote 2026 • Coordination France – Comores',
+                title='Offrons un soutien scolaire bienveillant et gratuit.',
+                subtitle="Nous mettons en relation des élèves du primaire, collège et lycée avec des bénévoles engagés (étudiants, enseignants, diaspora) pour un accompagnement méthodique, régulier et sécurisé.",
+                image_url='/images/hero-mentoring.jpg',
+                tag_left='Accompagnement individualisé & bienveillant',
+                tag_right='100% gratuit • Présentiel & Visio',
+                order=1,
+            )
+            HeroSlide.objects.create(
+                badge='Solidarité Diaspora & Enseignants locaux',
+                title='Partagez 1h à 2h par semaine avec un élève aux Comores.',
+                subtitle="Rejoignez notre équipe de mentors bénévoles pour accompagner des élèves motivés en mathématiques, français ou sciences, en présentiel ou à distance.",
+                image_url='/images/collaborative-learning.jpg',
+                tag_left='Carnet de liaison numérique inclus',
+                tag_right='Ngazidja • Ndzuwani • Mwali',
+                order=2,
+            )
+            HeroSlide.objects.create(
+                badge='Sécurité, Méthode & Transparence',
+                title='Un suivi pédagogique documenté et encadré pour chaque famille.',
+                subtitle="Dossiers anonymisés, charte éthique de protection des mineurs et transparence financière totale sur l'ensemble des dons.",
+                image_url='/images/online-tutoring.jpg',
+                tag_left='Dossiers élèves protégés',
+                tag_right='Suivi hebdomadaire des progrès',
+                order=3,
             )
 
         self.stdout.write(self.style.SUCCESS("Données de démonstration créées avec succès !"))

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
-import { Partner, Milestone } from '../../types';
+import { Partner, Milestone, BoardMember } from '../../types';
 import { Reveal } from '../../components/Reveal';
+import { PartnersMarquee } from '../../components/PartnersMarquee';
 import {
   BookOpen,
   ShieldCheck,
@@ -11,9 +12,6 @@ import {
   Users,
   Target,
   CheckCircle2,
-  Building2,
-  ExternalLink,
-  ChevronRight,
   History,
   HeartHandshake,
   ArrowRight,
@@ -98,12 +96,20 @@ const TERRITORIAL_PHASES = [
 export const AboutPage: React.FC = () => {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
+  const [boardMembers, setBoardMembers] = useState<BoardMember[]>([]);
   const [galleryImages, setGalleryImages] = useState({
     community: '/images/mentors-community.jpg',
     success: '/images/student-success.jpg',
   });
 
   useEffect(() => {
+    apiClient
+      .get('/cms/board/')
+      .then((res) => {
+        const data = extractResults<BoardMember>(res.data);
+        if (data.length) setBoardMembers(data);
+      })
+      .catch(() => {});
     apiClient
       .get('/cms/partners/')
       .then((res) => {
@@ -120,17 +126,29 @@ export const AboutPage: React.FC = () => {
       })
       .catch(() => {});
 
-    fetch('/site-images.json')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((cfg) => {
-        if (cfg) {
+    apiClient
+      .get('/cms/settings/')
+      .then((res) => {
+        if (res.data) {
           setGalleryImages({
-            community: cfg.communaute_about || '/images/mentors-community.jpg',
-            success: cfg.reussite_programmes || '/images/student-success.jpg',
+            community: res.data.community_image || '/images/mentors-community.jpg',
+            success: res.data.success_image || '/images/student-success.jpg',
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        fetch('/site-images.json')
+          .then((r) => (r.ok ? r.json() : null))
+          .then((cfg) => {
+            if (cfg) {
+              setGalleryImages({
+                community: cfg.communaute_about || '/images/mentors-community.jpg',
+                success: cfg.reussite_programmes || '/images/student-success.jpg',
+              });
+            }
+          })
+          .catch(() => {});
+      });
   }, []);
 
   return (
@@ -145,7 +163,7 @@ export const AboutPage: React.FC = () => {
           className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-80 h-80 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
         />
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 sm:pt-16 sm:pb-16 text-center space-y-5">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-14 sm:pt-28 sm:pb-16 text-center space-y-5">
           <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Projet associatif &bull; Solidarité éducative</span>
@@ -407,6 +425,75 @@ export const AboutPage: React.FC = () => {
               );
             })}
           </div>
+
+          {boardMembers.length > 0 && (
+            <div className="pt-6 space-y-6">
+              <Reveal>
+                <div className="text-center max-w-2xl mx-auto space-y-2">
+                  <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold uppercase tracking-wider">
+                    <Users className="w-3.5 h-3.5" /> Bureau de l'association
+                  </span>
+                  <h3 className="font-display text-xl sm:text-2xl font-bold text-[#12355B]">
+                    Les membres élus &amp; nommés du Bureau
+                  </h3>
+                </div>
+              </Reveal>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                {boardMembers.map((member, idx) => {
+                  const name = member.effective_name || member.display_name;
+                  const title = member.effective_title || member.position_display;
+                  const photo = member.effective_photo_url || member.photo_url;
+                  return (
+                    <Reveal key={member.id} variant="scale" delay={idx * 60}>
+                      <article className="h-full bg-white rounded-3xl border border-slate-200 hover:border-[#0E7C86]/50 p-6 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 flex flex-col justify-between">
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-3.5">
+                            {photo ? (
+                              <img
+                                src={photo}
+                                alt={name}
+                                className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#0E7C86] shrink-0 shadow-xs"
+                              />
+                            ) : (
+                              <div className="w-14 h-14 rounded-full bg-[#12355B] text-white flex items-center justify-center font-display font-bold text-base border-2 border-[#FFB627] shrink-0">
+                                {name.slice(0, 2).toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFB627]/25 text-[#12355B] text-[11px] font-bold">
+                                {title}
+                              </span>
+                              <h4 className="font-display font-bold text-base text-[#12355B] mt-1 truncate">
+                                {name}
+                              </h4>
+                              {member.pole && (
+                                <div className="text-xs text-[#0A6B74] font-semibold truncate">
+                                  {member.pole}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {member.bio && (
+                            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                              {member.bio}
+                            </p>
+                          )}
+                        </div>
+
+                        {member.mandate_period && (
+                          <div className="pt-3 border-t border-slate-100 text-[11px] font-semibold text-slate-500">
+                            Mandat {member.mandate_period}
+                          </div>
+                        )}
+                      </article>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* 6. Périmètre d'action & déploiement aux Comores */}
@@ -456,89 +543,18 @@ export const AboutPage: React.FC = () => {
             </div>
           </section>
         </Reveal>
+      </div>
 
-        {/* 7. Partenaires officiels (CMS, affiché si au moins 1 partenaire) */}
-        {partners.length > 0 && (
-          <section className="space-y-8">
-            <Reveal>
-              <div className="text-center max-w-2xl mx-auto space-y-2">
-                <span className="text-xs font-bold text-[#0A6B74] uppercase tracking-wider">
-                  Alliances &amp; Soutiens
-                </span>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
-                  Nos partenaires officiels
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-600">
-                  Des organisations unies pour la réussite des élèves et l’égalité des chances.
-                </p>
-              </div>
-            </Reveal>
+      {/* 7. Partenaires officiels — même affichage pleine largeur avec logos défilants que sur l'accueil */}
+      <div className="mt-16 border-y border-slate-200/80">
+        <PartnersMarquee
+          partners={partners}
+          title="Nos partenaires officiels"
+          subtitle="Des organisations unies pour la réussite des élèves et l’égalité des chances."
+        />
+      </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {partners.map((p, idx) => (
-                <Reveal key={p.id} delay={idx * 55}>
-                  <div className="h-full bg-white rounded-3xl border border-slate-200 hover:border-[#0E7C86]/50 p-6 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between space-y-4">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F7FAFC] border border-slate-200 text-[#12355B]">
-                          {p.category_display || p.category}
-                        </span>
-                        {p.website_url && (
-                          <a
-                            href={p.website_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-slate-400 hover:text-[#0E7C86] transition-colors"
-                            title="Site web"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                        )}
-                      </div>
-                      <div className="flex items-start gap-3">
-                        {p.logo_url ? (
-                          <img
-                            src={p.logo_url}
-                            alt={p.name}
-                            className="w-11 h-11 rounded-xl object-cover border border-slate-100 shrink-0"
-                          />
-                        ) : (
-                          <div className="w-11 h-11 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
-                            <Building2 className="w-5 h-5" />
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <h3 className="font-display font-bold text-[#12355B] text-sm">
-                            {p.name}
-                          </h3>
-                          {p.description && (
-                            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                              {p.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    {p.website_url && (
-                      <div className="pt-3 border-t border-slate-100 text-xs text-[#0A6B74] font-semibold">
-                        <a
-                          href={p.website_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:underline inline-flex items-center gap-1"
-                        >
-                          <span>En savoir plus</span>
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </section>
-        )}
-
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 relative z-10">
         {/* 8. Appel à rejoindre l'aventure */}
         <Reveal variant="scale">
           <section className="relative overflow-hidden rounded-3xl bg-white border border-slate-200 p-8 sm:p-12 text-center shadow-sm space-y-6">

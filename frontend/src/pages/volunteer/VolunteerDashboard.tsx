@@ -316,21 +316,33 @@ export const VolunteerDashboard: React.FC = () => {
       {/* ── BANDEAU HERO DU PORTAIL BÉNÉVOLE ── */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 relative z-10">
-          <div className="jm-hero-enter flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
+          <div className="jm-hero-enter flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
             {/* Profil & Badges */}
-            <div className="flex items-start gap-4 sm:gap-5">
-              <div className="relative shrink-0">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#0E7C86] flex items-center justify-center text-white font-extrabold text-xl shadow-md border-2 border-white/25">
-                  {user?.first_name?.[0] || 'B'}{user?.last_name?.[0] || 'M'}
-                </div>
+            <div className="flex items-start gap-3 sm:gap-5">
+              <Link
+                to="/profil"
+                title="Modifier mon profil et ma photo"
+                className="relative shrink-0 group"
+              >
+                {user?.avatar_display ? (
+                  <img
+                    src={user.avatar_display}
+                    alt={`${user.first_name || 'Bénévole'} ${user.last_name || ''}`.trim()}
+                    className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl object-cover object-top shadow-md border-2 border-white/30 group-hover:border-[#FFB627] transition-colors"
+                  />
+                ) : (
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-[#0E7C86] flex items-center justify-center text-white font-extrabold text-lg sm:text-xl shadow-md border-2 border-white/25 group-hover:border-[#FFB627] transition-colors">
+                    {user?.first_name?.[0] || 'B'}{user?.last_name?.[0] || 'M'}
+                  </div>
+                )}
                 <div
                   className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-400 border-2 border-[#12355B] flex items-center justify-center"
                   title="Compte mentor actif"
                 >
                   <Check className="w-3 h-3 text-[#12355B] stroke-[3]" />
                 </div>
-              </div>
+              </Link>
 
               <div className="space-y-1.5 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -424,9 +436,9 @@ export const VolunteerDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
         {/* ── BARRE DE NAVIGATION PAR ONGLETS ── */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto">
+        <div className="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {[
             { id: 'overview', label: "Vue d'ensemble", icon: Sparkles },
             {
@@ -451,7 +463,7 @@ export const VolunteerDashboard: React.FC = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id as TabType)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#12355B] text-white shadow-xs'
                     : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
@@ -511,49 +523,49 @@ export const VolunteerDashboard: React.FC = () => {
 
         {/* ── CARTES KPI STATISTIQUES ── */}
         <Reveal variant="up">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Volume de tutorat</span>
-                <Clock className="w-4 h-4 text-[#0E7C86]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Volume de tutorat</span>
+                <Clock className="w-4 h-4 text-[#0E7C86] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0E7C86]">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#0E7C86]">
                 {stats.totalHoursFormatted}
               </div>
-              <p className="text-[11px] text-slate-500">Heures dispensées avec les élèves</p>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Heures dispensées</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Séances réalisées</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Séances réalisées</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">
                 {stats.completedCount}
               </div>
-              <p className="text-[11px] text-slate-500">Cours complétés &amp; validés</p>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Cours complétés</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Élèves en suivi</span>
-                <GraduationCap className="w-4 h-4 text-[#12355B]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Élèves en suivi</span>
+                <GraduationCap className="w-4 h-4 text-[#12355B] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">
                 {stats.activePairingsCount}
               </div>
-              <p className="text-[11px] text-slate-500">Binômes actifs cette année</p>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Binômes actifs</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Assiduité moyenne</span>
-                <Award className="w-4 h-4 text-[#FFB627]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Assiduité moyenne</span>
+                <Award className="w-4 h-4 text-[#FFB627] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">
                 {stats.attendanceRate}%
               </div>
-              <p className="text-[11px] text-slate-500">Présence constatée en séance</p>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Présence en séance</p>
             </div>
           </div>
         </Reveal>

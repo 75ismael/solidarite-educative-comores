@@ -382,13 +382,13 @@ export const CoordinatorDashboard: React.FC = () => {
       {/* 1. En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 relative z-10">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
           <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FFB627]">
                 Espace Coordination &amp; Pilotage
               </span>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
                 Tableau de bord opérationnel
               </h1>
               <p className="text-xs sm:text-sm text-slate-200 max-w-2xl">
@@ -399,7 +399,7 @@ export const CoordinatorDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowMissionModal(true)}
-              className="jm-btn-shine inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0 cursor-pointer"
+              className="jm-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Publier un appel au bénévolat</span>
@@ -409,24 +409,24 @@ export const CoordinatorDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
         {/* 2. Key Metrics Bar (F12) */}
         <Reveal variant="up">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <button
               type="button"
               onClick={() => setActiveTab('requests')}
-              className={`p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
                 activeTab === 'requests'
                   ? 'bg-white border-[#12355B] ring-2 ring-[#12355B]/15'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                 Demandes totales
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B] mt-1">{requests.length}</div>
-              <span className="text-xs text-amber-700 font-semibold block mt-1">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B] mt-1">{requests.length}</div>
+              <span className="text-[11px] sm:text-xs text-amber-700 font-semibold block mt-1">
                 {countUnmatched} sans tuteur • {countReassignment} chgt
               </span>
             </button>
@@ -434,17 +434,17 @@ export const CoordinatorDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('volunteers')}
-              className={`p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
                 activeTab === 'volunteers'
                   ? 'bg-white border-[#0E7C86] ring-2 ring-[#0E7C86]/15'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                 Bénévoles inscrits
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0E7C86] mt-1">{volunteerProfiles.length}</div>
-              <span className="text-xs text-emerald-700 font-semibold block mt-1">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#0E7C86] mt-1">{volunteerProfiles.length}</div>
+              <span className="text-[11px] sm:text-xs text-emerald-700 font-semibold block mt-1">
                 {availableVolunteers.length} dispo(s) • {pendingVolunteers.length} à valider
               </span>
             </button>
@@ -452,35 +452,35 @@ export const CoordinatorDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveTab('pairings')}
-              className={`p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
                 activeTab === 'pairings'
                   ? 'bg-white border-[#0E7C86] ring-2 ring-[#0E7C86]/15'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                 Binômes actifs
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B] mt-1">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B] mt-1">
                 {pairings.filter((p) => p.status === 'ACTIVE').length}
               </div>
-              <span className="text-xs text-slate-500 block mt-1">Accompagnements en cours</span>
+              <span className="text-[11px] sm:text-xs text-slate-500 block mt-1">Accompagnements en cours</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('alerts')}
-              className={`p-4 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
                 activeTab === 'alerts'
                   ? 'bg-white border-[#D95338] ring-2 ring-[#D95338]/15'
                   : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
             >
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
                 Alertes opérationnelles
               </span>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#D95338] mt-1">{activeAlerts.length}</div>
-              <span className="text-xs text-[#D95338] font-semibold block mt-1">
+              <div className="text-xl sm:text-3xl font-extrabold text-[#D95338] mt-1">{activeAlerts.length}</div>
+              <span className="text-[11px] sm:text-xs text-[#D95338] font-semibold block mt-1">
                 {activeAlerts.length > 0 ? 'Action requise' : 'Aucune alerte'}
               </span>
             </button>
@@ -488,7 +488,7 @@ export const CoordinatorDashboard: React.FC = () => {
         </Reveal>
 
         {/* Navigation Tabs */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-2xs flex overflow-x-auto gap-1.5">
+        <div className="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-2xs flex overflow-x-auto no-scrollbar gap-1.5">
           <button
             type="button"
             onClick={() => setActiveTab('requests')}

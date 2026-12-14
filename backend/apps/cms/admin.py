@@ -1,6 +1,19 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import PageContent, Article, KeyMetric, Testimonial, FAQItem, ContactMessage, Partner, Milestone, SiteStatus
+from .models import (
+    PageContent,
+    Article,
+    KeyMetric,
+    Testimonial,
+    FAQItem,
+    ContactMessage,
+    Partner,
+    Milestone,
+    SiteStatus,
+    SiteSettings,
+    BoardMember,
+    HeroSlide,
+)
 
 @admin.register(PageContent)
 class PageContentAdmin(admin.ModelAdmin):
@@ -103,3 +116,31 @@ class SiteStatusAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(SiteSettings)
+class SiteSettingsAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'director_name', 'updated_at')
+
+    def has_add_permission(self, request):
+        return not SiteSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(BoardMember)
+class BoardMemberAdmin(admin.ModelAdmin):
+    list_display = ('display_name', 'position', 'custom_title', 'user', 'mandate_period', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+    list_filter = ('position', 'is_active')
+    search_fields = ('display_name', 'custom_title', 'pole', 'user__email', 'user__first_name', 'user__last_name')
+    raw_id_fields = ('user',)
+
+
+@admin.register(HeroSlide)
+class HeroSlideAdmin(admin.ModelAdmin):
+    list_display = ('title', 'badge', 'image_url', 'order', 'is_active')
+    list_editable = ('order', 'is_active')
+    list_filter = ('is_active',)
+    search_fields = ('title', 'subtitle', 'badge')

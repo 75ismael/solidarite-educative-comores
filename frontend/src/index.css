@@ -43,6 +43,14 @@
   background: #0E7C86;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* ── Accessibilité focus clavier ── */
 :focus-visible {
   outline: 2px solid #0E7C86;
@@ -112,6 +120,22 @@
 @keyframes jmSpinCcw {
   from { transform: rotate(0deg); }
   to { transform: rotate(-360deg); }
+}
+
+@keyframes jmMarquee {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+.jm-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: jmMarquee 32s linear infinite;
+  will-change: transform;
+}
+
+.jm-marquee-wrap:hover .jm-marquee-track {
+  animation-play-state: paused;
 }
 
 .jm-gear-cw {
@@ -241,7 +265,8 @@
   .jm-float-slow,
   .jm-watermark-drift,
   .jm-gear-cw,
-  .jm-gear-ccw {
+  .jm-gear-ccw,
+  .jm-marquee-track {
     animation: none !important;
   }
   .jm-reveal {

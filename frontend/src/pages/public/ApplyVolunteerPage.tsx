@@ -344,7 +344,9 @@ export const ApplyVolunteerPage: React.FC = () => {
 
   if (isSuccess) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-14">
+      <div>
+        <div className="bg-[#12355B] h-[74px] w-full" aria-hidden="true" />
+        <div className="min-h-[70vh] flex items-center justify-center px-4 py-14">
         <div className="jm-hero-scale max-w-lg w-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)]">
           <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
           <div className="p-7 sm:p-9 text-center space-y-6">
@@ -406,6 +408,7 @@ export const ApplyVolunteerPage: React.FC = () => {
             </div>
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -431,7 +434,7 @@ export const ApplyVolunteerPage: React.FC = () => {
           className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
         />
 
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-12 space-y-5">
+        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12 space-y-5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
             <HeartHandshake className="w-3.5 h-3.5" />
             <span>Engagement solidaire &bull; 1h à 2h par semaine</span>

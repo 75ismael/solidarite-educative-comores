@@ -74,7 +74,7 @@ export const ContactPage: React.FC = () => {
           className="jm-watermark-drift pointer-events-none select-none absolute -right-10 -top-10 w-64 sm:w-80 h-auto opacity-[0.11]"
         />
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 relative z-10 text-center space-y-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 relative z-10 text-center space-y-4">
           <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-[#0A6B74] text-xs font-semibold border border-[#0E7C86]/25 shadow-2xs">
             <MessageSquare className="w-3.5 h-3.5 text-[#0E7C86]" />
             <span>Écoute &amp; Partenariats</span>

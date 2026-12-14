@@ -39,11 +39,23 @@ class User(AbstractUser):
     city = models.CharField('Ville / Village', max_length=100, blank=True)
     is_verified = models.BooleanField('Profil vérifié', default=False)
     email_verified = models.BooleanField('E-mail confirmé', default=False)
+    is_association_member = models.BooleanField("Membre adhérent de l'association", default=False)
     safeguarding_signed = models.BooleanField(
         'Charte de protection des mineurs signée',
         default=False
     )
+    avatar = models.ImageField('Photo de profil', upload_to='avatars/', blank=True, null=True)
+    avatar_url = models.CharField('Photo de profil (URL externe)', max_length=500, blank=True)
     bio = models.TextField('Biographie / Présentation', blank=True)
+
+    @property
+    def effective_avatar(self) -> str:
+        if self.avatar:
+            try:
+                return self.avatar.url
+            except Exception:
+                pass
+        return (self.avatar_url or '').strip()
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username', 'first_name', 'last_name']

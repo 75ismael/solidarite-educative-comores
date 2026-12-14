@@ -224,7 +224,7 @@ export const InfraTab: React.FC<InfraTabProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* 2. Services systemd */}
-        <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+        <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-[#12355B]/5 text-[#12355B] flex items-center justify-center">
@@ -298,12 +298,12 @@ export const InfraTab: React.FC<InfraTabProps> = ({
                     <p className="text-xs text-slate-500 mt-1 truncate">{svc.description}</p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
                     <button
                       type="button"
                       disabled={!services?.available || isMissing || actionBusy !== null}
                       onClick={() => void handleServiceAction(svc.name, 'reload')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <RotateCw className="w-3.5 h-3.5" />
                       Reload
@@ -312,7 +312,7 @@ export const InfraTab: React.FC<InfraTabProps> = ({
                       type="button"
                       disabled={!services?.available || isMissing || actionBusy !== null}
                       onClick={() => void handleServiceAction(svc.name, 'restart')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#12355B] hover:bg-[#0E7C86] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 rounded-xl text-xs font-semibold bg-[#12355B] hover:bg-[#0E7C86] text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <Power className="w-3.5 h-3.5" />
                       {actionBusy === `${svc.name}:restart` ? 'En cours...' : 'Redémarrer'}
@@ -325,7 +325,7 @@ export const InfraTab: React.FC<InfraTabProps> = ({
         </div>
 
         {/* 3. Mode Maintenance & Sécurité Auth */}
-        <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+        <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
           <div className="flex items-center gap-2.5 mb-5">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center ${

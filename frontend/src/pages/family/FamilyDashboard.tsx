@@ -98,13 +98,13 @@ export const FamilyDashboard: React.FC = () => {
       {/* En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 relative z-10">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
           <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FFB627]">
                 Espace Famille &amp; Parents
               </span>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
                 Bienvenue, {user?.first_name} {user?.last_name}
               </h1>
               <p className="text-xs sm:text-sm text-slate-200 max-w-2xl">
@@ -114,7 +114,7 @@ export const FamilyDashboard: React.FC = () => {
 
             <Link
               to="/demande-soutien"
-              className="jm-btn-shine inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0"
+              className="jm-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Inscrire un autre enfant</span>
@@ -124,44 +124,44 @@ export const FamilyDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-6 sm:space-y-8">
         {/* Barre KPI */}
         <Reveal variant="up">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Enfants inscrits</span>
-                <Users className="w-4 h-4 text-[#12355B]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Enfants inscrits</span>
+                <Users className="w-4 h-4 text-[#12355B] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">{students.length}</div>
-              <p className="text-[11px] text-slate-500">Dossiers familiaux suivis</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{students.length}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Dossiers suivis</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Binômes actifs</span>
-                <BookOpen className="w-4 h-4 text-[#0E7C86]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Binômes actifs</span>
+                <BookOpen className="w-4 h-4 text-[#0E7C86] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#0E7C86]">{activePairingsCount}</div>
-              <p className="text-[11px] text-slate-500">Tuteurs attribués</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-[#0E7C86]">{activePairingsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Tuteurs attribués</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Séances réalisées</span>
-                <Calendar className="w-4 h-4 text-[#0A6B74]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Séances réalisées</span>
+                <Calendar className="w-4 h-4 text-[#0A6B74] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">{completedSessionsCount}</div>
-              <p className="text-[11px] text-slate-500">{sessions.length} séance(s) au total</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{completedSessionsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">{sessions.length} séance(s) au total</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Bilans reçus</span>
-                <FileText className="w-4 h-4 text-[#FFB627]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Bilans reçus</span>
+                <FileText className="w-4 h-4 text-[#FFB627] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">{reportsCount}</div>
-              <p className="text-[11px] text-slate-500">Comptes rendus pédagogiques</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{reportsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Comptes rendus</p>
             </div>
           </div>
         </Reveal>

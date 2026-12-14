@@ -6,6 +6,8 @@ Plateforme associative solidaire d'accompagnement scolaire pour les élèves des
 
 ## Démarrage Rapide (Environnement local)
 
+Tu peux lancer les deux serveurs en une commande via `./start_dev.sh` (crée `backend/venv` si absent, applique les migrations, charge les données de démo et démarre Django + Vite), ou manuellement dans deux terminaux :
+
 ### 1. Lancer le Backend Django (API & Admin)
 
 ```bash
@@ -32,8 +34,8 @@ npm run dev
 ### 3. Lancer les tests et vérifier le build
 
 ```bash
-# Backend
-cd backend && venv/bin/python manage.py test apps.admin_dashboard
+# Backend (ensemble des tests Django, identique à la CI)
+cd backend && venv/bin/python manage.py test
 
 # Frontend (tests Vitest + vérification TypeScript + build Vite)
 cd frontend && npm test && npm run build
@@ -59,11 +61,35 @@ cd frontend && npm test && npm run build
 
 - **Sécurité & Authentification JWT** : confirmation d'e-mail, vérification par code OTP à 6 chiffres sur nouvel appareil (`TrustedDevice`), rotation et révocation globale des jetons (`logout-all`).
 - **Centre de Contrôle Admin & Technique (`A à Z`)** :
-  - Supervision serveur (CPU, RAM, disque, latence BDD, uptime) et redémarrage/rechargement sécurisé des services `systemd` (`benevolat`, `gunicorn`, `nginx`, `postgresql`).
+  - Supervision serveur (CPU, RAM, disque, latence BDD, uptime) et redémarrage/rechargement sécurisé des services `systemd` (`gunicorn`, `nginx`, `postgresql`, `benevolat`).
   - Explorateur de journaux (`journalctl`, Django, Nginx) et journal d'audit persistant (`AdminAuditLog`).
-  - Gestion complète des comptes/rôles et CRUD complet du CMS (articles, pages, indicateurs, témoignages, FAQ, jalons, partenaires, messages de contact).
-  - Mode maintenance activable en un clic (`SiteStatus`) avec page `/maintenance` plein écran (sans barre de navigation ni pied de page).
+  - Gestion complète des comptes/rôles (dont le statut de membre adhérent `is_association_member`) et CRUD complet du CMS en base de données (`SiteSettings` pour les sections de l'accueil et liens globaux, `HeroSlide` pour le diaporama multi-photos, `BoardMember` pour le Bureau de l'association, articles, pages, indicateurs illustrés, témoignages, FAQ, jalons, partenaires, messages de contact).
+  - Mode maintenance activable en un clic (`SiteStatus`) avec notifications e-mail optionnelles en BCC, page `/maintenance` plein écran à engrenages animés et rechargement automatique des navigateurs.
+- **Identité visuelle & Site vitrine CMS (100 % en base de données)** :
+  - **Barre de navigation transparente** (`Navbar`) sur l'ensemble des pages (mode clair ou sombre selon l'en-tête, verre givré au défilement) et logos transparents adaptatifs (`logo.png` / `logo-white.png` via `BrandLogo`).
+  - **Page d'accueil administrable en base** : diaporama Hero multi-photos avec textes distincts par diapositive (`HeroSlide`) et barre de réseaux sociaux à droite (`Facebook`, `Instagram`, `TikTok`, `YouTube`), présentation *« C'est quoi JeMentore ? »* (`SiteSettings`), effectifs en grands chiffres (`KeyMetric`), message du directeur pleine largeur avec portrait, dernières actualités (`Article`), avis interactifs sans photo de fond avec navigation au clic (`Testimonial`), partenaires à défilement continu (`Partner`, partagés avec `/a-propos`) et bloc d'appel à participer.
+  - **Gouvernance & Bureau de l'association** : gestion du statut de membre adhérent (`User.is_association_member`) et nomination des fonctions statutaires (*Président(e)*, *Secrétaire général(e)*, *Trésorier(ère)*… via `BoardMember`), affichées dynamiquement sur `/a-propos`.
+  - **Profil & Photo utilisateur (`/profil`)** : chaque utilisateur connecté (tous rôles) peut modifier ses informations personnelles et téléverser ou supprimer sa photo de profil (`User.avatar` / `avatar_url`).
+  - **Version applicative** affichée automatiquement dans le pied de page et le Centre de Contrôle (`frontend/src/version.ts`).
 - **Suivi pédagogique & Protection** : dossiers élèves (`ELV-XXXXXX`), matching intelligent avec score d'adéquation, carnet de liaison, objectifs pédagogiques et canal confidentiel de signalement (`/signalement-protection`).
+
+---
+
+## Gestion du Bureau & Profils utilisateurs
+
+### 1. Éditer son profil et sa photo (tout utilisateur)
+1. Se connecter puis cliquer sur son avatar / **Profil** dans la barre de navigation (ou **Mon profil & ma photo** sur mobile → route `/profil`).
+2. Cliquer sur **Choisir une photo** (JPG, PNG, WebP jusqu'à 5 Mo) ou renseigner une URL d'image externe (ou **Supprimer** pour retirer l'avatar).
+3. Mettre à jour `Prénom`, `Nom`, `Téléphone`, `Île / Localisation`, `Ville / Village` et `Présentation / Biographie`, puis cliquer sur **Enregistrer mon profil**.
+
+### 2. Gérer le Bureau de l'association (Admin / Tech / Coordination)
+1. **Identifier les membres adhérents** : dans le **Centre de Contrôle** (`/dashboard` ou `/admin-control`) → onglet **Utilisateurs & Rôles**, activer la pastille **Membre adhérent** sur les comptes concernés (le filtre *« Membres adhérents (Bureau) »* permet de les lister rapidement).
+2. **Nommer un membre au Bureau** : aller dans **CMS & Contenu → Bureau → Ajouter** :
+   - Sélectionner le compte utilisateur associé (son statut `Membre adhérent` s'active automatiquement à l'enregistrement), ou saisir un nom manuellement.
+   - Choisir la **fonction statutaire** (*Président(e)*, *Vice-président(e)*, *Secrétaire général(e)*, *Secrétaire adjoint(e)*, *Trésorier(ère)*, *Trésorier(ère) adjoint(e)*, *Membre du bureau / Responsable de pôle*), éventuellement un **intitulé personnalisé**, un **pôle**, un **mandat** (ex. `2026–2028`) et une présentation.
+   - **Photo** : laisser *Photo portrait* vide pour afficher automatiquement la photo définie par l'utilisateur dans `/profil`, ou saisir une URL spécifique pour la surcharger.
+   - Régler l'**ordre d'affichage** et laisser **Affiché publiquement dans le Bureau** coché.
+3. **Affichage public** : les membres actifs du Bureau apparaissent automatiquement dans la section *Bureau de l'association* de la page `/a-propos`.
 
 ---
 
@@ -71,16 +97,18 @@ cd frontend && npm test && npm run build
 
 ```text
 Benevolat/
-├── .github/workflows/main.yml     # CI/CD : tests Django + Vitest, puis déploiement SSH sur VPS
+├── .github/workflows/main.yml     # CI/CD : tests Django + Vitest/build, puis déploiement SSH sur VPS
 ├── CHANGELOG.md                   # Historique des versions (SemVer)
 ├── DEPLOYMENT_GUIDE.md            # Stratégie Git, tags, environnements, VPS & rollback
+├── docker-compose.yml             # Déploiement conteneurisé alternatif (backend + frontend)
 ├── maintenance.sh                 # Activation / désactivation maintenance en CLI sur VPS
+├── start_dev.sh                   # Lancement local unifié (backend :8000 + frontend :5173)
 ├── backend/                       # Django 4.2 LTS + Django REST Framework + SimpleJWT
 │   ├── config/                    # Settings, URLs, WSGI
 │   └── apps/
-│       ├── accounts/              # Utilisateurs, RBAC, OTP, appareils de confiance
+│       ├── accounts/              # Utilisateurs, RBAC, membres adhérents, OTP, appareils de confiance
 │       ├── admin_dashboard/       # API monitoring serveur, systemd, logs, activité, audit
-│       ├── cms/                   # Pages, articles, métriques, FAQ, témoignages, SiteStatus
+│       ├── cms/                   # SiteSettings, HeroSlide, BoardMember (Bureau), pages, articles, métriques, FAQ, témoignages, SiteStatus
 │       ├── core/                  # Middleware maintenance, e-mails, gestion d'erreurs
 │       ├── finance/               # Dons, dépenses, campagnes et transparence publique
 │       ├── matching/              # Binômes et moteur de correspondance
@@ -89,18 +117,22 @@ Benevolat/
 │       ├── sessions_track/        # Séances et comptes rendus
 │       └── volunteering/          # Profils bénévoles, missions publiques, candidatures
 └── frontend/                      # React 18 + Vite + TypeScript + Tailwind CSS
+    ├── public/                    # Logos adaptatifs (logo.png, logo-white.png), maintenance.html
     └── src/
         ├── api/                   # Client Axios JWT + détection HTTP 503 maintenance
+        ├── components/            # Layout, Navbar, Footer, BrandLogo, composants UI
         ├── context/               # AuthContext
         ├── pages/
         │   ├── admin/             # Centre de Contrôle Admin & Technique (A à Z)
         │   ├── auth/              # Connexion + OTP, réinitialisation mot de passe
         │   ├── coordinator/       # Espace Coordination
+        │   ├── dashboard/         # DashboardRouter (aiguillage par rôle)
         │   ├── family/            # Espace Famille
         │   ├── public/            # Site vitrine CMS + page /maintenance plein écran
         │   ├── safeguarding/      # Espace Protection des mineurs
         │   └── volunteer/         # Espace Bénévole
-        └── types/                 # Interfaces TypeScript
+        ├── types/                 # Interfaces TypeScript
+        └── version.ts             # Version applicative synchronisée avec package.json
 ```
 
 ---

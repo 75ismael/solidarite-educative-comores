@@ -25,7 +25,11 @@ export interface User {
   city?: string;
   email_verified?: boolean;
   is_verified: boolean;
+  is_association_member?: boolean;
   safeguarding_signed: boolean;
+  avatar?: string | null;
+  avatar_url?: string;
+  avatar_display?: string;
   bio?: string;
   date_joined: string;
   is_staff?: boolean;
@@ -235,7 +239,40 @@ export interface KeyMetric {
   label: string;
   value: string;
   icon: string;
+  image_url?: string;
   description?: string;
+}
+
+export interface SiteSettings {
+  id?: number;
+  hero_badge: string;
+  hero_title: string;
+  hero_subtitle: string;
+  hero_image: string;
+  hero_tag_left: string;
+  hero_tag_right: string;
+  about_badge: string;
+  about_title: string;
+  about_content: string;
+  about_image: string;
+  about_badge_image: string;
+  about_caption: string;
+  director_name: string;
+  director_role: string;
+  director_photo: string;
+  director_quote: string;
+  director_message: string;
+  cta_title: string;
+  cta_subtitle: string;
+  families_image: string;
+  community_image: string;
+  success_image: string;
+  donation_url: string;
+  facebook_url: string;
+  instagram_url: string;
+  tiktok_url: string;
+  youtube_url: string;
+  updated_at?: string;
 }
 
 export interface Article {
@@ -356,5 +393,48 @@ export interface Milestone {
   order: number;
   is_active: boolean;
   created_at: string;
+}
+
+export type BoardPosition =
+  | 'PRESIDENT'
+  | 'VICE_PRESIDENT'
+  | 'SECRETARY'
+  | 'DEPUTY_SECRETARY'
+  | 'TREASURER'
+  | 'DEPUTY_TREASURER'
+  | 'BOARD_MEMBER';
+
+export interface BoardMember {
+  id: number;
+  user?: number | null;
+  user_email?: string;
+  user_role?: string;
+  display_name: string;
+  effective_name: string;
+  position: BoardPosition;
+  position_display: string;
+  custom_title: string;
+  effective_title: string;
+  pole: string;
+  mandate_period: string;
+  photo_url: string;
+  effective_photo_url?: string;
+  bio: string;
+  order: number;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface HeroSlide {
+  id: number;
+  badge: string;
+  title: string;
+  subtitle: string;
+  image_url: string;
+  tag_left: string;
+  tag_right: string;
+  order: number;
+  is_active: boolean;
+  created_at?: string;
 }
 

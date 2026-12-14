@@ -19,6 +19,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
+import { ProfilePage } from './pages/auth/ProfilePage';
 import { DashboardRouter } from './pages/dashboard/DashboardRouter';
 import { AdminControlDashboard } from './pages/admin/AdminControlDashboard';
 import { CoordinatorDashboard } from './pages/coordinator/CoordinatorDashboard';
@@ -63,6 +64,7 @@ export const App: React.FC = () => {
             <Route path="mot-de-passe-oublie" element={<ForgotPasswordPage />} />
             <Route path="reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
             <Route path="confirmer-inscription" element={<ConfirmEmailPage />} />
+            <Route path="profil" element={<ProfilePage />} />
             <Route path="dashboard" element={<DashboardRouter />} />
             <Route
               path="admin-control"

@@ -151,7 +151,9 @@ export interface AdminUser {
   email_verified: boolean;
   is_verified: boolean;
   is_active: boolean;
+  is_association_member?: boolean;
   safeguarding_signed: boolean;
+  avatar_display?: string;
   is_staff: boolean;
   is_superuser: boolean;
   date_joined: string;
@@ -189,6 +191,7 @@ export interface CmsMetric {
   label: string;
   value: string;
   icon: string;
+  image_url: string;
   description: string;
   order: number;
   is_active: boolean;
@@ -246,4 +249,35 @@ export interface CmsContact {
   message: string;
   is_addressed: boolean;
   created_at: string;
+}
+
+export interface CmsBoardMember {
+  id: number;
+  user: number | null;
+  user_email?: string;
+  display_name: string;
+  effective_name?: string;
+  position: string;
+  position_display?: string;
+  custom_title: string;
+  effective_title?: string;
+  pole: string;
+  mandate_period: string;
+  photo_url: string;
+  effective_photo_url?: string;
+  bio: string;
+  order: number;
+  is_active: boolean;
+}
+
+export interface CmsHeroSlide {
+  id: number;
+  badge: string;
+  title: string;
+  subtitle: string;
+  image_url: string;
+  tag_left: string;
+  tag_right: string;
+  order: number;
+  is_active: boolean;
 }

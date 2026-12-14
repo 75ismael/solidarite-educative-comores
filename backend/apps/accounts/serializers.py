@@ -109,22 +109,52 @@ class CustomTokenRefreshSerializer(TokenRefreshSerializer):
 class UserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
+    avatar_display = serializers.SerializerMethodField()
+    remove_avatar = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'role', 'role_display', 'phone', 'island', 'island_display',
-            'city', 'email_verified', 'is_verified', 'safeguarding_signed', 'bio', 'date_joined',
+            'city', 'email_verified', 'is_verified', 'is_association_member',
+            'safeguarding_signed', 'avatar', 'avatar_url', 'avatar_display',
+            'remove_avatar', 'bio', 'date_joined',
             'is_staff', 'is_superuser',
         ]
-        read_only_fields = ['id', 'email_verified', 'is_verified', 'date_joined', 'is_staff', 'is_superuser']
+        read_only_fields = [
+            'id', 'email_verified', 'is_verified', 'is_association_member',
+            'date_joined', 'is_staff', 'is_superuser',
+        ]
+
+    def get_avatar_display(self, obj):
+        return obj.effective_avatar
+
+    def validate_avatar(self, value):
+        if value and getattr(value, 'size', 0) > 5 * 1024 * 1024:
+            raise serializers.ValidationError('La photo ne doit pas dépasser 5 Mo.')
+        return value
+
+    def update(self, instance, validated_data):
+        remove_avatar = validated_data.pop('remove_avatar', False)
+        new_avatar = validated_data.get('avatar')
+
+        if remove_avatar:
+            if instance.avatar:
+                instance.avatar.delete(save=False)
+            instance.avatar = None
+            validated_data['avatar_url'] = ''
+        elif new_avatar and instance.avatar and instance.avatar.name != new_avatar.name:
+            instance.avatar.delete(save=False)
+
+        return super().update(instance, validated_data)
 
 
 class AdminUserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
     trusted_devices_count = serializers.IntegerField(source='trusted_devices.count', read_only=True)
+    avatar_display = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -132,10 +162,14 @@ class AdminUserSerializer(serializers.ModelSerializer):
             'id', 'username', 'email', 'first_name', 'last_name',
             'role', 'role_display', 'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_active',
-            'safeguarding_signed', 'is_staff', 'is_superuser',
+            'is_association_member', 'safeguarding_signed', 'avatar_display',
+            'is_staff', 'is_superuser',
             'date_joined', 'last_login', 'trusted_devices_count',
         ]
         read_only_fields = ['id', 'date_joined', 'last_login', 'is_superuser']
+
+    def get_avatar_display(self, obj):
+        return obj.effective_avatar
 
 import uuid
 from rest_framework.validators import UniqueValidator

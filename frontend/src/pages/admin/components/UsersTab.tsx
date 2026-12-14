@@ -23,7 +23,7 @@ export const UsersTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'UNVERIFIED'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'UNVERIFIED' | 'MEMBERS'>('ALL');
   const [busyId, setBusyId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -77,6 +77,7 @@ export const UsersTab: React.FC = () => {
     if (statusFilter === 'ACTIVE' && !u.is_active) return false;
     if (statusFilter === 'INACTIVE' && u.is_active) return false;
     if (statusFilter === 'UNVERIFIED' && u.is_verified) return false;
+    if (statusFilter === 'MEMBERS' && !u.is_association_member) return false;
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       const hay = `${u.first_name} ${u.last_name} ${u.email} ${u.city} ${u.island_display}`.toLowerCase();
@@ -86,7 +87,7 @@ export const UsersTab: React.FC = () => {
   });
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs space-y-5">
+    <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center">
@@ -146,6 +147,7 @@ export const UsersTab: React.FC = () => {
           <option value="ACTIVE">Comptes actifs</option>
           <option value="INACTIVE">Comptes suspendus</option>
           <option value="UNVERIFIED">Profils non vérifiés</option>
+          <option value="MEMBERS">Membres adhérents (Bureau)</option>
         </select>
       </div>
 
@@ -161,7 +163,147 @@ export const UsersTab: React.FC = () => {
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      {/* Vue Mobile Cartes */}
+      <div className="md:hidden space-y-3">
+        {filtered.map((u) => {
+          const isSelf = currentUser?.id === u.id;
+          const lockedSuper = u.is_superuser && !currentUser?.is_superuser;
+          const disabled = busyId === u.id || lockedSuper;
+          const fullName =
+            u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username;
+
+          return (
+            <div
+              key={u.id}
+              className="p-4 rounded-2xl border border-slate-200 bg-[#F7FAFC]/70 space-y-3"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {u.avatar_display ? (
+                    <img
+                      src={u.avatar_display}
+                      alt={fullName}
+                      className="w-10 h-10 rounded-full object-cover object-top border border-[#0E7C86] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-[#12355B] text-white flex items-center justify-center text-xs font-bold shrink-0">
+                      {fullName.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#12355B] flex items-center gap-1.5 truncate">
+                      <span className="truncate">{fullName}</span>
+                      {u.is_superuser && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
+                          <Shield className="w-2.5 h-2.5" />
+                          SU
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-slate-500 truncate">{u.email}</div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={disabled || isSelf}
+                  onClick={() => void deleteUser(u)}
+                  title={isSelf ? 'Compte connecté' : 'Supprimer ce compte'}
+                  className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2">
+                <select
+                  disabled={disabled}
+                  value={u.role}
+                  onChange={(e) => void updateUser(u, { role: e.target.value as UserRole })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50"
+                >
+                  {ROLE_OPTIONS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+                  <span>
+                    {u.island_display}
+                    {u.city ? ` • ${u.city}` : ''}
+                  </span>
+                  <span>
+                    Connexion : {u.last_login ? new Date(u.last_login).toLocaleDateString('fr-FR') : 'Jamais'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => void updateUser(u, { is_active: !u.is_active })}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    u.is_active
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-rose-50 text-rose-700 border-rose-200'
+                  }`}
+                >
+                  {u.is_active ? 'Actif' : 'Suspendu'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => void updateUser(u, { is_verified: !u.is_verified })}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    u.is_verified
+                      ? 'bg-sky-50 text-sky-700 border-sky-200'
+                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                  }`}
+                >
+                  {u.is_verified ? 'Profil vérifié' : 'Non vérifié'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => void updateUser(u, { email_verified: !u.email_verified })}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    u.email_verified
+                      ? 'bg-teal-50 text-teal-700 border-teal-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                  }`}
+                >
+                  {u.email_verified ? (
+                    <CheckCircle2 className="w-3 h-3" />
+                  ) : (
+                    <XCircle className="w-3 h-3" />
+                  )}
+                  E-mail
+                </button>
+
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => void updateUser(u, { is_association_member: !u.is_association_member })}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                    u.is_association_member
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                  }`}
+                >
+                  {u.is_association_member ? 'Membre adhérent' : 'Non membre'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Vue Desktop Tableau */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider">
@@ -260,6 +402,19 @@ export const UsersTab: React.FC = () => {
                           <XCircle className="w-2.5 h-2.5" />
                         )}
                         E-mail
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => void updateUser(u, { is_association_member: !u.is_association_member })}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          u.is_association_member
+                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
+                        }`}
+                      >
+                        {u.is_association_member ? 'Membre adhérent' : 'Non membre'}
                       </button>
                     </div>
                   </td>

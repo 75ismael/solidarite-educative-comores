@@ -359,7 +359,7 @@ export const PublicMissionsPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* 1. HERO BANNER (Charte JeMentore claire avec logo en filigrane) */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80 pt-12 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
         <div className="absolute inset-0 jm-dot-grid opacity-45 pointer-events-none" aria-hidden="true" />
         <img
           src="/logo-icon.png"

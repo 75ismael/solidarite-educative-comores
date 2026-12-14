@@ -267,7 +267,7 @@ export const RequestSupportPage: React.FC = () => {
   /* ── Message de confirmation après envoi ── */
   if (isSuccess) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4 py-14">
+      <div className="min-h-[70vh] flex items-center justify-center px-4 pt-28 pb-14">
         <div className="jm-hero-scale max-w-lg w-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)]">
           <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
           <div className="p-7 sm:p-9 text-center space-y-6">
@@ -346,7 +346,7 @@ export const RequestSupportPage: React.FC = () => {
           className="jm-watermark-drift pointer-events-none select-none absolute -right-12 top-1/2 -translate-y-1/2 w-56 sm:w-72 h-auto opacity-[0.12]"
         />
 
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-10 relative z-10 space-y-4">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-10 relative z-10 space-y-4">
           <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#0E7C86]/25 text-[#0A6B74] text-xs font-semibold shadow-2xs">
             <Lock className="w-3.5 h-3.5 text-[#0E7C86]" />
             <span>Soutien scolaire 100 % gratuit &bull; Confidentiel</span>

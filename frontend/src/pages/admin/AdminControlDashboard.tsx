@@ -100,13 +100,13 @@ export const AdminControlDashboard: React.FC = () => {
   const maintenanceActive = Boolean(activity?.site_status?.maintenance_mode);
 
   return (
-    <div className="min-h-screen bg-[#F7FAFC] py-6 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <div className="min-h-screen bg-[#F7FAFC] py-4 sm:py-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
         {/* En-tête Centre de Contrôle */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl shadow-xs overflow-hidden">
+        <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
           <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
-          <div className="p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="space-y-1.5">
+          <div className="p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#12355B] text-white">
                   <Activity className="w-3.5 h-3.5 text-[#FFB627]" />
@@ -143,8 +143,8 @@ export const AdminControlDashboard: React.FC = () => {
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-[#12355B] cursor-pointer">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+              <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-[#12355B] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoRefresh}
@@ -158,7 +158,7 @@ export const AdminControlDashboard: React.FC = () => {
                 type="button"
                 onClick={() => void fetchAll()}
                 disabled={refreshing}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                 Actualiser
@@ -166,32 +166,32 @@ export const AdminControlDashboard: React.FC = () => {
 
               <Link
                 to="/coordination"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
               >
-                <HeartHandshake className="w-3.5 h-3.5 text-[#0E7C86]" />
-                Espace Coordination
+                <HeartHandshake className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
+                <span className="truncate">Coordination</span>
               </Link>
 
               <a
                 href="/admin/"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
               >
-                Django Admin
-                <ExternalLink className="w-3 h-3" />
+                <span className="truncate">Django Admin</span>
+                <ExternalLink className="w-3 h-3 shrink-0" />
               </a>
             </div>
           </div>
 
           {/* Barre d'onglets */}
-          <div className="px-5 sm:px-7 pb-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+          <div className="px-4 sm:px-7 pb-3.5 pt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap border-t border-slate-100">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all ${
                   activeTab === tab.id
                     ? 'bg-[#12355B] text-white shadow-sm'
                     : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
@@ -214,98 +214,98 @@ export const AdminControlDashboard: React.FC = () => {
         {activeTab === 'overview' && activity && (
           <div className="space-y-6">
             {/* Cartes KPI 360° */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Utilisateurs</span>
-                  <Users className="w-4 h-4 text-[#0E7C86]" />
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Utilisateurs</span>
+                  <Users className="w-4 h-4 text-[#0E7C86] shrink-0" />
                 </div>
-                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
                   {activity.users.total}
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
                   +{activity.users.signups_7d} inscrits (7j) • {activity.users.active_7d} actifs (7j) •{' '}
                   {activity.users.verified} vérifiés
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Élèves &amp; Demandes</span>
-                  <GraduationCap className="w-4 h-4 text-[#12355B]" />
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Élèves &amp; Demandes</span>
+                  <GraduationCap className="w-4 h-4 text-[#12355B] shrink-0" />
                 </div>
-                <div className="text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
                   {activity.pedagogy.students_total} élèves
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
                   {activity.pedagogy.requests_pending} en attente • {activity.pedagogy.requests_matched} appairées •{' '}
-                  {activity.pedagogy.objectives_achieved}/{activity.pedagogy.objectives_total} objectifs atteints
+                  {activity.pedagogy.objectives_achieved}/{activity.pedagogy.objectives_total} objectifs
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Bénévoles &amp; Missions</span>
-                  <Briefcase className="w-4 h-4 text-[#FFB627]" />
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Bénévoles &amp; Missions</span>
+                  <Briefcase className="w-4 h-4 text-[#FFB627] shrink-0" />
                 </div>
-                <div className="text-2xl font-display font-extrabold text-[#12355B]">
-                  {activity.volunteering.volunteers_verified} / {activity.volunteering.volunteers_total} vérifiés
+                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.volunteering.volunteers_verified} / {activity.volunteering.volunteers_total}
                 </div>
-                <p className="text-xs text-slate-500">
-                  {activity.volunteering.volunteers_pending} candidatures en attente •{' '}
+                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                  {activity.volunteering.volunteers_pending} en attente •{' '}
                   {activity.volunteering.missions_open} missions ouvertes
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Binômes &amp; Séances</span>
-                  <HeartHandshake className="w-4 h-4 text-emerald-600" />
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Binômes &amp; Séances</span>
+                  <HeartHandshake className="w-4 h-4 text-emerald-600 shrink-0" />
                 </div>
-                <div className="text-2xl font-display font-extrabold text-[#12355B]">
-                  {activity.matching.pairings_active} binômes actifs
+                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.matching.pairings_active} binômes
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
                   {activity.matching.sessions_completed} / {activity.matching.sessions_total} séances complétées
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Protection &amp; Alertes</span>
-                  <ShieldAlert className="w-4 h-4 text-[#D95338]" />
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Protection &amp; Alertes</span>
+                  <ShieldAlert className="w-4 h-4 text-[#D95338] shrink-0" />
                 </div>
-                <div className="text-2xl font-display font-extrabold text-[#12355B]">
-                  {activity.safeguarding.alerts_unresolved} alertes ouvertes
+                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.safeguarding.alerts_unresolved} alertes
                 </div>
-                <p className="text-xs text-slate-500">
-                  {activity.safeguarding.reports_open} signalements confidentiels en cours
+                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                  {activity.safeguarding.reports_open} signalements en cours
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-slate-500">Finances &amp; CMS</span>
-                  <Wallet className="w-4 h-4 text-[#0E7C86]" />
+              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Finances &amp; CMS</span>
+                  <Wallet className="w-4 h-4 text-[#0E7C86] shrink-0" />
                 </div>
-                <div className="text-2xl font-display font-extrabold text-[#12355B]">
-                  {activity.finance.donations_received_eur.toLocaleString('fr-FR')} € reçus
+                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                  {activity.finance.donations_received_eur.toLocaleString('fr-FR')} €
                 </div>
-                <p className="text-xs text-slate-500">
-                  {activity.cms.contacts_unaddressed} messages contact à traiter •{' '}
-                  {activity.cms.partners_pending} partenaires en attente
+                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                  {activity.cms.contacts_unaddressed} messages • {activity.cms.partners_pending} partenaires
                 </p>
               </div>
             </div>
 
             {/* Graphique 14 jours + Répartition par rôle */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
+              <div className="lg:col-span-7 bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
                 <h3 className="font-display font-bold text-[#12355B] mb-1">
                   Inscriptions sur les 14 derniers jours
                 </h3>
-                <p className="text-xs text-slate-500 mb-5">Évolution quotidienne des nouveaux comptes</p>
-                <div className="h-44 flex items-end gap-2">
+                <p className="text-xs text-slate-500 mb-4 sm:mb-5">Évolution quotidienne des nouveaux comptes</p>
+                <div className="overflow-x-auto no-scrollbar pb-1">
+                  <div className="h-44 flex items-end gap-2 min-w-[440px]">
                   {activity.users.signups_by_day.map((d) => {
                     const heightPct = Math.round((d.signups / maxDailySignup) * 100);
                     return (
@@ -326,10 +326,11 @@ export const AdminControlDashboard: React.FC = () => {
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               </div>
 
-              <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-3xl p-6 shadow-xs">
+              <div className="lg:col-span-5 bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
                 <h3 className="font-display font-bold text-[#12355B] mb-1">Répartition par rôle</h3>
                 <p className="text-xs text-slate-500 mb-4">Distribution des comptes de la plateforme</p>
                 <div className="space-y-3">

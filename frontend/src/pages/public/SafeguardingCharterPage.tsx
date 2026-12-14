@@ -6,7 +6,6 @@ import {
   ShieldAlert,
   BookOpen,
   ArrowRight,
-  Lock,
   Users,
   HeartHandshake,
   Mail,
@@ -35,8 +34,8 @@ const CHARTER_ARTICLES = [
   },
   {
     num: 5,
-    title: 'Anonymisation stricte et protection des données',
-    body: "Les données d'identité des mineurs sont masquées au public par un code anonymisé (ex : ELV-XXXX). Aucune photo, nom de famille complet ou coordonnée de mineur ne peut être publiée sur les réseaux sociaux ou transmise à des tiers sans autorisation écrite préalable.",
+    title: 'Confidentialité et protection des données',
+    body: "Les données d'identité des mineurs sont strictement confidentielles et protégées. Aucune photo, nom de famille complet ou coordonnée de mineur ne peut être publiée sur les réseaux sociaux ou transmise à des tiers sans autorisation écrite préalable.",
   },
   {
     num: 6,
@@ -58,7 +57,7 @@ export const SafeguardingCharterPage: React.FC = () => {
           className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
         />
 
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-12 space-y-5">
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Document de référence officiel &bull; JeMentore</span>
@@ -77,10 +76,6 @@ export const SafeguardingCharterPage: React.FC = () => {
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-slate-100 font-semibold">
               <Users className="w-3.5 h-3.5 text-[#FFB627]" />
               Accord parental obligatoire
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-slate-100 font-semibold">
-              <Lock className="w-3.5 h-3.5 text-[#FFB627]" />
-              Codes anonymisés (ELV-XXXX)
             </span>
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-slate-100 font-semibold">
               <ShieldAlert className="w-3.5 h-3.5 text-[#F26B4F]" />

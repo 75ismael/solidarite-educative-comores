@@ -36,12 +36,12 @@ En cas de régression en production sur le VPS :
 ```bash
 cd /home/ubuntu/solidarite-educative-comores
 git fetch --tags
-git checkout v0.2.0
-./venv/bin/pip install -r backend/requirements.txt
+git checkout v0.3.1
+./venv/bin/pip install -r backend/requirements.txt   # ou ./backend/venv/bin/pip
 ./venv/bin/python backend/manage.py migrate --noinput
 ./venv/bin/python backend/manage.py collectstatic --noinput
 cd frontend && npm ci && npm run build
-sudo systemctl restart benevolat && sudo systemctl reload nginx
+sudo systemctl restart gunicorn && sudo systemctl reload nginx
 ```
 
 ---
@@ -55,6 +55,12 @@ Le cycle de vie s'appuie sur trois environnements :
 
 **Secrets** : les mots de passe, `SECRET_KEY`, identifiants SMTP et paramètres de base de données résident exclusivement dans `backend/.env` (et dans les *GitHub Secrets* `SSH_HOST`, `SSH_USER`, `SSH_KEY` pour la CI/CD). Ces fichiers ne sont **jamais** commités dans Git.
 
+Variables principales attendues dans `backend/.env` en production :
+- **Django & PostgreSQL** : `SECRET_KEY`, `DEBUG=False`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` *(si `DB_PASSWORD` est vide, SQLite `backend/db.sqlite3` est utilisé par défaut)*.
+- **E-mails SMTP & branding** : `EMAIL_BACKEND`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL`, `EMAIL_LOGO_URL`, `EMAIL_TO_CONTACT`, `EMAIL_TO_COORDINATION`, `EMAIL_TO_ADMIN`, `EMAIL_TO_TECH`, `SAFEGUARDING_OFFICER_EMAIL`.
+- **JWT** : `JWT_ACCESS_MINUTES` (défaut `15`), `JWT_REFRESH_HOURS` (défaut `24`), `JWT_REMEMBER_ME_DAYS` (défaut `7`).
+- **Centre de Contrôle (optionnel)** : `DASHBOARD_SYSTEMD_SERVICES`, `DASHBOARD_LOG_FILE`, `DASHBOARD_NGINX_ERROR_LOG`, `DASHBOARD_NGINX_ACCESS_LOG`.
+
 ---
 
 ## 4. Déploiement en production (CI/CD GitHub Actions → VPS systemd + Nginx)
@@ -63,25 +69,40 @@ Le workflow [`.github/workflows/main.yml`](.github/workflows/main.yml) automatis
 
 1. **Tests automatisés (`test-backend` & `test-frontend`)** :
    - Exécution des tests Django (`python manage.py test`) sous Python 3.12.
-   - Exécution des tests Vitest (`npm test`) sous Node.js 20.
-   - Si un test échoue, le déploiement est bloqué.
+   - Exécution des tests Vitest et vérification du build (`npm test && npm run build`) sous Node.js 20.
+   - Si un test ou le build échoue, le déploiement est bloqué.
 2. **Déploiement SSH (`deploy`, conditionné par `needs: [test-backend, test-frontend]`)** :
    - Connexion SSH au VPS et synchronisation stricte avec `origin/main` (`git fetch` + `git reset --hard origin/main`, sans écraser `.env`, `db.sqlite3` ni `media/`).
    - Mise à jour Python (`pip install -r backend/requirements.txt`), migrations (`manage.py migrate --noinput`) et fichiers statiques (`collectstatic --noinput`).
-   - Compilation du frontend (`cd frontend && npm ci && npm run build` → génère `frontend/dist/`).
-   - Redémarrage du service applicatif `systemd` (`benevolat` / `gunicorn`) et rechargement de `nginx`.
+   - Compilation du frontend (`cd frontend && npm ci || npm install && npm run build` → génère `frontend/dist/`).
+   - Redémarrage strict du service applicatif `systemd` (`gunicorn` / `benevolat`) et rechargement de `nginx`.
 
 ### Prérequis initiaux sur le VPS (Ubuntu 22.04 / 24.04)
-- **Systemd** : service `/etc/systemd/system/benevolat.service` lançant Gunicorn (`config.wsgi:application`).
-- **Permissions sudoers** *(pour redémarrer les services depuis le Centre de Contrôle ou la CI sans mot de passe)* :
+- **Systemd** : service `/etc/systemd/system/gunicorn.service` lançant Gunicorn (`config.wsgi:application` sur `127.0.0.1:8000`).
+- **Permissions sudoers** *(pour redémarrer les services depuis le Centre de Contrôle ou la CI sans mot de passe — vérifie le chemin avec `which systemctl`)* :
   ```text
-  ubuntu ALL=(ALL) NOPASSWD: /bin/systemctl restart benevolat, /bin/systemctl reload benevolat, /bin/systemctl reload nginx, /bin/systemctl restart nginx
+  ubuntu ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart gunicorn, /usr/bin/systemctl reload gunicorn, /usr/bin/systemctl reload nginx, /usr/bin/systemctl restart nginx
   ```
-- **Nginx** : sert `frontend/dist/` en statique (fallback `try_files $uri $uri/ /index.html;`) et proxifie `/api/` et `/admin/` vers Gunicorn (`127.0.0.1:8000`).
+- **Accès aux journaux (Centre de Contrôle)** : ajouter `ubuntu` aux groupes `adm` et `systemd-journal` puis redémarrer Gunicorn :
+  ```bash
+  sudo usermod -aG adm,systemd-journal ubuntu
+  sudo systemctl restart gunicorn
+  ```
+- **Nginx** : sert `frontend/dist/` en statique (fallback `try_files $uri $uri/ /index.html;`), sert `/media/` (`alias /home/ubuntu/solidarite-educative-comores/backend/media/;`) pour les photos uploadées (avatars, témoignages) et proxifie `/api/` et `/admin/` vers Gunicorn (`127.0.0.1:8000`).
 - **HTTPS** : certificat Let's Encrypt via `sudo apt install -y certbot python3-certbot-nginx`.
 
+### Redémarrer le serveur (`gunicorn` + `nginx`)
+- **En SSH sur le VPS** :
+  ```bash
+  sudo systemctl restart gunicorn
+  sudo systemctl reload nginx
+  sudo systemctl status gunicorn nginx --no-pager
+  ```
+- **Depuis le Centre de Contrôle** : `/dashboard` → *Serveur & Services* → bouton **Redémarrer** (`gunicorn`) ou **Reload** (`nginx`).
+- **Automatiquement** : exécuté à la fin de chaque déploiement GitHub Actions sur `main`.
+
 ### Mode maintenance rapide
-- Depuis le **Centre de Contrôle** (`/dashboard` → *Serveur & Services* → *Mode Maintenance & Sécurité*), ou
+- Depuis le **Centre de Contrôle** (`/dashboard` → *Serveur & Services* → *Mode Maintenance & Sécurité*), avec option d'envoi d'e-mail en copie cachée (BCC) aux utilisateurs actifs à l'activation ou à la fin de maintenance, ou
 - En SSH via le script [`maintenance.sh`](maintenance.sh) :
   ```bash
   ./maintenance.sh on     # Active le mode maintenance (HTTP 503 public)

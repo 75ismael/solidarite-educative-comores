@@ -78,13 +78,13 @@ export const SafeguardingDashboard: React.FC = () => {
       {/* En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 relative z-10">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
           <div className="jm-hero-enter space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-xs font-bold">
               <Lock className="w-3.5 h-3.5 text-[#F26B4F]" />
               <span>Espace Restreint — Référent Protection des Mineurs (F15)</span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+            <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
               Signalements Confidentiels &amp; Protocoles d&apos;Urgence
             </h1>
             <p className="text-xs sm:text-sm text-slate-200 max-w-2xl">
@@ -95,35 +95,35 @@ export const SafeguardingDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
         {/* Barre KPI */}
         <Reveal variant="up">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Dossiers reçus</span>
-                <FileText className="w-4 h-4 text-[#12355B]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Dossiers reçus</span>
+                <FileText className="w-4 h-4 text-[#12355B] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#12355B]">{reports.length}</div>
-              <p className="text-[11px] text-slate-500">Total des signalements enregistrés</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{reports.length}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Total signalements</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">En attente / En cours</span>
-                <Clock className="w-4 h-4 text-[#D95338]" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">À traiter</span>
+                <Clock className="w-4 h-4 text-[#D95338] shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-[#D95338]">{openReportsCount}</div>
-              <p className="text-[11px] text-slate-500">Dossiers nécessitant un suivi</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-[#D95338]">{openReportsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Nécessitent un suivi</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-1">
+            <div className="col-span-2 sm:col-span-1 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
               <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Dossiers clôturés</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Dossiers clôturés</span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-700">{closedReportsCount}</div>
-              <p className="text-[11px] text-slate-500">Mesures déployées et archivées</p>
+              <div className="text-xl sm:text-3xl font-extrabold text-emerald-700">{closedReportsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Mesures déployées et archivées</p>
             </div>
           </div>
         </Reveal>

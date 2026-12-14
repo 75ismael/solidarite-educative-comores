@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { apiClient } from '../../api/client';
 import { Reveal } from '../../components/Reveal';
 import {
   BookOpen,
@@ -105,14 +106,23 @@ export const ProgramsPage: React.FC = () => {
   const [studentImage, setStudentImage] = useState('/images/student-success.jpg');
 
   useEffect(() => {
-    fetch('/site-images.json')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((cfg) => {
-        if (cfg?.reussite_programmes) {
-          setStudentImage(cfg.reussite_programmes);
+    apiClient
+      .get('/cms/settings/')
+      .then((res) => {
+        if (res.data?.success_image) {
+          setStudentImage(res.data.success_image);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        fetch('/site-images.json')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((cfg) => {
+            if (cfg?.reussite_programmes) {
+              setStudentImage(cfg.reussite_programmes);
+            }
+          })
+          .catch(() => {});
+      });
   }, []);
 
   return (
@@ -127,7 +137,7 @@ export const ProgramsPage: React.FC = () => {
           className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
         />
 
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 text-center space-y-5">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14 text-center space-y-5">
           <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
             <GraduationCap className="w-3.5 h-3.5" />
             <span>Programmes scolaires &amp; méthodologie</span>
