@@ -63,6 +63,7 @@ class MissionApplicationSerializer(serializers.ModelSerializer):
     volunteer_city = serializers.CharField(source='volunteer.city', read_only=True)
     mission_title = serializers.CharField(source='mission.title', read_only=True)
     status_display = serializers.CharField(source='get_status_display', read_only=True)
+    motivation = serializers.CharField(required=False, allow_blank=True, default='')
 
     class Meta:
         model = MissionApplication
@@ -73,6 +74,21 @@ class MissionApplicationSerializer(serializers.ModelSerializer):
             'status', 'status_display', 'created_at'
         ]
         read_only_fields = ['id', 'volunteer', 'status', 'created_at']
+
+    def validate(self, attrs):
+        request = self.context.get('request')
+        mission = attrs.get('mission')
+        if request and request.user and request.user.is_authenticated and mission:
+            if MissionApplication.objects.filter(mission=mission, volunteer=request.user).exists():
+                raise serializers.ValidationError({
+                    'detail': 'Vous avez déjà postulé à cette mission.'
+                })
+        motivation = (attrs.get('motivation') or '').strip()
+        if not motivation:
+            attrs['motivation'] = 'Candidature directe depuis mon profil mentor configuré.'
+        else:
+            attrs['motivation'] = motivation
+        return attrs
 
 
 class MissionApplicationManageSerializer(serializers.ModelSerializer):

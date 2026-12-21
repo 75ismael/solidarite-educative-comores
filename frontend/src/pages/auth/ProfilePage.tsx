@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { apiClient, formatApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { Island, User } from '../../types';
+import { Island, User, UserGender } from '../../types';
+import { getDefaultAvatarByGender, isDefaultGenderAvatar } from '../../utils/avatar';
 import {
   AlertCircle,
   ArrowLeft,
@@ -16,6 +17,12 @@ import {
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
+
+const GENDER_OPTIONS: { value: UserGender; label: string; hint: string }[] = [
+  { value: 'FEMALE', label: 'Femme', hint: 'Portrait standard femme' },
+  { value: 'MALE', label: 'Homme', hint: 'Portrait standard homme' },
+  { value: 'UNSPECIFIED', label: 'Non précisé', hint: 'Portrait neutre' },
+];
 
 const ISLAND_OPTIONS: { value: Island; label: string }[] = [
   { value: 'NGAZIDJA', label: 'Grande Comore (Ngazidja)' },
@@ -31,6 +38,7 @@ export const ProfilePage: React.FC = () => {
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [gender, setGender] = useState<UserGender>('UNSPECIFIED');
   const [phone, setPhone] = useState('');
   const [island, setIsland] = useState<Island>('NGAZIDJA');
   const [city, setCity] = useState('');
@@ -46,12 +54,19 @@ export const ProfilePage: React.FC = () => {
   const syncFormFromUser = (u: User) => {
     setFirstName(u.first_name || '');
     setLastName(u.last_name || '');
+    setGender(u.gender || 'UNSPECIFIED');
     setPhone(u.phone || '');
     setIsland(u.island || 'NGAZIDJA');
     setCity(u.city || '');
     setBio(u.bio || '');
-    setAvatarUrlInput(u.avatar_url || '');
-    setAvatarPreview(u.avatar_display || u.avatar_url || '');
+    const rawExternal = (u.avatar_url || '').trim();
+    const hasUploadedOrExternal = Boolean(u.avatar || rawExternal);
+    setAvatarUrlInput(rawExternal);
+    setAvatarPreview(
+      hasUploadedOrExternal
+        ? u.avatar_display || rawExternal
+        : getDefaultAvatarByGender(u.gender, u.first_name)
+    );
     setAvatarFile(null);
     setRemoveAvatarFlag(false);
   };
@@ -122,10 +137,18 @@ export const ProfilePage: React.FC = () => {
     }
     setAvatarFile(null);
     setAvatarUrlInput('');
-    setAvatarPreview('');
+    setAvatarPreview(getDefaultAvatarByGender(gender, firstName || user.first_name));
     setRemoveAvatarFlag(true);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleGenderChange = (nextGender: UserGender) => {
+    setGender(nextGender);
+    // Si aucune photo personnalisée n'est définie, actualiser l'avatar standard immédiatement
+    if (!avatarFile && (!avatarUrlInput.trim() || removeAvatarFlag) && (!user.avatar || removeAvatarFlag)) {
+      setAvatarPreview(getDefaultAvatarByGender(nextGender, firstName || user.first_name));
     }
   };
 
@@ -140,6 +163,7 @@ export const ProfilePage: React.FC = () => {
         const formData = new FormData();
         formData.append('first_name', firstName.trim());
         formData.append('last_name', lastName.trim());
+        formData.append('gender', gender);
         formData.append('phone', phone.trim());
         formData.append('island', island);
         formData.append('city', city.trim());
@@ -155,6 +179,7 @@ export const ProfilePage: React.FC = () => {
         const res = await apiClient.patch<User>('/auth/me/', {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
+          gender,
           phone: phone.trim(),
           island,
           city: city.trim(),
@@ -286,17 +311,23 @@ export const ProfilePage: React.FC = () => {
                   Choisir une photo
                 </label>
 
-                {(avatarPreview || avatarUrlInput) && (
+                {(Boolean(avatarFile || avatarUrlInput.trim()) || (Boolean(user.avatar) && !removeAvatarFlag)) && (
                   <button
                     type="button"
                     onClick={handleClearPhoto}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-bold cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    Supprimer
+                    Supprimer la photo perso
                   </button>
                 )}
               </div>
+
+              {isDefaultGenderAvatar(avatarPreview) && (
+                <p className="text-[11px] font-medium text-[#0A6B74]">
+                  Avatar standard actif selon votre profil ({GENDER_OPTIONS.find((g) => g.value === gender)?.label}).
+                </p>
+              )}
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 mb-1">
@@ -311,12 +342,46 @@ export const ProfilePage: React.FC = () => {
                     setAvatarUrlInput(nextUrl);
                     setRemoveAvatarFlag(false);
                     if (!avatarFile) {
-                      setAvatarPreview(nextUrl.trim());
+                      setAvatarPreview(nextUrl.trim() || getDefaultAvatarByGender(gender, firstName || user.first_name));
                     }
                   }}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white"
                 />
               </div>
+            </div>
+          </div>
+
+          {/* Genre / Civilité pour avatar standard par défaut */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-600">
+              Profil standard (Femme / Homme — utilisé si aucune photo personnelle n&apos;est définie)
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {GENDER_OPTIONS.map((opt) => {
+                const selected = gender === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => handleGenderChange(opt.value)}
+                    className={`flex items-center gap-3 p-2.5 rounded-2xl border text-left transition-all cursor-pointer ${
+                      selected
+                        ? 'border-[#0E7C86] bg-[#EAF7F8] ring-2 ring-[#0E7C86]/20'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <img
+                      src={getDefaultAvatarByGender(opt.value)}
+                      alt={opt.label}
+                      className="w-10 h-10 rounded-full object-cover border border-slate-200 shrink-0 bg-white"
+                    />
+                    <div>
+                      <div className="text-xs font-bold text-[#12355B]">{opt.label}</div>
+                      <div className="text-[11px] text-slate-500">{opt.hint}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

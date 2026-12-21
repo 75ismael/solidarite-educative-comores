@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
 import { PublicMission, Subject } from '../../types';
 import { Reveal } from '../../components/Reveal';
+import { useAuth } from '../../context/AuthContext';
+import { MissionApplyConfirmModal } from '../../components/MissionApplyConfirmModal';
 import {
   HeartHandshake,
   MapPin,
@@ -12,6 +14,7 @@ import {
   ChevronDown,
   X,
   Check,
+  CheckCircle2,
   Building2,
   Laptop,
   RotateCcw,
@@ -183,9 +186,14 @@ const AVAILABLE_ISLANDS = [
 ];
 
 export const PublicMissionsPage: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
   const [missions, setMissions] = useState<PublicMission[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [appliedMissions, setAppliedMissions] = useState<Record<number, string>>({});
+  const [confirmMission, setConfirmMission] = useState<PublicMission | null>(null);
 
   // Filtres
   const [cityFilter, setCityFilter] = useState('');
@@ -233,6 +241,40 @@ export const PublicMissionsPage: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setAppliedMissions({});
+      return;
+    }
+    apiClient
+      .get('/volunteering/applications/')
+      .then((res) => {
+        const list = extractResults<{
+          mission: number;
+          status_display?: string;
+          status: string;
+        }>(res.data);
+        const map: Record<number, string> = {};
+        list.forEach((app) => {
+          map[app.mission] = app.status_display || app.status;
+        });
+        setAppliedMissions(map);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, user?.id]);
+
+  const handleApplyClick = (mission: PublicMission) => {
+    if (!isAuthenticated || !user || !user.email_verified) {
+      navigate(`/devenir-benevole?mission=${mission.id}`);
+      return;
+    }
+    if (!user.mentor_profile_completed) {
+      navigate(`/configurer-profil?mission=${mission.id}`);
+      return;
+    }
+    setConfirmMission(mission);
+  };
 
   const availableDomains = useMemo(() => {
     const list = new Set<string>();
@@ -358,48 +400,29 @@ export const PublicMissionsPage: React.FC = () => {
 
   return (
     <div className="space-y-8 pb-16">
-      {/* 1. HERO BANNER (Charte JeMentore claire avec logo en filigrane) */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="absolute inset-0 jm-dot-grid opacity-45 pointer-events-none" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="jm-watermark-drift pointer-events-none select-none absolute -right-10 -top-10 w-64 sm:w-80 h-auto opacity-[0.12]"
-        />
-
-        <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left relative z-10">
-          <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0A6B74] text-xs font-semibold border border-[#0E7C86]/25 shadow-2xs">
-            <HeartHandshake className="w-4 h-4 text-[#0E7C86]" />
-            <span>Missions d'accompagnement scolaire vérifiées</span>
-          </div>
+      {/* 1. HERO BANNER */}
+      <section className="bg-[#FAF9F6] border-b border-slate-200 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto space-y-3 text-center sm:text-left">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+            Missions d&apos;accompagnement scolaire vérifiées
+          </p>
 
           <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.02em] text-[#12355B]">
             Trouver une mission de bénévolat
           </h1>
-
-          {/* Signature 4 pétales du logo */}
-          <div className="jm-hero-enter jm-delay-100 inline-flex items-center gap-1.5" aria-hidden="true">
-            <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-          </div>
 
           <p className="jm-hero-enter jm-delay-200 max-w-3xl text-sm sm:text-base text-slate-700 leading-relaxed mx-auto sm:mx-0">
             Rejoignez un élève comorien en difficulté. Choisissez votre rythme, votre matière de prédilection,
             votre établissement partenaire ou accompagnez à distance depuis la France et la diaspora.
           </p>
         </div>
-
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] jm-logo-bar" aria-hidden="true" />
       </section>
 
       {/* 2. BARRE DE RECHERCHE ET DE FILTRES MULTICRITÈRES */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-30">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-30">
         <div
           ref={filterContainerRef}
-          className="jm-hero-enter jm-delay-300 bg-white rounded-3xl shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)] border border-slate-200/90 p-4 sm:p-5 space-y-4"
+          className="jm-hero-enter jm-delay-300 bg-white rounded-2xl sm:rounded-3xl shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)] border border-slate-200/90 p-3.5 sm:p-5 space-y-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
             {/* 1. VILLE */}
@@ -438,7 +461,7 @@ export const PublicMissionsPage: React.FC = () => {
               <span className="block text-[11px] font-bold uppercase tracking-wider text-[#12355B]/70 mb-1 pl-1">
                 Sur place / À distance
               </span>
-              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-semibold">
+              <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-semibold">
                 <button
                   type="button"
                   onClick={() => setFormatFilter('ALL')}
@@ -502,7 +525,7 @@ export const PublicMissionsPage: React.FC = () => {
               </button>
 
               {openDropdown === 'DOMAINS' && (
-                <div className="jm-dropdown-in absolute left-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div className="jm-dropdown-in absolute left-0 right-0 sm:right-auto mt-2 w-full sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <span className="text-xs font-bold text-[#12355B]">Matières &amp; Domaines</span>
                     {selectedDomains.length > 0 && (
@@ -579,7 +602,7 @@ export const PublicMissionsPage: React.FC = () => {
               </button>
 
               {openDropdown === 'ISLANDS' && (
-                <div className="jm-dropdown-in absolute left-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div className="jm-dropdown-in absolute left-0 right-0 sm:right-auto mt-2 w-full sm:w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <span className="text-xs font-bold text-[#12355B]">Zone géographique</span>
                     {selectedIslands.length > 0 && (
@@ -656,7 +679,7 @@ export const PublicMissionsPage: React.FC = () => {
               </button>
 
               {openDropdown === 'ORGS' && (
-                <div className="jm-dropdown-in absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
+                <div className="jm-dropdown-in absolute left-0 right-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <span className="text-xs font-bold text-[#12355B]">Établissements &amp; Associations</span>
                     {selectedOrgs.length > 0 && (
@@ -942,21 +965,32 @@ export const PublicMissionsPage: React.FC = () => {
                     </div>
 
                     {/* Actions de bas de carte : Détails en contour, Candidater en jaune */}
-                    <div className="px-6 py-4 bg-[#F7FAFC] border-t border-slate-100 flex items-center gap-2.5">
+                    <div className="px-5 sm:px-6 py-4 bg-[#F7FAFC] border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                       <Link
                         to={`/missions/${m.id}`}
-                        className="px-4 py-2.5 rounded-full text-xs font-bold text-[#12355B] hover:text-[#0A6B74] border-2 border-[#12355B]/20 hover:border-[#0E7C86] bg-white transition-all whitespace-nowrap"
+                        className="px-4 py-2.5 rounded-full text-xs font-bold text-[#12355B] hover:text-[#0A6B74] border-2 border-[#12355B]/20 hover:border-[#0E7C86] bg-white transition-all whitespace-nowrap text-center"
                       >
                         Détails de la mission
                       </Link>
 
-                      <Link
-                        to={`/devenir-benevole?mission=${m.id}`}
-                        className="jm-btn-shine group/btn flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all"
-                      >
-                        <span>Candidater</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
-                      </Link>
+                      {appliedMissions[m.id] ? (
+                        <Link
+                          to="/dashboard"
+                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold transition-all"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>Candidature envoyée</span>
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleApplyClick(m)}
+                          className="jm-btn-shine group/btn flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] text-xs font-bold shadow-xs hover:shadow-md active:scale-[0.98] transition-all cursor-pointer"
+                        >
+                          <span>Candidater</span>
+                          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-0.5" />
+                        </button>
+                      )}
                     </div>
                   </article>
                 </Reveal>
@@ -965,6 +999,25 @@ export const PublicMissionsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      <MissionApplyConfirmModal
+        mission={confirmMission}
+        isOpen={!!confirmMission}
+        onClose={() => setConfirmMission(null)}
+        onApplied={(missionId, app) => {
+          setAppliedMissions((prev) => ({
+            ...prev,
+            [missionId]: app?.status_display || app?.status || 'En cours d’examen',
+          }));
+          setMissions((prev) =>
+            prev.map((item) =>
+              item.id === missionId
+                ? { ...item, applications_count: (item.applications_count || 0) + 1 }
+                : item
+            )
+          );
+        }}
+      />
     </div>
   );
 };

@@ -184,7 +184,11 @@ if DEBUG:
         'http://127.0.0.1:5173',
     ]
 
-EMAIL_LOGO_URL = os.getenv('EMAIL_LOGO_URL', 'https://jementore.fr/frontend/public/logo.png')
+SITE_URL = os.getenv('SITE_URL', 'https://jementore.fr').rstrip('/')
+EMAIL_LOGO_URL = os.getenv('EMAIL_LOGO_URL', f'{SITE_URL}/logo.png')
+EMAIL_BRAND_COLOR = os.getenv('EMAIL_BRAND_COLOR', '#12355B')
+EMAIL_ACCENT_COLOR = os.getenv('EMAIL_ACCENT_COLOR', '#FFB627')
+EMAIL_INLINE_LOGO = os.getenv('EMAIL_INLINE_LOGO', 'True').lower() in ('true', '1')
 # Journalisation des notifications e-mail vers stdout (visible dans journalctl)
 LOGGING = {
     'version': 1,

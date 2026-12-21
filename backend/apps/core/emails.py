@@ -2,16 +2,15 @@
 Notifications e-mail de JeMentore (jementore.fr) — version HTML + texte.
 
 Chaque e-mail est décrit une seule fois (salutation, paragraphes, détails, bouton...)
-puis rendu en deux versions : HTML (aux couleurs du logo) et texte brut (secours).
-
-Réglages optionnels dans settings.py :
-    SITE_URL            = "https://jementore.fr"
-    EMAIL_LOGO_URL      = "https://jementore.fr/logo.png"          # URL publique en HTTPS
-    EMAIL_BRAND_COLOR   = "#1F4E79"   # couleur principale du logo (titres, boutons)
-    EMAIL_ACCENT_COLOR  = "#F2A900"   # couleur secondaire (liseré)
+puis rendu en deux versions : HTML (aux couleurs du site avec logo intégré en CID)
+et texte brut (secours).
 """
+from __future__ import annotations
+
+from email.mime.image import MIMEImage
 import functools
 import logging
+from pathlib import Path
 from urllib.parse import quote
 
 from django.conf import settings
@@ -20,6 +19,8 @@ from django.utils import timezone
 from django.utils.html import escape
 
 logger = logging.getLogger('notifications')
+
+INLINE_LOGO_CID = 'jementore-logo@jementore.fr'
 
 
 # --------------------------------------------------------------------------- #
@@ -35,15 +36,57 @@ def _url(path: str = '') -> str:
 
 
 def _brand_color() -> str:
-    return getattr(settings, 'EMAIL_BRAND_COLOR', '#1F4E79')
+    return getattr(settings, 'EMAIL_BRAND_COLOR', '#12355B')
 
 
 def _accent_color() -> str:
-    return getattr(settings, 'EMAIL_ACCENT_COLOR', '#F2A900')
+    return getattr(settings, 'EMAIL_ACCENT_COLOR', '#FFB627')
+
+
+def _teal_color() -> str:
+    return getattr(settings, 'EMAIL_TEAL_COLOR', '#0E7C86')
 
 
 def _logo_url() -> str:
     return getattr(settings, 'EMAIL_LOGO_URL', _url('/logo.png'))
+
+
+def _find_local_logo_path() -> Path | None:
+    """Localise le fichier logo.png du site pour l'embarquer en pièce jointe inline (CID)."""
+    if not getattr(settings, 'EMAIL_INLINE_LOGO', True):
+        return None
+    base_dir = Path(getattr(settings, 'BASE_DIR', Path(__file__).resolve().parents[2]))
+    candidates = [
+        base_dir.parent / 'frontend' / 'public' / 'logo.png',
+        base_dir.parent / 'frontend' / 'dist' / 'logo.png',
+        base_dir / 'static' / 'logo.png',
+    ]
+    for path in candidates:
+        if path.is_file():
+            return path
+    return None
+
+
+def _logo_img_src() -> str:
+    return f'cid:{INLINE_LOGO_CID}' if _find_local_logo_path() is not None else _logo_url()
+
+
+def _attach_html_with_logo(email_msg: EmailMultiAlternatives, html_message: str | None) -> None:
+    """Attache la version HTML et embarque le logo du site en CID si disponible."""
+    if not html_message:
+        return
+    email_msg.attach_alternative(html_message, 'text/html')
+    logo_path = _find_local_logo_path()
+    if logo_path is not None and f'cid:{INLINE_LOGO_CID}' in html_message:
+        try:
+            logo_bytes = logo_path.read_bytes()
+            image = MIMEImage(logo_bytes, _subtype='png')
+            image.add_header('Content-ID', f'<{INLINE_LOGO_CID}>')
+            image.add_header('Content-Disposition', 'inline', filename='logo.png')
+            email_msg.mixed_subtype = 'related'
+            email_msg.attach(image)
+        except Exception as exc:
+            logger.warning("Impossible d'attacher le logo inline dans l'e-mail : %s", exc)
 
 
 def _extract_pure_email(value: str, fallback: str = 'contact@jementore.fr') -> str:
@@ -153,14 +196,14 @@ def _build_email(
         f"E-mail automatique, merci de ne pas répondre directement. "
         f"Contact : {_get_contact_recipient()}"
     )
-    brand, accent = _brand_color(), _accent_color()
+    brand, accent, teal = _brand_color(), _accent_color(), _teal_color()
 
     # ---------- Texte brut ----------
     t = [greeting, '']
     for p in intro:
         t += [p, '']
     if big_code:
-        t += [f'    {big_code}', '']
+        t += [f'Code de vérification : {big_code}', '']
     if details:
         t += [f'- {label} : {value}' for label, value in details] + ['']
     if quote:
@@ -174,68 +217,75 @@ def _build_email(
 
     # ---------- HTML ----------
     def para(p):
-        return (f'<p style="margin:0 0 16px 0;font-size:15px;line-height:1.6;color:#1f2937;">'
-                f'{escape(p).replace(chr(10), "<br>")}</p>')
+        return (
+            f'<p style="margin:0 0 16px 0;font-size:15px;line-height:1.65;color:#334155;">'
+            f'{escape(p).replace(chr(10), "<br>")}</p>'
+        )
 
     h = []
     h.append(para(greeting))
     h += [para(p) for p in intro]
 
     if big_code:
-        digits = ''.join(
-            f'<td style="padding:0 3px;">'
-            f'<div style="width:38px;height:50px;line-height:50px;text-align:center;'
-            f'background:#f1f5f9;border-radius:6px;font-family:Consolas,Menlo,monospace;'
-            f'font-size:28px;font-weight:bold;color:{brand};">{escape(ch)}</div></td>'
-            for ch in str(big_code)
-        )
+        code_str = str(big_code).strip()
         h.append(
-            f'<table role="presentation" cellpadding="0" cellspacing="0" '
-            f'style="margin:8px 0 8px 0;width:100%;background:#f8fafc;border-radius:10px;">'
-            f'<tr><td style="padding:16px 16px 6px 16px;font-size:14px;color:#6b7280;">Code demandé</td></tr>'
-            f'<tr><td style="padding:6px 13px 16px 13px;">'
-            f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>{digits}</tr></table>'
+            f'<table role="presentation" cellpadding="0" cellspacing="0" width="100%" '
+            f'style="margin:10px 0 22px 0;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:14px;">'
+            f'<tr><td style="padding:18px 20px;text-align:center;">'
+            f'<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;'
+            f'color:{teal};margin-bottom:10px;">Code de sécurité à usage unique</div>'
+            f'<div style="display:inline-block;padding:14px 20px 14px 28px;background:#FFFFFF;'
+            f'border:2px dashed {teal};border-radius:12px;font-family:\'SFMono-Regular\',Consolas,Menlo,monospace;'
+            f'font-size:32px;font-weight:800;letter-spacing:10px;color:{brand};'
+            f'-webkit-user-select:all;-moz-user-select:all;-ms-user-select:all;user-select:all;">'
+            f'{escape(code_str)}</div>'
+            f'<div style="margin-top:12px;font-size:12px;color:#475569;line-height:1.5;">'
+            f'Cliquez ou appuyez longuement sur le code pour le copier en un geste :<br>'
+            f'<span style="display:inline-block;margin-top:6px;padding:4px 10px;background:#E2E8F0;'
+            f'border-radius:6px;font-family:\'SFMono-Regular\',Consolas,Menlo,monospace;'
+            f'font-size:14px;font-weight:700;color:#0F172A;letter-spacing:1px;'
+            f'-webkit-user-select:all;-moz-user-select:all;-ms-user-select:all;user-select:all;">'
+            f'{escape(code_str)}</span></div>'
             f'</td></tr></table>'
-            f'<p style="margin:0 0 20px 0;font-size:12px;color:#6b7280;">'
-            f'Code en texte (pour le copier) : '
-            f'<span style="font-family:Consolas,Menlo,monospace;color:#111827;font-weight:bold;">'
-            f'{escape(big_code)}</span></p>'
         )
     if details:
         rows = ''.join(
-            f'<tr><td style="padding:6px 12px 6px 0;font-size:14px;color:#6b7280;vertical-align:top;'
+            f'<tr><td style="padding:6px 14px 6px 0;font-size:13px;color:#64748B;vertical-align:top;'
             f'white-space:nowrap;">{escape(str(label))}</td>'
-            f'<td style="padding:6px 0;font-size:14px;color:#111827;font-weight:600;">{escape(str(value))}</td></tr>'
+            f'<td style="padding:6px 0;font-size:14px;color:#0F172A;font-weight:600;">{escape(str(value))}</td></tr>'
             for label, value in details
         )
         h.append(
             f'<table role="presentation" cellpadding="0" cellspacing="0" width="100%" '
-            f'style="margin:0 0 20px 0;padding:12px 16px;background:#f8fafc;border-left:4px solid {accent};'
-            f'border-radius:4px;"><tr><td><table role="presentation" cellpadding="0" cellspacing="0">{rows}</table>'
+            f'style="margin:0 0 20px 0;padding:14px 18px;background:#FAF9F6;border-left:4px solid {accent};'
+            f'border-radius:8px;"><tr><td><table role="presentation" cellpadding="0" cellspacing="0">{rows}</table>'
             f'</td></tr></table>'
         )
     if quote:
         h.append(
-            f'<div style="margin:0 0 20px 0;padding:12px 16px;border:1px solid #e5e7eb;border-radius:6px;">'
-            f'<div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#6b7280;margin-bottom:6px;">'
+            f'<div style="margin:0 0 20px 0;padding:14px 18px;border:1px solid #E2E8F0;border-radius:10px;background:#FFFFFF;">'
+            f'<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:{teal};margin-bottom:6px;">'
             f'{escape(quote[0])}</div>'
-            f'<div style="font-size:14px;line-height:1.6;color:#111827;">'
+            f'<div style="font-size:14px;line-height:1.65;color:#1E293B;">'
             f'{escape(quote[1]).replace(chr(10), "<br>")}</div></div>'
         )
     if cta:
         h.append(
-            f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 24px 0;"><tr>'
-            f'<td style="background:{brand};border-radius:6px;">'
-            f'<a href="{escape(cta[1])}" style="display:inline-block;padding:12px 28px;color:#ffffff;'
-            f'font-size:15px;font-weight:bold;text-decoration:none;">{escape(cta[0])}</a></td></tr></table>'
-            f'<p style="margin:0 0 16px 0;font-size:12px;color:#6b7280;">Le bouton ne fonctionne pas ? '
-            f'Copiez ce lien dans votre navigateur :<br>'
-            f'<a href="{escape(cta[1])}" style="color:{brand};word-break:break-all;">{escape(cta[1])}</a></p>'
+            f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 20px 0;"><tr>'
+            f'<td style="background:{brand};border-radius:999px;">'
+            f'<a href="{escape(cta[1])}" style="display:inline-block;padding:13px 28px;color:#FFFFFF;'
+            f'font-size:14px;font-weight:700;text-decoration:none;">{escape(cta[0])}</a></td></tr></table>'
+            f'<div style="margin:0 0 18px 0;padding:10px 14px;background:#F8FAFC;border:1px solid #E2E8F0;'
+            f'border-radius:8px;font-size:12px;color:#64748B;line-height:1.5;">'
+            f'Le bouton ne s&apos;ouvre pas ? Cliquez ou copiez ce lien :<br>'
+            f'<a href="{escape(cta[1])}" style="color:{teal};word-break:break-all;font-weight:600;'
+            f'-webkit-user-select:all;user-select:all;">{escape(cta[1])}</a></div>'
         )
     h += [para(p) for p in outro]
-    h.append(f'<p style="margin:24px 0 0 0;font-size:15px;color:#1f2937;">{escape(signature)}</p>')
+    h.append(f'<p style="margin:24px 0 0 0;font-size:15px;font-weight:600;color:{brand};">{escape(signature)}</p>')
     body_html = '\n'.join(h)
 
+    logo_src = _logo_img_src()
     html = f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -243,23 +293,35 @@ def _build_email(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>JeMentore</title>
 </head>
-<body style="margin:0;padding:0;background:#f3f4f6;">
+<body style="margin:0;padding:0;background:#F4F6F8;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{escape(preheader)}</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;">
-  <tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F8;">
+  <tr><td align="center" style="padding:28px 12px;">
     <table role="presentation" width="600" cellpadding="0" cellspacing="0"
-           style="width:100%;max-width:600px;background:#ffffff;border-radius:10px;overflow:hidden;
-                  font-family:Arial,Helvetica,sans-serif;">
-      <tr><td style="padding:24px;text-align:center;border-bottom:4px solid {accent};">
-        <img src="{escape(_logo_url())}" alt="JeMentore" width="220" style="width:100%;max-width:220px;height:auto;display:block;margin:0 auto;border:0;">
+           style="width:100%;max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;
+                  border:1px solid #E2E8F0;font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;">
+      <tr>
+        <td style="height:5px;line-height:5px;font-size:0;background:linear-gradient(90deg,{brand} 0%,{teal} 55%,{accent} 100%);">&nbsp;</td>
+      </tr>
+      <tr><td style="padding:24px 32px 20px 32px;text-align:center;background:#FFFFFF;border-bottom:1px solid #E2E8F0;">
+        <a href="{escape(_url('/'))}" style="text-decoration:none;display:inline-block;">
+          <img src="{escape(logo_src)}" alt="JeMentore" width="190"
+               style="width:100%;max-width:190px;height:auto;display:block;margin:0 auto;border:0;
+                      font-family:Arial,sans-serif;font-size:20px;font-weight:bold;color:{brand};">
+        </a>
+        <div style="margin-top:6px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:{teal};">
+          Solidarité Éducative &bull; Comores &amp; Diaspora
+        </div>
       </td></tr>
       <tr><td style="padding:28px 32px;">
 {body_html}
       </td></tr>
-      <tr><td style="padding:16px 32px;background:#f8fafc;text-align:center;font-size:12px;color:#6b7280;
-                     font-family:Arial,Helvetica,sans-serif;">
+      <tr><td style="padding:18px 32px;background:#FAF9F6;border-top:1px solid #E2E8F0;text-align:center;
+                     font-size:12px;line-height:1.55;color:#64748B;
+                     font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;">
         {escape(footer)}<br>
-        <a href="{escape(_url())}" style="color:{brand};text-decoration:none;">jementore.fr</a>
+        <a href="{escape(_url('/'))}" style="color:{brand};font-weight:600;text-decoration:none;">jementore.fr</a>
+        &nbsp;&bull;&nbsp; Ngazidja &bull; Ndzuwani &bull; Mwali
       </td></tr>
     </table>
   </td></tr>
@@ -295,8 +357,7 @@ def _safe_send_mail(subject, message, recipient_list, from_email=None, reply_to=
             to=valid_recipients,
             reply_to=reply_to or None,
         )
-        if html_message:
-            email.attach_alternative(html_message, 'text/html')
+        _attach_html_with_logo(email, html_message)
         sent = email.send(fail_silently=False)
         logger.info("Notification e-mail envoyée de '%s' vers %s : '%s'", sender, valid_recipients, subject)
         return sent
@@ -581,19 +642,19 @@ def send_registration_confirmation(user, token=None, expiry_hours=24, notify_adm
         spec = dict(
             greeting=f"Bonjour {full_name},",
             intro=[
-                "Merci infiniment pour votre inscription en tant que bénévole sur JeMentore !",
+                "Merci infiniment pour votre inscription en tant que mentor bénévole sur JeMentore !",
                 f"Votre compte a bien été créé avec l'adresse : {user.email}",
-                f"Pour l'activer, confirmez votre adresse e-mail (lien valable {duration_label}).",
+                f"Confirmez votre adresse e-mail ci-dessous (lien valable {duration_label}) pour accéder à la configuration de votre profil mentor.",
             ],
-            cta=("Confirmer mon adresse e-mail", confirm_url),
+            cta=("Confirmer mon e-mail et configurer mon profil", confirm_url),
             outro=[
                 "Prochaines étapes de votre parcours :\n"
-                "1. Examen de votre profil par notre équipe de coordination (sous 48 h à 72 h).\n"
-                "2. Court entretien d'accueil (téléphone ou WhatsApp) pour confirmer vos disponibilités.\n"
-                "3. Validation de votre profil et mise en relation avec un élève ou une mission."
+                "1. Confirmez votre adresse e-mail via le bouton ci-dessus.\n"
+                "2. Configurez votre profil mentor (matières, disponibilités, localisation et charte éthique).\n"
+                "3. Postulez directement aux missions ouvertes ou attendez la mise en relation avec un élève."
             ],
             signature="L'équipe JeMentore (jementore.fr)",
-            preheader="Confirmez votre adresse e-mail pour activer votre compte.",
+            preheader="Confirmez votre adresse e-mail pour configurer votre profil mentor.",
         )
         if notify_admin:
             admin_spec = dict(
@@ -964,8 +1025,7 @@ def send_maintenance_status_notification(
                 to=[pure_sender],
                 bcc=batch,
             )
-            if html:
-                email_msg.attach_alternative(html, 'text/html')
+            _attach_html_with_logo(email_msg, html)
             email_msg.send(fail_silently=False)
             notified += len(batch)
         except Exception as exc:

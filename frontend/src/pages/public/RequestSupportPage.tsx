@@ -337,32 +337,15 @@ export const RequestSupportPage: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           2. TITRE ET INTRODUCTION (Logo en filigrane sur un côté seulement)
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80">
-        {/* Logo en filigrane sur un côté seulement (droite), jamais derrière les champs */}
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="jm-watermark-drift pointer-events-none select-none absolute -right-12 top-1/2 -translate-y-1/2 w-56 sm:w-72 h-auto opacity-[0.12]"
-        />
-
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-10 relative z-10 space-y-4">
-          <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#0E7C86]/25 text-[#0A6B74] text-xs font-semibold shadow-2xs">
-            <Lock className="w-3.5 h-3.5 text-[#0E7C86]" />
-            <span>Soutien scolaire 100 % gratuit &bull; Confidentiel</span>
-          </div>
+      <section className="bg-[#FAF9F6] border-b border-slate-200">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-10 space-y-3">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+            Soutien scolaire 100 % gratuit &bull; Confidentiel
+          </p>
 
           <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl font-bold text-[#12355B] tracking-[-0.02em]">
             Demande de soutien scolaire
           </h1>
-
-          {/* Signature 4 pétales du logo */}
-          <div className="jm-hero-enter jm-delay-100 inline-flex items-center gap-1.5" aria-hidden="true">
-            <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-          </div>
 
           <p className="jm-hero-enter jm-delay-200 text-sm sm:text-base text-slate-700 leading-relaxed">
             Ce formulaire s’adresse aux <strong>parents et responsables légaux</strong> souhaitant inscrire un élève du primaire, du collège ou du lycée à un accompagnement scolaire bénévole et <strong>entièrement gratuit</strong>.

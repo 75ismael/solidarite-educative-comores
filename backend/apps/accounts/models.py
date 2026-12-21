@@ -2,6 +2,7 @@ import uuid
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
+from .avatars import resolve_default_avatar
 
 class User(AbstractUser):
     class Role(models.TextChoices):
@@ -21,6 +22,11 @@ class User(AbstractUser):
         MWALI = 'MWALI', 'Mohéli (Mwali)'
         FRANCE = 'FRANCE', 'France (Coordination/Diaspora)'
         AUTRE = 'AUTRE', 'Autre'
+
+    class Gender(models.TextChoices):
+        UNSPECIFIED = 'UNSPECIFIED', 'Non précisé'
+        FEMALE = 'FEMALE', 'Femme'
+        MALE = 'MALE', 'Homme'
 
     email = models.EmailField('Adresse e-mail', unique=True)
     role = models.CharField(
@@ -46,6 +52,12 @@ class User(AbstractUser):
     )
     avatar = models.ImageField('Photo de profil', upload_to='avatars/', blank=True, null=True)
     avatar_url = models.CharField('Photo de profil (URL externe)', max_length=500, blank=True)
+    gender = models.CharField(
+        'Genre / Civilité',
+        max_length=20,
+        choices=Gender.choices,
+        default=Gender.UNSPECIFIED,
+    )
     bio = models.TextField('Biographie / Présentation', blank=True)
 
     @property
@@ -55,7 +67,10 @@ class User(AbstractUser):
                 return self.avatar.url
             except Exception:
                 pass
-        return (self.avatar_url or '').strip()
+        custom = (self.avatar_url or '').strip()
+        if custom:
+            return custom
+        return resolve_default_avatar(self.gender, self.first_name)
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username', 'first_name', 'last_name']

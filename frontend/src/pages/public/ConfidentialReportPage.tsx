@@ -156,21 +156,12 @@ export const ConfidentialReportPage: React.FC = () => {
 
   return (
     <div className="bg-[#F7FAFC] pb-16">
-      {/* 1. En-tête JeMentore avec filigrane sur le côté droit uniquement */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
-        />
-
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F26B4F]/20 border border-[#F26B4F]/40 text-xs font-bold text-[#FFB627]">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#F26B4F]" />
-            <span>Canal confidentiel &bull; Protection des mineurs</span>
-          </div>
+      {/* 1. En-tête JeMentore */}
+      <section className="bg-[#12355B] text-white border-b-2 border-[#F26B4F]">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12 space-y-4">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FFB627]">
+            Canal confidentiel &bull; Protection des mineurs
+          </p>
 
           <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
             Signaler une situation préoccupante
@@ -180,8 +171,6 @@ export const ConfidentialReportPage: React.FC = () => {
             Ce canal protégé est réservé aux membres connectés de la plateforme (parents, bénévoles, encadrants) pour signaler une difficulté ou un risque concernant un élève. Les signalements sont traités exclusivement par le Responsable de la protection des mineurs.
           </p>
         </div>
-
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
       {/* 2. Corps de page en une colonne */}

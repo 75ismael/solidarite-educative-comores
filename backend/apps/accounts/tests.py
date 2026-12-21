@@ -188,5 +188,38 @@ class EducationalPlatformTests(TestCase):
                     format='json',
                 )
                 self.assertEqual(remove_res.status_code, status.HTTP_200_OK)
-                self.assertEqual(remove_res.data['avatar_display'], '')
+                # Détection automatique du prénom 'Nadia' sans genre explicite -> avatar femme
+                self.assertEqual(remove_res.data['avatar_display'], '/images/avatar-female.svg')
+
+                auto_male_res = self.client.patch(
+                    '/api/auth/me/',
+                    {'first_name': 'Mohamed', 'gender': 'UNSPECIFIED'},
+                    format='json',
+                )
+                self.assertEqual(auto_male_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(auto_male_res.data['avatar_display'], '/images/avatar-male.svg')
+
+                auto_neutral_res = self.client.patch(
+                    '/api/auth/me/',
+                    {'first_name': 'Alex', 'gender': 'UNSPECIFIED'},
+                    format='json',
+                )
+                self.assertEqual(auto_neutral_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(auto_neutral_res.data['avatar_display'], '/images/avatar-neutral.svg')
+
+                female_res = self.client.patch(
+                    '/api/auth/me/',
+                    {'gender': 'FEMALE'},
+                    format='json',
+                )
+                self.assertEqual(female_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(female_res.data['avatar_display'], '/images/avatar-female.svg')
+
+                male_res = self.client.patch(
+                    '/api/auth/me/',
+                    {'gender': 'MALE'},
+                    format='json',
+                )
+                self.assertEqual(male_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(male_res.data['avatar_display'], '/images/avatar-male.svg')
 

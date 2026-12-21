@@ -65,54 +65,24 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="pb-12">
       {/* 1. En-tête éditorial */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80">
-        <div className="absolute inset-0 jm-dot-grid opacity-45 pointer-events-none" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="jm-watermark-drift pointer-events-none select-none absolute -right-10 -top-10 w-64 sm:w-80 h-auto opacity-[0.11]"
-        />
-
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 relative z-10 text-center space-y-4">
-          <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white text-[#0A6B74] text-xs font-semibold border border-[#0E7C86]/25 shadow-2xs">
-            <MessageSquare className="w-3.5 h-3.5 text-[#0E7C86]" />
-            <span>Écoute &amp; Partenariats</span>
-          </div>
-
-          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold text-[#12355B] tracking-[-0.02em]">
-            Contactez l'équipe du projet
-          </h1>
-
-          {/* Signature 4 pétales du logo */}
-          <div className="jm-hero-enter jm-delay-100 inline-flex items-center justify-center gap-1.5" aria-hidden="true">
-            <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-          </div>
-
-          <p className="jm-hero-enter jm-delay-200 text-slate-700 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
-            Une question sur un accompagnement, une proposition de partenariat ou un besoin d'information ? Notre équipe vous répond sous 48h.
+      <section className="bg-[#FAF9F6] border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 text-center space-y-4">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+            Écoute &amp; Partenariats
           </p>
 
-          {/* Repères rapides */}
-          <div className="jm-hero-enter jm-delay-300 flex flex-wrap items-center justify-center gap-3 pt-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[#12355B] font-semibold shadow-2xs">
-              <Clock className="w-3.5 h-3.5 text-[#0E7C86]" />
-              Réponse sous 48h
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[#12355B] font-semibold shadow-2xs">
-              <Mail className="w-3.5 h-3.5 text-[#F26B4F]" />
-              Contact : À définir
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-[#12355B] font-semibold shadow-2xs">
-              <Globe className="w-3.5 h-3.5 text-[#FFB627]" />
-              Coordination France &ndash; Comores
-            </span>
-          </div>
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold text-[#12355B] tracking-[-0.02em]">
+            Contactez l&apos;équipe du projet
+          </h1>
+
+          <p className="jm-hero-enter jm-delay-200 text-slate-700 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
+            Une question sur un accompagnement, une proposition de partenariat ou un besoin d&apos;information ? Notre équipe vous répond sous 48h.
+          </p>
+
+          <p className="jm-hero-enter jm-delay-300 text-xs sm:text-sm text-slate-600 font-medium pt-1">
+            Réponse sous 48h &nbsp;&bull;&nbsp; Coordination France &ndash; Comores
+          </p>
         </div>
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
       {/* 2. Contenu principal : Formulaire + Relais territoriaux */}
@@ -296,16 +266,8 @@ export const ContactPage: React.FC = () => {
           {/* Coordonnées & Relais Locaux (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
             <Reveal delay={100}>
-              <div className="bg-[#12355B] text-white rounded-3xl overflow-hidden shadow-[0_24px_60px_-20px_rgba(18,53,91,0.45)] relative">
-                <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
-                <img
-                  src="/logo-icon.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="jm-watermark-drift pointer-events-none select-none absolute -right-12 -bottom-12 w-64 h-auto brightness-0 invert opacity-[0.14]"
-                />
-
-                <div className="p-6 sm:p-8 space-y-5 relative z-10">
+              <div className="bg-[#12355B] text-white rounded-2xl overflow-hidden shadow-md">
+                <div className="p-6 sm:p-8 space-y-5">
                   <div className="space-y-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#FFB627]">
                       <MapPin className="w-3.5 h-3.5" />

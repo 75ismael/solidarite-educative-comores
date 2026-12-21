@@ -4,6 +4,7 @@ import { apiClient, extractResults } from '../../api/client';
 import { Partner, Milestone, BoardMember } from '../../types';
 import { Reveal } from '../../components/Reveal';
 import { PartnersMarquee } from '../../components/PartnersMarquee';
+import { getDefaultAvatarByGender } from '../../utils/avatar';
 import {
   BookOpen,
   ShieldCheck,
@@ -154,32 +155,15 @@ export const AboutPage: React.FC = () => {
   return (
     <div className="bg-[#F7FAFC] pb-16">
       {/* 1. En-tête éditorial JeMentore */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-80 h-80 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
-        />
-
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-14 sm:pt-28 sm:pb-16 text-center space-y-5">
-          <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
-            <BookOpen className="w-3.5 h-3.5" />
-            <span>Projet associatif &bull; Solidarité éducative</span>
-          </div>
+      <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-14 sm:pt-28 sm:pb-16 text-center space-y-4">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#FFB627]">
+            Projet associatif &bull; Solidarité éducative
+          </p>
 
           <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">
             Donner à chaque élève les mêmes chances de réussir
           </h1>
-
-          {/* Signature 4 couleurs du logo */}
-          <div className="jm-hero-enter jm-delay-100 inline-flex items-center justify-center gap-1.5" aria-hidden="true">
-            <span className="w-5 h-1.5 rounded-full bg-white/50" />
-            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-          </div>
 
           <p className="jm-hero-enter jm-delay-200 text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
             Née de la volonté commune de la diaspora en France et des acteurs éducatifs aux Comores, JeMentore organise un soutien scolaire bénévole, gratuit, structuré et sécurisé.
@@ -188,14 +172,14 @@ export const AboutPage: React.FC = () => {
           <div className="jm-hero-enter jm-delay-300 flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               to="/devenir-benevole"
-              className="jm-btn-shine inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-sm transition-colors"
             >
               <HeartHandshake className="w-4 h-4" />
               <span>Devenir bénévole</span>
             </Link>
             <Link
               to="/demande-soutien"
-              className="jm-btn-shine inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-xs sm:text-sm shadow-md hover:-translate-y-0.5 transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-xs sm:text-sm shadow-sm transition-colors"
             >
               <span>Trouver un mentor</span>
               <ArrowRight className="w-4 h-4" />
@@ -209,8 +193,6 @@ export const AboutPage: React.FC = () => {
             </Link>
           </div>
         </div>
-
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 space-y-16 relative z-10">
@@ -443,7 +425,10 @@ export const AboutPage: React.FC = () => {
                 {boardMembers.map((member, idx) => {
                   const name = member.effective_name || member.display_name;
                   const title = member.effective_title || member.position_display;
-                  const photo = member.effective_photo_url || member.photo_url;
+                  const photo =
+                    member.effective_photo_url ||
+                    member.photo_url ||
+                    getDefaultAvatarByGender('UNSPECIFIED', name);
                   return (
                     <Reveal key={member.id} variant="scale" delay={idx * 60}>
                       <article className="h-full bg-white rounded-3xl border border-slate-200 hover:border-[#0E7C86]/50 p-6 shadow-xs hover:shadow-lg transition-all duration-300 space-y-4 flex flex-col justify-between">
@@ -497,20 +482,12 @@ export const AboutPage: React.FC = () => {
         </section>
 
         {/* 6. Périmètre d'action & déploiement aux Comores */}
-        <Reveal variant="scale">
-          <section className="relative overflow-hidden bg-[#12355B] text-white rounded-3xl p-7 sm:p-10 shadow-[0_24px_60px_-20px_rgba(18,53,91,0.45)] space-y-7">
-            <div className="absolute inset-0 jm-dot-grid opacity-25 pointer-events-none" aria-hidden="true" />
-            <img
-              src="/logo-icon.png"
-              alt=""
-              aria-hidden="true"
-              className="hidden sm:block pointer-events-none select-none absolute -right-10 -bottom-10 w-60 h-60 brightness-0 invert opacity-[0.09] jm-watermark-drift"
-            />
-
-            <div className="relative z-10 space-y-2 max-w-2xl">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#FFB627] uppercase tracking-wider">
-                <Compass className="w-4 h-4" /> Périmètre d’action
-              </span>
+        <Reveal variant="up">
+          <section className="bg-[#12355B] text-white rounded-2xl p-7 sm:p-10 space-y-7">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-xs font-bold text-[#FFB627] uppercase tracking-[0.14em]">
+                Périmètre d’action
+              </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold">
                 Déploiement progressif aux Comores
               </h2>

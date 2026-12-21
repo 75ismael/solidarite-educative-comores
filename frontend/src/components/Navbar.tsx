@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from './BrandLogo';
+import { resolveUserAvatar } from '../utils/avatar';
 import {
   Menu,
   X,
@@ -126,7 +127,8 @@ export const Navbar: React.FC = () => {
   const isMissionsActive =
     location.pathname.startsWith('/missions') ||
     location.pathname === '/publier-mission' ||
-    location.pathname === '/devenir-benevole';
+    location.pathname === '/devenir-benevole' ||
+    location.pathname === '/configurer-profil';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -211,6 +213,7 @@ export const Navbar: React.FC = () => {
     isCurrent('/programmes') ||
     isCurrent('/transparence') ||
     isCurrent('/devenir-benevole') ||
+    isCurrent('/configurer-profil') ||
     isCurrent('/publier-mission') ||
     isCurrent('/charte-ethique') ||
     isCurrent('/signalement-protection') ||
@@ -454,17 +457,11 @@ export const Navbar: React.FC = () => {
                         : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
                     }`}
                   >
-                    {user?.avatar_display ? (
-                      <img
-                        src={user.avatar_display}
-                        alt={user.first_name || user.username}
-                        className="w-6 h-6 rounded-full object-cover object-top border border-[#0E7C86]"
-                      />
-                    ) : (
-                      <span className="w-6 h-6 rounded-full bg-[#0E7C86] text-white flex items-center justify-center text-[10px] font-bold">
-                        {(user?.first_name?.[0] || user?.username?.[0] || 'U').toUpperCase()}
-                      </span>
-                    )}
+                    <img
+                      src={resolveUserAvatar(user)}
+                      alt={user?.first_name || user?.username || 'Profil'}
+                      className="w-6 h-6 rounded-full object-cover object-top border border-[#0E7C86] bg-white"
+                    />
                     <span className="hidden xl:inline">Profil</span>
                   </Link>
                   <Link
@@ -566,7 +563,7 @@ export const Navbar: React.FC = () => {
         {mobileMenuOpen && (
           <div className="lg:hidden">
             <div
-              className="fixed inset-x-0 bottom-0 top-[66px] sm:top-[76px] bg-[#12355B]/45 backdrop-blur-xs z-40"
+              className="fixed inset-x-0 bottom-0 top-16 sm:top-[74px] bg-[#12355B]/45 backdrop-blur-xs z-40"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
@@ -601,15 +598,11 @@ export const Navbar: React.FC = () => {
                       onClick={() => setMobileMenuOpen(false)}
                       className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-full border border-slate-200 bg-slate-50 text-[#12355B] font-bold text-xs hover:bg-slate-100"
                     >
-                      {user?.avatar_display ? (
-                        <img
-                          src={user.avatar_display}
-                          alt={user.first_name || user.username}
-                          className="w-5 h-5 rounded-full object-cover object-top"
-                        />
-                      ) : (
-                        <UserIcon className="w-3.5 h-3.5 text-[#0E7C86]" />
-                      )}
+                      <img
+                        src={resolveUserAvatar(user)}
+                        alt={user?.first_name || user?.username || 'Profil'}
+                        className="w-5 h-5 rounded-full object-cover object-top bg-white border border-slate-200"
+                      />
                       <span>Mon profil &amp; ma photo</span>
                     </Link>
                   </div>

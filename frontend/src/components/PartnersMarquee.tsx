@@ -33,18 +33,12 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="text-center max-w-2xl mx-auto space-y-2.5">
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold uppercase tracking-wider">
-              <Building2 className="w-3.5 h-3.5" /> Écosystème &amp; Partenariats
-            </div>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+              Écosystème &amp; Partenariats
+            </p>
             <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#12355B]">
               {title}
             </h2>
-            <div className="inline-flex items-center justify-center gap-1.5" aria-hidden="true">
-              <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
-              <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-              <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-              <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-            </div>
             <p className="text-sm sm:text-base text-slate-600">
               {subtitle}
             </p>

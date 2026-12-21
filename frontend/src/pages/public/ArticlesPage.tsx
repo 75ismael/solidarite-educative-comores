@@ -85,39 +85,20 @@ export const ArticlesPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* 1. En-tête éditorial */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-b border-slate-200/80 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="absolute inset-0 jm-dot-grid opacity-45 pointer-events-none" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="jm-watermark-drift pointer-events-none select-none absolute -right-10 -top-10 w-64 sm:w-80 h-auto opacity-[0.12]"
-        />
-
-        <div className="max-w-7xl mx-auto space-y-4 text-center sm:text-left relative z-10">
-          <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white text-[#0A6B74] text-xs font-semibold border border-[#0E7C86]/25 shadow-2xs">
-            <FileText className="w-3.5 h-3.5 text-[#0E7C86]" />
-            <span>Vie associative &amp; Conseils pédagogiques</span>
-          </div>
+      <section className="bg-[#FAF9F6] border-b border-slate-200 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto space-y-3 text-center sm:text-left">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+            Vie associative &amp; Conseils pédagogiques
+          </p>
 
           <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#12355B] tracking-[-0.02em]">
-            Actualités &amp; Bilans d'activités
+            Actualités &amp; Bilans d&apos;activités
           </h1>
 
-          {/* Signature 4 pétales du logo */}
-          <div className="jm-hero-enter jm-delay-100 inline-flex items-center gap-1.5" aria-hidden="true">
-            <span className="w-5 h-1.5 rounded-full bg-[#12355B]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-          </div>
-
           <p className="jm-hero-enter jm-delay-200 text-slate-700 text-sm sm:text-base max-w-2xl leading-relaxed mx-auto sm:mx-0">
-            Suivez les étapes du projet solidaire aux Comores, les retours d'expérience et les conseils méthodologiques partagés par nos tuteurs bénévoles.
+            Suivez les étapes du projet solidaire aux Comores, les retours d&apos;expérience et les conseils méthodologiques partagés par nos tuteurs bénévoles.
           </p>
         </div>
-
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] jm-logo-bar" aria-hidden="true" />
       </section>
 
       {/* 2. Barre de recherche, tri et catégories */}

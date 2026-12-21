@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults, formatApiError } from '../../../api/client';
 import { useAuth } from '../../../context/AuthContext';
-import { UserRole } from '../../../types';
+import { UserGender, UserRole } from '../../../types';
 import { AdminUser } from '../adminTypes';
+import { resolveUserAvatar } from '../../../utils/avatar';
 import { CheckCircle2, RefreshCw, Search, Shield, Trash2, Users, XCircle } from 'lucide-react';
 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
@@ -15,6 +16,12 @@ const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'TECH', label: 'Équipe Technique' },
   { value: 'ADMIN', label: 'Administrateur' },
   { value: 'VISITOR', label: 'Visiteur' },
+];
+
+const GENDER_OPTIONS: { value: UserGender; label: string }[] = [
+  { value: 'FEMALE', label: 'Femme' },
+  { value: 'MALE', label: 'Homme' },
+  { value: 'UNSPECIFIED', label: 'Non précisé' },
 ];
 
 export const UsersTab: React.FC = () => {
@@ -179,17 +186,11 @@ export const UsersTab: React.FC = () => {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  {u.avatar_display ? (
-                    <img
-                      src={u.avatar_display}
-                      alt={fullName}
-                      className="w-10 h-10 rounded-full object-cover object-top border border-[#0E7C86] shrink-0"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-[#12355B] text-white flex items-center justify-center text-xs font-bold shrink-0">
-                      {fullName.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
+                  <img
+                    src={resolveUserAvatar(u)}
+                    alt={fullName}
+                    className="w-10 h-10 rounded-full object-cover object-top border border-[#0E7C86] shrink-0 bg-white"
+                  />
                   <div className="min-w-0">
                     <div className="font-bold text-sm text-[#12355B] flex items-center gap-1.5 truncate">
                       <span className="truncate">{fullName}</span>
@@ -215,7 +216,7 @@ export const UsersTab: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <select
                   disabled={disabled}
                   value={u.role}
@@ -228,15 +229,27 @@ export const UsersTab: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
-                  <span>
-                    {u.island_display}
-                    {u.city ? ` • ${u.city}` : ''}
-                  </span>
-                  <span>
-                    Connexion : {u.last_login ? new Date(u.last_login).toLocaleDateString('fr-FR') : 'Jamais'}
-                  </span>
-                </div>
+                <select
+                  disabled={disabled}
+                  value={u.gender || 'UNSPECIFIED'}
+                  onChange={(e) => void updateUser(u, { gender: e.target.value as UserGender })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50"
+                >
+                  {GENDER_OPTIONS.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
+                <span>
+                  {u.island_display}
+                  {u.city ? ` • ${u.city}` : ''}
+                </span>
+                <span>
+                  Connexion : {u.last_login ? new Date(u.last_login).toLocaleDateString('fr-FR') : 'Jamais'}
+                </span>
               </div>
 
               <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
@@ -324,30 +337,52 @@ export const UsersTab: React.FC = () => {
               return (
                 <tr key={u.id} className="hover:bg-slate-50/70">
                   <td className="py-3 pr-3">
-                    <div className="font-bold text-[#12355B] flex items-center gap-1.5">
-                      <span>
-                        {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username}
-                      </span>
-                      {u.is_superuser && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
-                          <Shield className="w-2.5 h-2.5" />
-                          SU
-                        </span>
-                      )}
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={resolveUserAvatar(u)}
+                        alt={u.first_name || u.username}
+                        className="w-8 h-8 rounded-full object-cover object-top border border-slate-200 shrink-0 bg-white"
+                      />
+                      <div>
+                        <div className="font-bold text-[#12355B] flex items-center gap-1.5">
+                          <span>
+                            {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username}
+                          </span>
+                          {u.is_superuser && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
+                              <Shield className="w-2.5 h-2.5" />
+                              SU
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-slate-500">{u.email}</div>
+                      </div>
                     </div>
-                    <div className="text-slate-500">{u.email}</div>
                   </td>
 
-                  <td className="py-3 pr-3">
+                  <td className="py-3 pr-3 space-y-1.5">
                     <select
                       disabled={disabled}
                       value={u.role}
                       onChange={(e) => void updateUser(u, { role: e.target.value as UserRole })}
-                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50"
+                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50 block"
                     >
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r.value} value={r.value}>
                           {r.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      disabled={disabled}
+                      aria-label={`Profil standard de ${u.email}`}
+                      value={u.gender || 'UNSPECIFIED'}
+                      onChange={(e) => void updateUser(u, { gender: e.target.value as UserGender })}
+                      className="rounded-lg border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 bg-slate-50 disabled:opacity-50 block"
+                    >
+                      {GENDER_OPTIONS.map((g) => (
+                        <option key={g.value} value={g.value}>
+                          {g.label}
                         </option>
                       ))}
                     </select>

@@ -109,26 +109,45 @@ class CustomTokenRefreshSerializer(TokenRefreshSerializer):
 class UserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
+    gender_display = serializers.CharField(source='get_gender_display', read_only=True)
     avatar_display = serializers.SerializerMethodField()
     remove_avatar = serializers.BooleanField(write_only=True, required=False, default=False)
+    mentor_profile_completed = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
-            'role', 'role_display', 'phone', 'island', 'island_display',
+            'role', 'role_display', 'gender', 'gender_display',
+            'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_association_member',
-            'safeguarding_signed', 'avatar', 'avatar_url', 'avatar_display',
+            'safeguarding_signed', 'mentor_profile_completed',
+            'avatar', 'avatar_url', 'avatar_display',
             'remove_avatar', 'bio', 'date_joined',
             'is_staff', 'is_superuser',
         ]
         read_only_fields = [
             'id', 'email_verified', 'is_verified', 'is_association_member',
-            'date_joined', 'is_staff', 'is_superuser',
+            'mentor_profile_completed', 'date_joined', 'is_staff', 'is_superuser',
         ]
 
     def get_avatar_display(self, obj):
         return obj.effective_avatar
+
+    def get_mentor_profile_completed(self, obj):
+        if obj.role != User.Role.VOLUNTEER:
+            return False
+        if not obj.safeguarding_signed:
+            return False
+        try:
+            profile = obj.volunteer_profile
+        except Exception:
+            return False
+        return bool(
+            profile
+            and (profile.availabilities or '').strip()
+            and profile.subjects.exists()
+        )
 
     def validate_avatar(self, value):
         if value and getattr(value, 'size', 0) > 5 * 1024 * 1024:
@@ -153,6 +172,7 @@ class UserSerializer(serializers.ModelSerializer):
 class AdminUserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
+    gender_display = serializers.CharField(source='get_gender_display', read_only=True)
     trusted_devices_count = serializers.IntegerField(source='trusted_devices.count', read_only=True)
     avatar_display = serializers.SerializerMethodField()
 
@@ -160,7 +180,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
-            'role', 'role_display', 'phone', 'island', 'island_display',
+            'role', 'role_display', 'gender', 'gender_display',
+            'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_active',
             'is_association_member', 'safeguarding_signed', 'avatar_display',
             'is_staff', 'is_superuser',
@@ -197,7 +218,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'username', 'email', 'password', 'first_name', 'last_name',
-            'role', 'phone', 'island', 'city', 'bio'
+            'role', 'gender', 'phone', 'island', 'city', 'bio'
         ]
         extra_kwargs = {
             'email': {

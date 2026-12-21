@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/Layout';
+import { ScrollManager } from './components/ScrollManager';
 import { HomePage } from './pages/public/HomePage';
 import { PublicMissionsPage } from './pages/public/PublicMissionsPage';
 import { MissionDetailPage } from './pages/public/MissionDetailPage';
@@ -26,6 +27,9 @@ import { CoordinatorDashboard } from './pages/coordinator/CoordinatorDashboard';
 import { useAuth } from './context/AuthContext';
 import { MaintenancePage } from './pages/public/MaintenancePage';
 import { PublishMissionPage } from './pages/public/PublishMissionPage';
+import { MentorProfileSetupPage } from './pages/volunteer/MentorProfileSetupPage';
+import { ErrorPage } from './pages/public/ErrorPage';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 
 const RoleGuard: React.FC<{ allowedRoles: string[]; children: React.ReactNode }> = ({
   allowedRoles,
@@ -41,9 +45,11 @@ const RoleGuard: React.FC<{ allowedRoles: string[]; children: React.ReactNode }>
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <BrowserRouter>
+          <ScrollManager />
+          <Routes>
           <Route path="/maintenance" element={<MaintenancePage />} />
           <Route path="/" element={<Layout />}>
             <Route index element={<HomePage />} />
@@ -58,6 +64,7 @@ export const App: React.FC = () => {
             <Route path="rapport-impact" element={<ImpactReportPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="devenir-benevole" element={<ApplyVolunteerPage />} />
+            <Route path="configurer-profil" element={<MentorProfileSetupPage />} />
             <Route path="demande-soutien" element={<RequestSupportPage />} />
             <Route path="signalement-protection" element={<ConfidentialReportPage />} />
             <Route path="login" element={<LoginPage />} />
@@ -82,11 +89,16 @@ export const App: React.FC = () => {
                 </RoleGuard>
               }
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="erreur" element={<ErrorPage />} />
+            <Route path="403" element={<ErrorPage code="403" />} />
+            <Route path="404" element={<ErrorPage code="404" />} />
+            <Route path="500" element={<ErrorPage code="500" />} />
+            <Route path="*" element={<ErrorPage code="404" />} />
           </Route>
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </AppErrorBoundary>
   );
 };
 

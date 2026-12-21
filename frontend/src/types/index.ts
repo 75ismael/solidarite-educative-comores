@@ -11,6 +11,8 @@ export type UserRole =
 
 export type Island = 'NGAZIDJA' | 'NDZUWANI' | 'MWALI' | 'FRANCE' | 'AUTRE';
 
+export type UserGender = 'UNSPECIFIED' | 'FEMALE' | 'MALE';
+
 export interface User {
   id: number;
   username: string;
@@ -19,6 +21,8 @@ export interface User {
   last_name: string;
   role: UserRole;
   role_display: string;
+  gender?: UserGender;
+  gender_display?: string;
   phone?: string;
   island: Island;
   island_display: string;
@@ -27,6 +31,7 @@ export interface User {
   is_verified: boolean;
   is_association_member?: boolean;
   safeguarding_signed: boolean;
+  mentor_profile_completed?: boolean;
   avatar?: string | null;
   avatar_url?: string;
   avatar_display?: string;

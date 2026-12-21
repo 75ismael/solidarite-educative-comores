@@ -373,11 +373,26 @@ class SiteSettings(models.Model):
 
 
 class BoardMember(models.Model):
-    """Membre nommé au Bureau de l'association (lié à un compte inscrit et doté d'une fonction statutaire)."""
+    """Membre nommé dans la gouvernance pyramidale de l'association (International → Pays → Île → Village → Transversal)."""
+
+    class GovernanceLevel(models.TextChoices):
+        INTERNATIONAL = 'INTERNATIONAL', '1. Plateforme (International)'
+        COUNTRY = 'COUNTRY', '2. Pays (National)'
+        ISLAND = 'ISLAND', '3. Île'
+        VILLAGE = 'VILLAGE', '4. Village / Localité'
+        TRANSVERSAL = 'TRANSVERSAL', '5. Représentation transversale'
 
     class Position(models.TextChoices):
-        PRESIDENT = 'PRESIDENT', 'Président(e)'
+        PRESIDENT = 'PRESIDENT', 'Président(e) / Directeur(trice)'
         VICE_PRESIDENT = 'VICE_PRESIDENT', 'Vice-président(e)'
+        INTERNATIONAL_COUNCIL = 'INTERNATIONAL_COUNCIL', 'Représentant(e) au Conseil international'
+        NATIONAL_COORDINATOR = 'NATIONAL_COORDINATOR', 'Coordinateur(trice) national(e)'
+        NATIONAL_COUNCIL = 'NATIONAL_COUNCIL', 'Membre du Conseil national'
+        ISLAND_REPRESENTATIVE = 'ISLAND_REPRESENTATIVE', "Représentant(e) d'île"
+        VILLAGE_REFERENT = 'VILLAGE_REFERENT', 'Référent(e) de village'
+        DIASPORA_REPRESENTATIVE = 'DIASPORA_REPRESENTATIVE', 'Représentant(e) de la diaspora'
+        TEACHER_REPRESENTATIVE = 'TEACHER_REPRESENTATIVE', 'Représentant(e) des enseignants'
+        VOLUNTEER_REPRESENTATIVE = 'VOLUNTEER_REPRESENTATIVE', 'Représentant(e) des mentors bénévoles'
         SECRETARY = 'SECRETARY', 'Secrétaire général(e)'
         DEPUTY_SECRETARY = 'DEPUTY_SECRETARY', 'Secrétaire adjoint(e)'
         TREASURER = 'TREASURER', 'Trésorier(ère)'
@@ -393,6 +408,12 @@ class BoardMember(models.Model):
         verbose_name='Membre inscrit associé',
     )
     display_name = models.CharField('Nom complet affiché', max_length=150, blank=True)
+    governance_level = models.CharField(
+        'Niveau dans la pyramide',
+        max_length=20,
+        choices=GovernanceLevel.choices,
+        default=GovernanceLevel.INTERNATIONAL,
+    )
     position = models.CharField(
         'Fonction au bureau',
         max_length=30,
@@ -400,6 +421,14 @@ class BoardMember(models.Model):
         default=Position.BOARD_MEMBER,
     )
     custom_title = models.CharField('Intitulé personnalisé (optionnel)', max_length=120, blank=True)
+    country = models.CharField('Pays (ex: Comores, France)', max_length=80, blank=True, default='Comores')
+    island = models.CharField('Île (Ngazidja, Ndzuwani, Mwali, Maore...)', max_length=80, blank=True)
+    village = models.CharField('Village / Ville / Antenne', max_length=120, blank=True)
+    transversal_college = models.CharField(
+        'Collège transversal (Diaspora, Enseignants, Mentors)',
+        max_length=80,
+        blank=True,
+    )
     pole = models.CharField('Pôle / Responsabilité', max_length=120, blank=True)
     mandate_period = models.CharField('Mandat (ex: 2026–2028)', max_length=50, blank=True, default='2026–2028')
     photo_url = models.CharField('Photo portrait (URL ou /images/...)', max_length=500, blank=True)

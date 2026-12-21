@@ -118,21 +118,12 @@ export const TransparencyPage: React.FC = () => {
 
   return (
     <div className="bg-[#F7FAFC] pb-16">
-      {/* 1. En-tête JeMentore avec filigrane sur le côté droit uniquement */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
-        />
-
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>Transparence financière &amp; traçabilité</span>
-          </div>
+      {/* 1. En-tête JeMentore */}
+      <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-4">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FFB627]">
+            Transparence financière &amp; traçabilité
+          </p>
 
           <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight max-w-3xl">
             Comptes publics et dons solidaires
@@ -145,7 +136,7 @@ export const TransparencyPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <a
               href="#faire-un-don"
-              className="jm-btn-shine inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-sm shadow-md transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-sm shadow-sm transition-colors"
             >
               <Heart className="w-4 h-4" />
               <span>Faire une promesse de don</span>
@@ -160,8 +151,6 @@ export const TransparencyPage: React.FC = () => {
             </Link>
           </div>
         </div>
-
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-10 relative z-10">

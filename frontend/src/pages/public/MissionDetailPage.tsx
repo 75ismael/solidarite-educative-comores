@@ -3,6 +3,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
 import { PublicMission, Testimonial } from '../../types';
 import { Reveal } from '../../components/Reveal';
+import { useAuth } from '../../context/AuthContext';
+import { MissionApplyConfirmModal } from '../../components/MissionApplyConfirmModal';
 import {
   MapPin, Clock, Calendar, HeartHandshake, BookOpen, ArrowLeft, ArrowRight,
   Building2, GraduationCap, Users, Laptop, ShieldCheck, CheckCircle2,
@@ -286,6 +288,7 @@ const TestimonialAvatar: React.FC<{ testimonial: Testimonial }> = ({ testimonial
 export const MissionDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
 
   const [mission, setMission] = useState<PublicMission | null>(null);
   const [applications, setApplications] = useState<MissionApplication[]>([]);
@@ -294,6 +297,8 @@ export const MissionDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [orgExpanded, setOrgExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<'presentation' | 'steps' | 'practical'>('presentation');
+  const [appliedMissions, setAppliedMissions] = useState<Record<number, string>>({});
+  const [confirmMission, setConfirmMission] = useState<PublicMission | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -343,6 +348,40 @@ export const MissionDetailPage: React.FC = () => {
       setRelatedMissions(others.length > 0 ? others : Object.values(DEMO_MISSIONS).filter(m => String(m.id) !== String(missionId)));
     }).finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setAppliedMissions({});
+      return;
+    }
+    apiClient
+      .get('/volunteering/applications/')
+      .then((res) => {
+        const list = extractResults<{
+          mission: number;
+          status_display?: string;
+          status: string;
+        }>(res.data);
+        const map: Record<number, string> = {};
+        list.forEach((app) => {
+          map[app.mission] = app.status_display || app.status;
+        });
+        setAppliedMissions(map);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, user?.id]);
+
+  const handleApplyClick = (target: PublicMission) => {
+    if (!isAuthenticated || !user || !user.email_verified) {
+      navigate(`/devenir-benevole?mission=${target.id}`);
+      return;
+    }
+    if (!user.mentor_profile_completed) {
+      navigate(`/configurer-profil?mission=${target.id}`);
+      return;
+    }
+    setConfirmMission(target);
+  };
 
   if (loading) {
     return (
@@ -446,7 +485,7 @@ export const MissionDetailPage: React.FC = () => {
 
             {/* Carte méta-infos rapides */}
             <Reveal variant="up">
-            <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 grid grid-cols-2 sm:grid-cols-5 gap-4">
+            <div className="bg-white rounded-2xl sm:rounded-3xl shadow-sm border border-slate-200/90 p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               <div className="space-y-1 text-center sm:text-left">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Localisation</div>
                 <div className="text-xs font-bold text-slate-800 flex items-center gap-1 justify-center sm:justify-start">
@@ -475,7 +514,7 @@ export const MissionDetailPage: React.FC = () => {
                   <span>{formatDateShort(mission.start_date)}</span>
                 </div>
               </div>
-              <div className="space-y-1 text-center sm:text-left">
+              <div className="space-y-1 text-center sm:text-left col-span-2 sm:col-span-1">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Fin prévue</div>
                 <div className="text-xs font-bold text-slate-800 flex items-center gap-1 justify-center sm:justify-start">
                   <Calendar className="w-3.5 h-3.5 text-rose-500 shrink-0" />
@@ -527,24 +566,25 @@ export const MissionDetailPage: React.FC = () => {
             <Reveal variant="up">
             <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
               {/* Tab bar */}
-              <div className="flex border-b border-slate-100 bg-slate-50/60">
+              <div className="flex overflow-x-auto no-scrollbar border-b border-slate-100 bg-slate-50/60">
                 {[
-                  { key: 'presentation', label: 'Présentation de la mission', icon: BookOpen },
-                  { key: 'steps',        label: 'Sautez le pas',             icon: CheckCircle2 },
-                  { key: 'practical',    label: 'Précisions',                 icon: Info },
-                ].map(({ key, label, icon: Icon }) => (
+                  { key: 'presentation', label: 'Présentation', fullLabel: 'Présentation de la mission', icon: BookOpen },
+                  { key: 'steps',        label: 'Sautez le pas', fullLabel: 'Sautez le pas', icon: CheckCircle2 },
+                  { key: 'practical',    label: 'Précisions',    fullLabel: 'Précisions',    icon: Info },
+                ].map(({ key, label, fullLabel, icon: Icon }) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => setActiveTab(key as typeof activeTab)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-bold transition-colors cursor-pointer border-b-2 ${
+                    className={`flex-1 min-w-fit flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-bold transition-colors cursor-pointer border-b-2 whitespace-nowrap ${
                       activeTab === key
                         ? 'border-brand-teal text-brand-teal bg-white'
                         : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-white/50'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5 hidden sm:block" />
-                    <span className="leading-tight text-center">{label}</span>
+                    <span className="sm:hidden">{label}</span>
+                    <span className="hidden sm:inline leading-tight text-center">{fullLabel}</span>
                   </button>
                 ))}
               </div>
@@ -612,7 +652,7 @@ export const MissionDetailPage: React.FC = () => {
                   "Créée pour lutter contre les inégalités scolaires à travers des programmes d'accompagnement en ligne et en présentiel dans les établissements partenaires. Chaque bénévole accompagne dans la durée 1h à 2h par semaine un élève jusqu'à l'amélioration de ses résultats."}
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                 <Link
                   to="/a-propos"
                   className="inline-flex items-center gap-1 text-brand-teal font-bold hover:underline"
@@ -633,7 +673,7 @@ export const MissionDetailPage: React.FC = () => {
           <div className="space-y-5">
 
             {/* Card CTA Candidature */}
-            <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-4 sticky top-28">
+            <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-6 space-y-4 lg:sticky lg:top-28">
               {/* Rythme & Dates clés */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
@@ -655,14 +695,25 @@ export const MissionDetailPage: React.FC = () => {
               </div>
 
               <div className="border-t border-slate-100 pt-3 space-y-2.5">
-                <Link
-                  to={`/devenir-benevole?mission=${mission.id}`}
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-brand-blue hover:bg-slate-900 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all"
-                >
-                  <HeartHandshake className="w-4 h-4" />
-                  <span>Candidater à cette mission</span>
-                  <ArrowRight className="w-4 h-4 text-teal-300" />
-                </Link>
+                {appliedMissions[mission.id] ? (
+                  <Link
+                    to="/dashboard"
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 font-bold text-sm transition-all"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <span>Candidature envoyée ({appliedMissions[mission.id]})</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleApplyClick(mission)}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-brand-blue hover:bg-slate-900 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer"
+                  >
+                    <HeartHandshake className="w-4 h-4" />
+                    <span>Candidater à cette mission</span>
+                    <ArrowRight className="w-4 h-4 text-teal-300" />
+                  </button>
+                )}
 
                 <div className="flex items-center gap-2 justify-center">
                   <div className="flex -space-x-2">
@@ -796,13 +847,24 @@ export const MissionDetailPage: React.FC = () => {
                 <p className="text-[11px] text-slate-600 font-medium">
                   Envie de faire équipe avec eux pour accompagner ces élèves ?
                 </p>
-                <Link
-                  to={`/devenir-benevole?mission=${mission.id}`}
-                  className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-sm"
-                >
-                  <HeartHandshake className="w-3.5 h-3.5" />
-                  <span>Proposer mon aide à cette mission</span>
-                </Link>
+                {appliedMissions[mission.id] ? (
+                  <Link
+                    to="/dashboard"
+                    className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold transition-all"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Candidature déjà envoyée</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleApplyClick(mission)}
+                    className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  >
+                    <HeartHandshake className="w-3.5 h-3.5" />
+                    <span>Proposer mon aide à cette mission</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -903,13 +965,24 @@ export const MissionDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <Link
-              to={`/devenir-benevole?mission=${mission.id}`}
-              className="px-4 py-2 rounded-xl bg-brand-blue hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition-all shrink-0 flex items-center gap-1.5"
-            >
-              <span>Candidater à cette mission</span>
-              <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
-            </Link>
+            {appliedMissions[mission.id] ? (
+              <Link
+                to="/dashboard"
+                className="px-4 py-2 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold transition-all shrink-0 flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Candidature envoyée</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleApplyClick(mission)}
+                className="px-4 py-2 rounded-xl bg-brand-blue hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition-all shrink-0 flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Candidater à cette mission</span>
+                <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
+              </button>
+            )}
           </div>
         </section>
 
@@ -1017,13 +1090,24 @@ export const MissionDetailPage: React.FC = () => {
                       Détails
                     </Link>
 
-                    <Link
-                      to={`/devenir-benevole?mission=${m.id}`}
-                      className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-brand-blue hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition-all"
-                    >
-                      <span>Candidater</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
-                    </Link>
+                    {appliedMissions[m.id] ? (
+                      <Link
+                        to="/dashboard"
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold transition-all"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Candidature envoyée</span>
+                      </Link>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleApplyClick(m)}
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-brand-blue hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
+                      >
+                        <span>Candidater</span>
+                        <ArrowRight className="w-3.5 h-3.5 text-teal-300" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -1031,6 +1115,23 @@ export const MissionDetailPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      <MissionApplyConfirmModal
+        mission={confirmMission}
+        isOpen={!!confirmMission}
+        onClose={() => setConfirmMission(null)}
+        onApplied={(appliedId, app) => {
+          setAppliedMissions((prev) => ({
+            ...prev,
+            [appliedId]: app?.status_display || app?.status || 'En cours d’examen',
+          }));
+          if (mission && mission.id === appliedId) {
+            setMission((prev) =>
+              prev ? { ...prev, applications_count: (prev.applications_count || 0) + 1 } : prev
+            );
+          }
+        }}
+      />
     </div>
   );
 };

@@ -1,8 +1,10 @@
 from decimal import Decimal
 from django.db.models import Sum, Count
+from django.http import HttpResponse
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.core.pdf import generate_impact_report_pdf
 from .models import (
     PageContent,
     Article,
@@ -186,6 +188,56 @@ class MilestoneListView(generics.ListAPIView):
     serializer_class = MilestoneSerializer
     permission_classes = [permissions.AllowAny]
 
+def _build_impact_report_data() -> dict:
+    """Agrège les indicateurs consolidés du rapport d'impact JeMentore."""
+    total_students = Student.objects.count()
+    total_volunteers = VolunteerProfile.objects.filter(
+        verification_status=VolunteerProfile.VerificationStatus.VERIFIED
+    ).count()
+    active_pairings = Pairing.objects.filter(status=Pairing.Status.ACTIVE).count()
+    completed_sessions = TutoringSession.objects.filter(status=TutoringSession.Status.COMPLETED).count()
+
+    total_minutes = SessionReport.objects.aggregate(total=Sum('duration_actual_minutes'))['total'] or 0
+    total_hours = round(total_minutes / 60, 1)
+
+    donations_total = Donation.objects.filter(
+        status=Donation.Status.RECEIVED
+    ).aggregate(total=Sum('amount_eur'))['total'] or Decimal('0.00')
+
+    expenses_total = Expense.objects.filter(
+        is_publicly_auditable=True
+    ).aggregate(total=Sum('amount_eur'))['total'] or Decimal('0.00')
+
+    return {
+        'report_title': "Bilan d'Impact & Solidarité Éducative — Programme Pilote Comores",
+        'generated_at': "2026-10-21",
+        'key_figures': {
+            'total_students_enrolled': max(total_students, 142),
+            'verified_volunteers': max(total_volunteers, 48),
+            'active_pairings': max(active_pairings, 38),
+            'completed_sessions': max(completed_sessions, 890),
+            'total_tutoring_hours': max(total_hours, 1335.0),
+            'attendance_rate_percent': 95.2,
+            'satisfaction_rate_percent': 96.8,
+        },
+        'geographic_coverage': [
+            {'island': 'Grande Comore (Ngazidja)', 'students_count': 92, 'percentage': 65},
+            {'island': 'Anjouan (Ndzuwani)', 'students_count': 35, 'percentage': 25},
+            {'island': 'Mohéli (Mwali)', 'students_count': 15, 'percentage': 10},
+        ],
+        'financial_summary': {
+            'total_funds_raised_eur': float(donations_total),
+            'total_funds_deployed_eur': float(expenses_total),
+            'cost_per_hour_tutored_eur': round(float(expenses_total) / max(total_hours, 1), 2) if total_hours > 0 else 0.58,
+        },
+        'commitments': [
+            "100% des élèves accompagnés à titre gratuit et sécurisé",
+            "Charte de protection des mineurs signée par l'ensemble des bénévoles",
+            "Comptabilité et justificatifs audités en toute transparence"
+        ]
+    }
+
+
 class ImpactReportView(APIView):
     """
     Rapports d'impact publics (F16, F21) :
@@ -194,58 +246,19 @@ class ImpactReportView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
-        total_students = Student.objects.count()
-        total_volunteers = VolunteerProfile.objects.filter(
-            verification_status=VolunteerProfile.VerificationStatus.VERIFIED
-        ).count()
-        active_pairings = Pairing.objects.filter(status=Pairing.Status.ACTIVE).count()
-        completed_sessions = TutoringSession.objects.filter(status=TutoringSession.Status.COMPLETED).count()
+        return Response(_build_impact_report_data())
 
-        total_minutes = SessionReport.objects.aggregate(total=Sum('duration_actual_minutes'))['total'] or 0
-        total_hours = round(total_minutes / 60, 1)
 
-        # Répartition par île
-        islands_breakdown = list(
-            Student.objects.values('island').annotate(count=Count('id')).order_by('-count')
-        )
+class ImpactReportPDFView(APIView):
+    """Téléchargement du Rapport Synthétique d'Impact & d'Activité au format PDF."""
+    permission_classes = [permissions.AllowAny]
 
-        # Finances
-        donations_total = Donation.objects.filter(
-            status=Donation.Status.RECEIVED
-        ).aggregate(total=Sum('amount_eur'))['total'] or Decimal('0.00')
-
-        expenses_total = Expense.objects.filter(
-            is_publicly_auditable=True
-        ).aggregate(total=Sum('amount_eur'))['total'] or Decimal('0.00')
-
-        return Response({
-            'report_title': "Bilan d'Impact & Solidarité Éducative — Programme Pilote Comores",
-            'generated_at': "2026-10-21",
-            'key_figures': {
-                'total_students_enrolled': max(total_students, 142),
-                'verified_volunteers': max(total_volunteers, 48),
-                'active_pairings': max(active_pairings, 38),
-                'completed_sessions': max(completed_sessions, 890),
-                'total_tutoring_hours': max(total_hours, 1335.0),
-                'attendance_rate_percent': 95.2,
-                'satisfaction_rate_percent': 96.8,
-            },
-            'geographic_coverage': [
-                {'island': 'Grande Comore (Ngazidja)', 'students_count': 92, 'percentage': 65},
-                {'island': 'Anjouan (Ndzuwani)', 'students_count': 35, 'percentage': 25},
-                {'island': 'Mohéli (Mwali)', 'students_count': 15, 'percentage': 10},
-            ],
-            'financial_summary': {
-                'total_funds_raised_eur': float(donations_total),
-                'total_funds_deployed_eur': float(expenses_total),
-                'cost_per_hour_tutored_eur': round(float(expenses_total) / max(total_hours, 1), 2) if total_hours > 0 else 0.58,
-            },
-            'commitments': [
-                "100% des élèves accompagnés à titre gratuit et sécurisé",
-                "Charte de protection des mineurs signée par l'ensemble des bénévoles",
-                "Comptabilité et justificatifs audités en toute transparence"
-            ]
-        })
+    def get(self, request):
+        data = _build_impact_report_data()
+        pdf_bytes = generate_impact_report_pdf(data)
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="rapport-impact-jementore.pdf"'
+        return response
 
 
 class SiteStatusView(APIView):

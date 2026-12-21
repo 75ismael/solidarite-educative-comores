@@ -111,6 +111,29 @@ class SiteSettingsCmsTests(TestCase):
         self.assertEqual(res_public.data[0]['position'], BoardMember.Position.SECRETARY)
         self.assertEqual(res_public.data[0]['effective_photo_url'], '/images/mentors-community.jpg')
 
+    def test_board_member_pyramid_levels_and_territories(self):
+        self.client.force_authenticate(user=self.admin)
+        res = self.client.post(
+            '/api/cms/board/manage/',
+            {
+                'display_name': 'Amina Hassan',
+                'governance_level': BoardMember.GovernanceLevel.VILLAGE,
+                'position': BoardMember.Position.VILLAGE_REFERENT,
+                'country': 'Comores',
+                'island': 'Ngazidja',
+                'village': 'Moroni',
+                'mandate_period': '2026–2028',
+                'is_active': True,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res.data['governance_level'], BoardMember.GovernanceLevel.VILLAGE)
+        self.assertEqual(res.data['governance_level_display'], '4. Village / Localité')
+        self.assertEqual(res.data['country'], 'Comores')
+        self.assertEqual(res.data['island'], 'Ngazidja')
+        self.assertEqual(res.data['village'], 'Moroni')
+
     def test_hero_slides_crud_and_public_list(self):
         self.client.force_authenticate(user=self.admin)
         s1 = self.client.post(
@@ -145,3 +168,13 @@ class SiteSettingsCmsTests(TestCase):
         self.assertEqual(res_public.status_code, status.HTTP_200_OK)
         self.assertEqual(len(res_public.data), 2)
         self.assertEqual(res_public.data[1]['title'], 'Deuxième titre différent')
+
+    def test_impact_report_pdf_returns_valid_pdf_binary(self):
+        self.client.force_authenticate(user=None)
+        res = self.client.get('/api/cms/impact-report/pdf/')
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(res['Content-Type'], 'application/pdf')
+        self.assertIn('rapport-impact-jementore.pdf', res['Content-Disposition'])
+        self.assertTrue(res.content.startswith(b'%PDF-1.4'))
+        self.assertIn(b'%%EOF', res.content[-32:])
+        self.assertIn(b'Rapport Synthetique d\'Impact', res.content)

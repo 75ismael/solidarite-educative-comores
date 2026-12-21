@@ -1,11 +1,14 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
+import { downloadApiPdf } from '../../utils/downloadPdf';
 import { Pairing, TutoringSession, VolunteerProfile } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { LearningObjectivesModal } from '../../components/LearningObjectivesModal';
 import { Reveal } from '../../components/Reveal';
+import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
+import { resolveUserAvatar } from '../../utils/avatar';
 import {
   Calendar,
   Clock,
@@ -32,6 +35,7 @@ import {
   HeartHandshake,
   BookMarked,
   Printer,
+  Download,
 } from 'lucide-react';
 
 type TabType = 'overview' | 'students' | 'sessions' | 'toolkit' | 'certificate';
@@ -48,6 +52,8 @@ export const VolunteerDashboard: React.FC = () => {
 
   // Disponibilité toggle
   const [updatingAvailability, setUpdatingAvailability] = useState(false);
+  const [downloadingCertificatePdf, setDownloadingCertificatePdf] = useState(false);
+  const [certificatePdfError, setCertificatePdfError] = useState<string | null>(null);
 
   // Modals Carnet de liaison & Objectifs (F11, F09)
   const [selectedPairingForNotes, setSelectedPairingForNotes] = useState<Pairing | null>(null);
@@ -325,17 +331,11 @@ export const VolunteerDashboard: React.FC = () => {
                 title="Modifier mon profil et ma photo"
                 className="relative shrink-0 group"
               >
-                {user?.avatar_display ? (
-                  <img
-                    src={user.avatar_display}
-                    alt={`${user.first_name || 'Bénévole'} ${user.last_name || ''}`.trim()}
-                    className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl object-cover object-top shadow-md border-2 border-white/30 group-hover:border-[#FFB627] transition-colors"
-                  />
-                ) : (
-                  <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-[#0E7C86] flex items-center justify-center text-white font-extrabold text-lg sm:text-xl shadow-md border-2 border-white/25 group-hover:border-[#FFB627] transition-colors">
-                    {user?.first_name?.[0] || 'B'}{user?.last_name?.[0] || 'M'}
-                  </div>
-                )}
+                <img
+                  src={resolveUserAvatar(user)}
+                  alt={`${user?.first_name || 'Bénévole'} ${user?.last_name || ''}`.trim()}
+                  className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl object-cover object-top shadow-md border-2 border-white/30 group-hover:border-[#FFB627] transition-colors bg-white"
+                />
                 <div
                   className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-400 border-2 border-[#12355B] flex items-center justify-center"
                   title="Compte mentor actif"
@@ -437,58 +437,67 @@ export const VolunteerDashboard: React.FC = () => {
       </section>
 
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
-        {/* ── BARRE DE NAVIGATION PAR ONGLETS ── */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {[
-            { id: 'overview', label: "Vue d'ensemble", icon: Sparkles },
+        {/* ── MENU LATÉRAL GAUCHE + CONTENU ── */}
+        <DashboardSidebarLayout
+          title="Espace Mentor"
+          subtitle={`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.email}
+          navAriaLabel="Menu de l'espace mentor"
+          activeId={activeTab}
+          onSelect={(id) => setActiveTab(id as TabType)}
+          items={[
+            {
+              id: 'overview',
+              label: "Vue d'ensemble",
+              description: 'Résumé & actions rapides',
+              icon: <Sparkles className="w-4 h-4" />,
+            },
             {
               id: 'students',
               label: 'Mes Élèves & Binômes',
-              icon: BookOpen,
+              description: 'Carnets & objectifs',
+              icon: <BookOpen className="w-4 h-4" />,
               count: stats.totalPairingsCount,
             },
             {
               id: 'sessions',
               label: 'Séances & Agenda',
-              icon: Calendar,
+              description: 'Planning & comptes rendus',
+              icon: <Calendar className="w-4 h-4" />,
               badge: stats.pendingReportsCount > 0 ? `${stats.pendingReportsCount} à rédiger` : undefined,
+              badgeTone: 'gold',
             },
-            { id: 'toolkit', label: 'Boîte à Outils', icon: BookMarked },
-            { id: 'certificate', label: 'Attestation', icon: Award },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id as TabType)}
-                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-[#12355B] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
-                }`}
+            {
+              id: 'toolkit',
+              label: 'Boîte à Outils',
+              description: 'Guides & fiches méthode',
+              icon: <BookMarked className="w-4 h-4" />,
+            },
+            {
+              id: 'certificate',
+              label: 'Attestation',
+              description: 'Justificatif officiel PDF',
+              icon: <Award className="w-4 h-4" />,
+            },
+          ]}
+          sidebarFooter={
+            <div className="space-y-2 text-xs">
+              <Link
+                to="/missions"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0E7C86] text-[#12355B] font-semibold transition-colors"
               >
-                <Icon className={`w-4 h-4 ${active ? 'text-[#FFB627]' : 'text-slate-400'}`} />
-                <span>{tab.label}</span>
-                {tab.count !== undefined && (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
-                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-[#12355B]'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-                {tab.badge && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FFB627] text-[#12355B]">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                <span>Missions ouvertes</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#0E7C86]" />
+              </Link>
+              <Link
+                to="/configurer-profil"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0E7C86] text-[#12355B] font-semibold transition-colors"
+              >
+                <span>Mon profil mentor</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[#0E7C86]" />
+              </Link>
+            </div>
+          }
+        >
 
         {/* ── BANDEAU D'ALERTE : COMPTE RENDU EN RETARD ── */}
         {stats.pendingReportsCount > 0 && (
@@ -699,12 +708,27 @@ export const VolunteerDashboard: React.FC = () => {
               </div>
 
               {pairings.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-2.5 shadow-2xs">
+                <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4 shadow-2xs">
                   <HeartHandshake className="w-10 h-10 text-slate-300 mx-auto" />
                   <h3 className="font-bold text-[#12355B] text-sm">En attente de mise en relation</h3>
                   <p className="text-xs text-slate-500 max-w-md mx-auto">
                     Votre profil bénévole est en cours d&apos;évaluation ou d&apos;appariement avec un élève dans vos matières.
                   </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                    <Link
+                      to="/missions"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs shadow-xs transition-colors"
+                    >
+                      <span>Voir les missions ouvertes</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                      to="/configurer-profil"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-[#12355B] font-bold text-xs transition-colors"
+                    >
+                      <span>Modifier mon profil mentor</span>
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1255,15 +1279,45 @@ export const VolunteerDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#12355B] hover:bg-[#1B497A] text-white font-bold text-xs sm:text-sm shadow-sm transition-colors shrink-0 cursor-pointer"
-              >
-                <Printer className="w-4 h-4" />
-                <span>Imprimer l&apos;attestation</span>
-              </button>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+                <button
+                  type="button"
+                  disabled={downloadingCertificatePdf}
+                  onClick={async () => {
+                    setDownloadingCertificatePdf(true);
+                    setCertificatePdfError(null);
+                    try {
+                      await downloadApiPdf(
+                        '/volunteering/certificate/pdf/',
+                        'attestation-engagement-jementore.pdf'
+                      );
+                    } catch {
+                      setCertificatePdfError("Impossible de télécharger l'attestation en PDF.");
+                    } finally {
+                      setDownloadingCertificatePdf(false);
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#12355B] hover:bg-[#1B497A] disabled:opacity-60 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{downloadingCertificatePdf ? 'Génération...' : 'Télécharger en PDF'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Imprimer</span>
+                </button>
+              </div>
             </div>
+
+            {certificatePdfError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700 print:hidden">
+                {certificatePdfError}
+              </div>
+            )}
 
             <div className="bg-white rounded-3xl border-2 border-[#12355B]/15 overflow-hidden shadow-lg relative text-[#12355B]">
               <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
@@ -1339,6 +1393,7 @@ export const VolunteerDashboard: React.FC = () => {
             </div>
           </div>
         )}
+        </DashboardSidebarLayout>
       </div>
 
       {/* MODAL 1 : SAISIE DU COMPTE RENDU (F08) */}

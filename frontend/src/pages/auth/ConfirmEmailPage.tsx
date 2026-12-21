@@ -16,6 +16,8 @@ export const ConfirmEmailPage: React.FC = () => {
 
   const [status, setStatus] = useState<StatusState>('loading');
   const [message, setMessage] = useState('Vérification de votre adresse e-mail en cours...');
+  const [nextPath, setNextPath] = useState('/dashboard');
+  const [nextLabel, setNextLabel] = useState('Accéder à mon espace');
   const [resendEmail, setResendEmail] = useState('');
   const [resendStatus, setResendStatus] = useState('');
   const [resending, setResending] = useState(false);
@@ -45,9 +47,20 @@ export const ConfirmEmailPage: React.FC = () => {
         if (res.data?.access && res.data?.user) {
           login(res.data);
         }
+        const confirmedUser = res.data?.user;
+        const pendingMissionId = localStorage.getItem('pending_mentor_mission_id');
+        const needsProfileSetup =
+          confirmedUser?.role === 'VOLUNTEER' && !confirmedUser?.mentor_profile_completed;
+        const target = needsProfileSetup
+          ? `/configurer-profil${pendingMissionId ? `?mission=${pendingMissionId}` : ''}`
+          : '/dashboard';
+        setNextPath(target);
+        setNextLabel(
+          needsProfileSetup ? 'Configurer mon profil mentor' : 'Accéder à mon espace'
+        );
         redirectTimer = window.setTimeout(() => {
-          navigate('/dashboard', { replace: true });
-        }, 1800);
+          navigate(target, { replace: true });
+        }, 1500);
       })
       .catch((err) => {
         const data = err.response?.data || {};
@@ -108,13 +121,17 @@ export const ConfirmEmailPage: React.FC = () => {
             </div>
             <h1 className="text-xl font-extrabold text-[#12355B]">Adresse e-mail confirmée !</h1>
             <p className="text-sm text-slate-600">{message}</p>
-            <p className="text-xs text-slate-400">Redirection automatique vers le site dans un instant...</p>
+            <p className="text-xs text-slate-400">
+              {nextPath.startsWith('/configurer-profil')
+                ? 'Redirection automatique vers la configuration de votre profil mentor...'
+                : 'Redirection automatique vers le site dans un instant...'}
+            </p>
             <div className="pt-2">
               <Link
-                to="/dashboard"
+                to={nextPath}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#12355B] hover:bg-[#1C4D82] text-white font-bold text-sm transition-colors"
               >
-                Accéder à mon espace
+                {nextLabel}
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

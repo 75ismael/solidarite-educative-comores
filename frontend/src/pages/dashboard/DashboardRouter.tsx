@@ -89,6 +89,9 @@ export const DashboardRouter: React.FC = () => {
     }
     switch (user.role) {
       case 'VOLUNTEER':
+        if (user.email_verified && user.mentor_profile_completed === false) {
+          return <Navigate to="/configurer-profil" replace />;
+        }
         return <VolunteerDashboard />;
       case 'PARENT':
       case 'TEACHER':

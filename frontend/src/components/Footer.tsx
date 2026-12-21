@@ -1,183 +1,293 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Reveal } from './Reveal';
-import { SocialLinks } from './SocialLinks';
-import { BrandLogo } from './BrandLogo';
-import { APP_VERSION } from '../version';
 import {
-  ShieldCheck,
-  ShieldAlert,
-  Heart,
-  MapPin,
-  TrendingUp,
-  ChevronRight,
+  ArrowUp,
   ArrowUpRight,
+  Heart,
+  HeartHandshake,
+  Mail,
+  MapPin,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
+import { apiClient } from '../api/client';
+import { useAuth } from '../context/AuthContext';
+import { APP_VERSION } from '../version';
+import { BrandLogo } from './BrandLogo';
+import {
+  FacebookIcon,
+  InstagramIcon,
+  TikTokIcon,
+  YoutubeIcon,
+} from './SocialLinks';
+
+interface FooterSocialUrls {
+  facebook_url?: string;
+  instagram_url?: string;
+  tiktok_url?: string;
+  youtube_url?: string;
+}
+
+const ASSOCIATION_LINKS = [
+  { to: '/', label: 'Accueil' },
+  { to: '/a-propos', label: 'À propos & gouvernance' },
+  { to: '/programmes', label: 'Programmes scolaires' },
+  { to: '/actualites', label: 'Actualités & bilans' },
+  { to: '/contact', label: 'Contact & relais locaux' },
+];
+
+const ACTION_LINKS = [
+  { to: '/missions', label: 'Trouver une mission' },
+  { to: '/devenir-benevole', label: 'Devenir mentor bénévole' },
+  { to: '/publier-mission', label: 'Publier une mission' },
+  { to: '/demande-soutien', label: 'Inscrire un élève' },
+];
+
+const TRUST_LINKS = [
+  { to: '/charte-ethique', label: 'Charte éthique & mineurs' },
+  { to: '/transparence', label: 'Comptes publics & dons' },
+  { to: '/rapport-impact', label: "Rapport d'impact consolidé" },
+];
 
 export const Footer: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  const [socialUrls, setSocialUrls] = useState<FooterSocialUrls>({});
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/cms/settings/')
+      .then((res) => {
+        if (!active || !res.data) return;
+        setSocialUrls({
+          facebook_url: res.data.facebook_url || '',
+          instagram_url: res.data.instagram_url || '',
+          tiktok_url: res.data.tiktok_url || '',
+          youtube_url: res.data.youtube_url || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const socialItems = [
+    { key: 'facebook', label: 'Facebook', url: socialUrls.facebook_url, Icon: FacebookIcon },
+    { key: 'instagram', label: 'Instagram', url: socialUrls.instagram_url, Icon: InstagramIcon },
+    { key: 'tiktok', label: 'TikTok', url: socialUrls.tiktok_url, Icon: TikTokIcon },
+    { key: 'youtube', label: 'YouTube', url: socialUrls.youtube_url, Icon: YoutubeIcon },
+  ];
+
+  const handleScrollTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <footer className="bg-[#0F2C4D] text-slate-200 mt-16 relative overflow-hidden">
-      {/* Liseré supérieur aux 4 couleurs du logo */}
-      <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
-
-      {/* Halos atmosphériques doux + logo blanc en filigrane */}
-      <div
-        className="pointer-events-none select-none absolute -top-24 left-1/4 w-96 h-64 rounded-full bg-[#0E7C86]/15 blur-3xl"
-        aria-hidden="true"
-      />
-      <img
-        src="/logo-icon.png"
-        alt=""
-        aria-hidden="true"
-        className="jm-watermark-drift pointer-events-none select-none absolute -right-14 -bottom-14 w-72 sm:w-80 h-auto brightness-0 invert opacity-[0.07]"
-      />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 relative z-10">
-        {/* Grille principale 12 colonnes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-white/15">
-          {/* Col 1 : Identité & Ancrage */}
-          <div className="lg:col-span-4 space-y-5">
-            <Reveal variant="up" delay={0}>
-            <Link
-              to="/"
-              className="inline-flex items-center group focus-visible:ring-2 focus-visible:ring-[#FFB627] rounded-2xl"
-            >
-              <BrandLogo
-                variant="dark"
-                className="h-11 sm:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            </Link>
-
-            <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed max-w-sm">
-              Plateforme associative de soutien scolaire et mentorat bénévole pour les élèves, coordonnée entre la France et les Comores.
+    <footer className="bg-[#0C2340] text-slate-300 mt-16 border-t border-white/10">
+      {/* Bandeau supérieur sobre d'engagement */}
+      <div className="border-b border-white/10 bg-[#102D52]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
+              Agir pour la réussite scolaire entre la France et les Comores
             </p>
-
-            <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/[0.07] border border-white/15 text-xs font-medium text-white">
-              <MapPin className="w-3.5 h-3.5 text-[#FFB627] shrink-0" />
-              <span>Zone pilote : Ngazidja (Grande Comore)</span>
-            </div>
-
-            <SocialLinks variant="dark" className="pt-2" />
-            </Reveal>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Mentorat gratuit pour les familles, encadré par une charte stricte de protection des mineurs.
+            </p>
           </div>
 
-          {/* Col 2 : Plateforme */}
-          <div className="lg:col-span-2 space-y-4">
-            <Reveal variant="up" delay={70}>
-            <h4 className="font-display text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#0E7C86]" aria-hidden="true" />
-              Plateforme
-            </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200/90">
-              {[
-                { to: '/', label: 'Accueil' },
-                { to: '/a-propos', label: 'Notre Mission & Vision' },
-                { to: '/programmes', label: 'Programmes Scolaires' },
-                { to: '/missions', label: 'Appels à bénévoles' },
-                { to: '/actualites', label: 'Actualités & Conseils' },
-                { to: '/contact', label: 'Contact & Relais locaux' },
-              ].map((item) => (
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
+            <Link
+              to="/devenir-benevole"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm transition-colors"
+            >
+              <HeartHandshake className="w-4 h-4" />
+              <span>Devenir mentor</span>
+            </Link>
+            <Link
+              to="/transparence#faire-un-don"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/25 hover:border-white hover:bg-white/10 text-white font-semibold text-xs sm:text-sm transition-colors"
+            >
+              <Heart className="w-3.5 h-3.5 text-[#F26B4F] fill-[#F26B4F]" />
+              <span>Faire un don</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Corps principal du footer */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-8 pb-10 sm:pb-12 border-b border-white/10">
+          {/* Colonne 1 : Identité, ancrage territorial & réseaux */}
+          <div className="sm:col-span-2 lg:col-span-4 space-y-5">
+            <Link
+              to="/"
+              className="inline-flex items-center focus-visible:ring-2 focus-visible:ring-[#FFB627] rounded-xl"
+            >
+              <BrandLogo variant="dark" className="h-10 sm:h-11 w-auto object-contain" />
+            </Link>
+
+            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
+              Association d&apos;accompagnement scolaire solidaire reliant élèves du primaire au lycée et mentors bénévoles qualifiés.
+            </p>
+
+            <address className="not-italic space-y-2 text-xs text-slate-300">
+              <div className="flex items-start gap-2">
+                <MapPin className="w-4 h-4 text-[#FFB627] shrink-0 mt-0.5" />
+                <span>Moroni, Ngazidja (zone pilote) &bull; Coordination France – Comores</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#5EEAD4] shrink-0" />
+                <Link
+                  to="/contact"
+                  className="hover:text-white underline underline-offset-4 decoration-white/30 hover:decoration-white transition-colors"
+                >
+                  Contacter l&apos;équipe ou un relais local
+                </Link>
+              </div>
+            </address>
+
+            <div className="flex items-center gap-2 pt-1" aria-label="Réseaux sociaux">
+              {socialItems.map(({ key, label, url, Icon }) => {
+                const href = (url || '').trim();
+                const cls =
+                  'w-9 h-9 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 text-slate-200 hover:text-white flex items-center justify-center transition-colors';
+                return href ? (
+                  <a
+                    key={key}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    title={label}
+                    className={cls}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <Link
+                    key={key}
+                    to="/contact"
+                    aria-label={`${label} — nous contacter`}
+                    title={label}
+                    className={cls}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Colonne 2 : L'Association */}
+          <nav aria-label="Navigation association" className="lg:col-span-2 space-y-3.5">
+            <h3 className="font-display text-xs font-bold text-white uppercase tracking-[0.14em]">
+              L&apos;Association
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {ASSOCIATION_LINKS.map((item) => (
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className="group inline-flex items-center gap-1.5 hover:text-[#FFB627] transition-colors"
+                    className="text-slate-300 hover:text-white transition-colors"
                   >
-                    <ChevronRight className="w-3.5 h-3.5 text-[#0E7C86] group-hover:text-[#FFB627] group-hover:translate-x-0.5 transition-all shrink-0" />
-                    <span>{item.label}</span>
+                    {item.label}
                   </Link>
                 </li>
               ))}
             </ul>
-            </Reveal>
-          </div>
+          </nav>
 
-          {/* Col 3 : Protection des mineurs */}
-          <div className="lg:col-span-3 space-y-4">
-            <Reveal variant="up" delay={140}>
-            <h4 className="font-display text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#F26B4F]" aria-hidden="true" />
-              Protection des mineurs
-            </h4>
+          {/* Colonne 3 : Agir avec nous */}
+          <nav aria-label="Agir avec JeMentore" className="lg:col-span-3 space-y-3.5">
+            <h3 className="font-display text-xs font-bold text-white uppercase tracking-[0.14em]">
+              Agir avec nous
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {ACTION_LINKS.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="text-slate-300 hover:text-white transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  to={isAuthenticated ? '/dashboard' : '/login'}
+                  className="inline-flex items-center gap-1 text-[#FFB627] hover:text-white font-semibold transition-colors"
+                >
+                  <span>{isAuthenticated ? 'Accéder à mon espace' : 'Connexion membre'}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </li>
+            </ul>
+          </nav>
 
-            <div className="rounded-2xl bg-white/[0.06] border border-white/[0.12] p-4 sm:p-5 space-y-3.5 backdrop-blur-xs">
-              <Link
-                to="/charte-ethique"
-                className="group flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-white hover:text-[#FFB627] transition-colors"
-              >
-                <span className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 shrink-0 text-[#FFB627]" />
-                  <span>Charte éthique officielle</span>
-                </span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-[#FFB627] transition-colors shrink-0" />
-              </Link>
+          {/* Colonne 4 : Éthique, Transparence & Protection */}
+          <nav aria-label="Éthique et transparence" className="lg:col-span-3 space-y-3.5">
+            <h3 className="font-display text-xs font-bold text-white uppercase tracking-[0.14em]">
+              Éthique &amp; Transparence
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {TRUST_LINKS.map((item) => (
+                <li key={item.to}>
+                  <Link
+                    to={item.to}
+                    className="text-slate-300 hover:text-white transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
-              <p className="text-xs text-slate-200/85 leading-relaxed">
-                Dossiers anonymisés, vérification manuelle des bénévoles et consentement parental obligatoire.
-              </p>
+            <div className="pt-2 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <ShieldCheck className="w-4 h-4 text-[#5EEAD4] shrink-0" />
+                <span>Dossiers élèves anonymisés &amp; consentement parental</span>
+              </div>
 
               <Link
                 to="/signalement-protection"
-                className="inline-flex items-center justify-center gap-1.5 w-full text-center text-xs font-semibold text-white bg-[#F26B4F]/20 border border-[#F26B4F]/60 px-3.5 py-2.5 rounded-full hover:bg-[#F26B4F] hover:text-[#12355B] transition-all"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#F26B4F]/15 hover:bg-[#F26B4F]/25 border border-[#F26B4F]/40 text-xs font-semibold text-white transition-colors"
               >
-                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-                <span>Canal confidentiel de signalement</span>
+                <ShieldAlert className="w-3.5 h-3.5 text-[#F26B4F] shrink-0" />
+                <span>Signalement protection mineurs</span>
               </Link>
             </div>
-            </Reveal>
-          </div>
-
-          {/* Col 4 : Transparence & Impact */}
-          <div className="lg:col-span-3 space-y-4">
-            <Reveal variant="up" delay={210}>
-            <h4 className="font-display text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#FFB627]" aria-hidden="true" />
-              Transparence &amp; Impact
-            </h4>
-
-            <div className="rounded-2xl bg-white/[0.06] border border-white/[0.12] p-4 sm:p-5 space-y-4 backdrop-blur-xs">
-              <p className="text-xs text-slate-200/85 leading-relaxed">
-                Chaque euro et franc comorien collecté est affecté directement aux outils pédagogiques et à la connectivité.
-              </p>
-
-              <div className="space-y-2.5 text-xs">
-                <Link
-                  to="/transparence"
-                  className="group flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-white font-semibold transition-all"
-                >
-                  <span className="flex items-center gap-2">
-                    <Heart className="w-3.5 h-3.5 text-[#F26B4F] fill-[#F26B4F]" />
-                    <span>Comptes publics &amp; Dons</span>
-                  </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-
-                <Link
-                  to="/rapport-impact"
-                  className="group flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-white font-semibold transition-all"
-                >
-                  <span className="flex items-center gap-2">
-                    <TrendingUp className="w-3.5 h-3.5 text-[#FFB627]" />
-                    <span>Rapport d'impact consolidé</span>
-                  </span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:translate-x-0.5 transition-transform" />
-                </Link>
-              </div>
-            </div>
-            </Reveal>
-          </div>
+          </nav>
         </div>
 
-        {/* Barre inférieure : Copyright + Signature 4 couleurs du logo */}
-        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
+        {/* Barre légale inférieure */}
+        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p className="text-center sm:text-left">
-            © {new Date().getFullYear()} <strong className="text-white font-semibold">JeMentore</strong> (jementore.fr). Plateforme associative d'accompagnement scolaire solidaire. <span className="font-mono text-slate-400">• {APP_VERSION}</span>
+            © {new Date().getFullYear()} <strong className="text-slate-200 font-semibold">JeMentore</strong> — Solidarité Éducative Comores (jementore.fr) &bull;{' '}
+            <span className="font-mono text-slate-400">{APP_VERSION}</span>
           </p>
 
-          <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <span className="w-3.5 h-1.5 rounded-full bg-white/40" />
-            <span className="w-3.5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-3.5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-3.5 h-1.5 rounded-full bg-[#F26B4F]" />
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link to="/charte-ethique" className="hover:text-white transition-colors">
+              Charte éthique
+            </Link>
+            <Link to="/transparence" className="hover:text-white transition-colors">
+              Transparence
+            </Link>
+            <Link to="/contact" className="hover:text-white transition-colors">
+              Contact
+            </Link>
+            <button
+              type="button"
+              onClick={handleScrollTop}
+              aria-label="Revenir en haut de la page"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-white/15 hover:border-white/35 text-slate-300 hover:text-white transition-colors cursor-pointer"
+            >
+              <ArrowUp className="w-3 h-3" />
+              <span>Haut</span>
+            </button>
           </div>
         </div>
       </div>

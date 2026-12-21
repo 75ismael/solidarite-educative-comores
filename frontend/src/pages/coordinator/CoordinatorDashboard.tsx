@@ -3,6 +3,7 @@ import { apiClient, extractResults } from '../../api/client';
 import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { Reveal } from '../../components/Reveal';
+import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
 import {
   Users,
   HeartHandshake,
@@ -487,70 +488,49 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
         </Reveal>
 
-        {/* Navigation Tabs */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-1.5 shadow-2xs flex overflow-x-auto no-scrollbar gap-1.5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('requests')}
-            className={`py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-2 cursor-pointer ${
-              activeTab === 'requests'
-                ? 'bg-[#12355B] text-white shadow-xs'
-                : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>Élèves &amp; Demandes ({requests.length})</span>
-            {countReassignment > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-[#F26B4F] text-white text-[10px] font-bold">
-                {countReassignment} chgt
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('volunteers')}
-            className={`py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-2 cursor-pointer ${
-              activeTab === 'volunteers'
-                ? 'bg-[#12355B] text-white shadow-xs'
-                : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Vivier Bénévoles ({volunteerProfiles.length})</span>
-            {pendingVolunteers.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-[#FFB627] text-[#12355B] text-[10px] font-bold">
-                {pendingVolunteers.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('pairings')}
-            className={`py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-2 cursor-pointer ${
-              activeTab === 'pairings'
-                ? 'bg-[#12355B] text-white shadow-xs'
-                : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
-            }`}
-          >
-            <HeartHandshake className="w-4 h-4" />
-            <span>Binômes &amp; Carnet ({pairings.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab('alerts')}
-            className={`py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap transition-colors flex items-center gap-2 cursor-pointer ${
-              activeTab === 'alerts'
-                ? 'bg-[#12355B] text-white shadow-xs'
-                : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4" />
-            <span>Alertes de suivi ({activeAlerts.length})</span>
-          </button>
-        </div>
+        {/* Navigation latérale + contenu principal */}
+        <DashboardSidebarLayout
+          title="Espace Coordination"
+          subtitle="Pilotage des accompagnements"
+          navAriaLabel="Menu de la coordination"
+          activeId={activeTab}
+          onSelect={(id) => setActiveTab(id as 'requests' | 'volunteers' | 'pairings' | 'alerts')}
+          items={[
+            {
+              id: 'requests',
+              label: 'Élèves & Demandes',
+              description: 'Dossiers & attributions',
+              icon: <BookOpen className="w-4 h-4" />,
+              count: requests.length,
+              badge: countReassignment > 0 ? `${countReassignment} chgt` : undefined,
+              badgeTone: 'coral',
+            },
+            {
+              id: 'volunteers',
+              label: 'Vivier Bénévoles',
+              description: 'Validations & disponibilités',
+              icon: <Users className="w-4 h-4" />,
+              count: volunteerProfiles.length,
+              badge: pendingVolunteers.length > 0 ? `${pendingVolunteers.length}` : undefined,
+              badgeTone: 'gold',
+            },
+            {
+              id: 'pairings',
+              label: 'Binômes & Carnet',
+              description: 'Suivi hebdomadaire actif',
+              icon: <HeartHandshake className="w-4 h-4" />,
+              count: pairings.length,
+            },
+            {
+              id: 'alerts',
+              label: 'Alertes de suivi',
+              description: 'Signaux opérationnels',
+              icon: <AlertTriangle className="w-4 h-4" />,
+              count: activeAlerts.length,
+              badgeTone: 'coral',
+            },
+          ]}
+        >
 
         {/* TAB 1: Demandes d'élèves & Statuts de tutorat */}
         {activeTab === 'requests' && (
@@ -1516,6 +1496,7 @@ export const CoordinatorDashboard: React.FC = () => {
             </div>
           </div>
         )}
+        </DashboardSidebarLayout>
       </div>
 
       {/* MODAL 1 : Moteur de Correspondance & Attribution (F06) */}

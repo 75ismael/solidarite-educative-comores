@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Profil Homme">
+  <defs>
+    <linearGradient id="bgM" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EBF2FA" />
+      <stop offset="100%" stop-color="#EAF7F8" />
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="80" fill="url(#bgM)" />
+  <circle cx="80" cy="80" r="76" fill="none" stroke="#12355B" stroke-width="4" stroke-opacity="0.22" />
+  <!-- Silhouette masculine sobre aux couleurs JeMentore -->
+  <circle cx="80" cy="64" r="22" fill="#E8A981" />
+  <path d="M58 59c0-16 10-27 23-27 12 0 21 9 22 23-6-5-14-7-23-7-8 0-15 4-22 11z" fill="#12355B" />
+  <path d="M35 144c4-22 22-35 45-35s41 13 45 35H35z" fill="#12355B" />
+  <path d="M68 109l12 14 12-14h-24z" fill="#FFFFFF" />
+  <path d="M77 118l3 14 3-14-3-3-3 3z" fill="#FFB627" />
+</svg>

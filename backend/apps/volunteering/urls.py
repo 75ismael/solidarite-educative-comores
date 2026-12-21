@@ -7,6 +7,7 @@ from .views import (
     PublicMissionDetailView,
     MissionApplicationListCreateView,
     MissionApplicationDetailView,
+    VolunteerCertificatePDFView,
 )
 
 urlpatterns = [
@@ -17,4 +18,5 @@ urlpatterns = [
     path('missions/<int:pk>/', PublicMissionDetailView.as_view(), name='public_missions_detail'),
     path('applications/', MissionApplicationListCreateView.as_view(), name='mission_applications'),
     path('applications/<int:pk>/', MissionApplicationDetailView.as_view(), name='mission_application_detail'),
+    path('certificate/pdf/', VolunteerCertificatePDFView.as_view(), name='volunteer_certificate_pdf'),
 ]

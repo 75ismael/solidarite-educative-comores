@@ -13,28 +13,20 @@ import {
 import {
   BookOpen,
   HeartHandshake,
-  ShieldCheck,
   ChevronLeft,
   ChevronRight,
   Award,
   Users,
   Heart,
-  FileText,
   ArrowRight,
-  Sparkles,
   Quote,
   Star,
   MapPin,
   PlusCircle,
 } from 'lucide-react';
 
-const formatStatWithPlus = (raw: string): string => {
-  const trimmed = raw.trim();
-  if (!trimmed) return trimmed;
-  if (trimmed.startsWith('+')) return trimmed;
-  if (/^\d[\d\s]*\+$/.test(trimmed)) return `+${trimmed.slice(0, -1).trim()}`;
-  if (/^\d[\d\s]*$/.test(trimmed)) return `+${trimmed}`;
-  return trimmed;
+const formatStatValue = (raw: string): string => {
+  return raw.trim();
 };
 
 const EFFECTIF_ILLUSTRATIONS = [
@@ -220,23 +212,23 @@ export const HomePage: React.FC = () => {
 
   const metricStyles = [
     {
-      accent: 'bg-[#0E7C86]',
-      iconBg: 'bg-[#0E7C86]/10 text-[#0E7C86]',
+      accentBar: 'bg-[#0E7C86]',
+      accentText: 'text-[#0E7C86]',
       Icon: Users,
     },
     {
-      accent: 'bg-[#FFB627]',
-      iconBg: 'bg-[#FFB627]/20 text-[#12355B]',
+      accentBar: 'bg-[#FFB627]',
+      accentText: 'text-[#D99100]',
       Icon: Heart,
     },
     {
-      accent: 'bg-[#F26B4F]',
-      iconBg: 'bg-[#F26B4F]/15 text-[#F26B4F]',
+      accentBar: 'bg-[#F26B4F]',
+      accentText: 'text-[#D95338]',
       Icon: BookOpen,
     },
     {
-      accent: 'bg-[#12355B]',
-      iconBg: 'bg-[#12355B]/10 text-[#12355B]',
+      accentBar: 'bg-[#12355B]',
+      accentText: 'text-[#12355B]',
       Icon: Award,
     },
   ];
@@ -255,21 +247,6 @@ export const HomePage: React.FC = () => {
         return metricStyles[fallbackIdx % metricStyles.length].Icon;
     }
   };
-
-  const FourPetalsAccent: React.FC<{ align?: 'left' | 'center'; light?: boolean }> = ({
-    align = 'center',
-    light = false,
-  }) => (
-    <div
-      aria-hidden="true"
-      className={`inline-flex items-center gap-1.5 ${align === 'center' ? 'justify-center' : 'justify-start'}`}
-    >
-      <span className={`w-5 h-1.5 rounded-full ${light ? 'bg-white/90' : 'bg-[#12355B]'}`} />
-      <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-      <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-      <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-    </div>
-  );
 
   const displayedMetrics = metrics.length > 0 ? metrics : FALLBACK_METRICS;
   const displayedSlides: HeroSlide[] =
@@ -418,121 +395,88 @@ export const HomePage: React.FC = () => {
       <section
         onMouseEnter={() => setHeroPaused(true)}
         onMouseLeave={() => setHeroPaused(false)}
-        className="relative overflow-hidden bg-[#12355B] min-h-[560px] sm:min-h-[620px] lg:min-h-[680px] flex items-center"
+        className="relative overflow-hidden bg-[#12355B] h-[600px] sm:h-[620px] lg:h-[660px] flex items-center [contain:layout_paint]"
       >
         {displayedSlides.map((slide, idx) => (
           <img
             key={slide.id}
             src={slide.image_url || '/images/hero-mentoring.jpg'}
             alt={slide.title}
-            className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-out ${
-              idx === safeSlideIdx ? 'opacity-100 scale-[1.01]' : 'opacity-0 scale-100 pointer-events-none'
+            decoding="async"
+            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none will-change-[opacity] transition-opacity duration-700 ease-out ${
+              idx === safeSlideIdx ? 'opacity-100' : 'opacity-0'
             }`}
           />
         ))}
 
-        {/* Voile dégradé adaptable aux couleurs JeMentore */}
+        {/* Voile éditorial directionnel pour préserver le naturel de la photo */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#12355B]/90 via-[#12355B]/80 to-[#0E7C86]/75 lg:bg-gradient-to-r lg:from-[#12355B]/95 lg:via-[#12355B]/80 lg:to-[#0E7C86]/35"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#12355B]/85 via-transparent to-[#12355B]/30"
+          className="absolute inset-0 bg-gradient-to-b from-[#0E2947]/85 via-[#0E2947]/65 to-[#0E2947]/75 lg:bg-gradient-to-r lg:from-[#0E2947]/92 lg:via-[#0E2947]/70 lg:to-[#0E2947]/20"
         />
 
-        <div
-          aria-hidden="true"
-          className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#0E7C86]/25 blur-3xl pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-24 right-10 w-80 h-80 rounded-full bg-[#FFB627]/15 blur-3xl pointer-events-none"
-        />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="jm-watermark-drift pointer-events-none select-none hidden md:block absolute -bottom-12 right-6 lg:right-14 w-64 lg:w-80 h-auto opacity-[0.12]"
-        />
-
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20 sm:pt-28 sm:pb-20 lg:pt-32 lg:pb-24">
-          <div key={currentSlide.id} className="max-w-2xl space-y-5 text-left">
-            {currentSlide.badge && (
-              <div className="jm-hero-enter inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white text-xs font-semibold tracking-wide border border-white/25 shadow-sm">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FFB627] opacity-85"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FFB627]"></span>
-                </span>
-                {currentSlide.badge}
-              </div>
-            )}
-
-            <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-[2.85rem] font-bold tracking-[-0.02em] leading-[1.15] text-white drop-shadow-sm">
-              {currentSlide.title === DEFAULT_SITE_SETTINGS.hero_title ? (
-                <>
-                  Offrons un soutien scolaire{' '}
-                  <span className="text-[#5EEAD4]">bienveillant</span> et{' '}
-                  <span className="text-[#FFB627]">gratuit</span>.
-                </>
-              ) : (
-                currentSlide.title
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl space-y-4 sm:space-y-5 text-left">
+            {/* Zone de texte du slide à hauteur stable pour éviter tout saut de page */}
+            <div
+              key={currentSlide.id}
+              className="jm-slide-fade space-y-3 sm:space-y-4 min-h-[205px] sm:min-h-[215px] lg:min-h-[230px] flex flex-col justify-end"
+            >
+              {currentSlide.badge && (
+                <p className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-[#FFB627]">
+                  {currentSlide.badge}
+                </p>
               )}
-            </h1>
 
-            <div className="jm-hero-enter jm-delay-100">
-              <FourPetalsAccent align="left" light />
+              <h1 className="font-display text-[1.65rem] sm:text-4xl lg:text-[2.85rem] font-extrabold tracking-[-0.02em] leading-[1.15] text-white line-clamp-3">
+                {currentSlide.title === DEFAULT_SITE_SETTINGS.hero_title ? (
+                  <>
+                    Offrons un soutien scolaire{' '}
+                    <span className="font-serif italic font-semibold text-[#5EEAD4]">bienveillant</span> et{' '}
+                    <span className="text-[#FFB627]">gratuit</span>.
+                  </>
+                ) : (
+                  currentSlide.title
+                )}
+              </h1>
+
+              {currentSlide.subtitle && (
+                <p className="text-slate-100/95 text-sm sm:text-base lg:text-[1.0625rem] leading-relaxed max-w-xl line-clamp-3">
+                  {currentSlide.subtitle}
+                </p>
+              )}
             </div>
 
-            {currentSlide.subtitle && (
-              <p className="jm-hero-enter jm-delay-200 text-slate-100/95 text-sm sm:text-base lg:text-[1.0625rem] leading-relaxed max-w-xl">
-                {currentSlide.subtitle}
-              </p>
-            )}
-
-            <div className="jm-hero-enter jm-delay-300 flex flex-wrap items-center gap-3.5 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3.5 pt-1">
               <Link
                 to="/devenir-benevole"
-                className="jm-btn-shine group px-6 py-3.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-sm shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2"
+                className="group w-full sm:w-auto px-6 py-3.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-sm shadow-md transition-colors inline-flex items-center justify-center gap-2"
               >
-                <HeartHandshake className="w-4 h-4 transition-transform group-hover:scale-110" />
+                <HeartHandshake className="w-4 h-4" />
                 <span>Devenir bénévole</span>
               </Link>
               <Link
                 to="/demande-soutien"
-                className="group px-6 py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm border border-white/20 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2"
+                className="group w-full sm:w-auto px-6 py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm shadow-md transition-colors inline-flex items-center justify-center gap-2"
               >
                 <span>Inscrire un élève</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
                 to="/transparence#faire-un-don"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-white hover:text-[#FFB627] underline underline-offset-4 transition-colors"
+                className="inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2 text-sm font-semibold text-white hover:text-[#FFB627] underline underline-offset-4 transition-colors"
               >
                 <Heart className="w-4 h-4 fill-[#F26B4F] text-[#F26B4F]" />
                 <span>Faire un don</span>
               </Link>
             </div>
 
-            {(currentSlide.tag_left || currentSlide.tag_right) && (
-              <div className="jm-hero-enter jm-delay-400 flex flex-wrap items-center gap-2.5 pt-3 text-[11px] sm:text-xs">
-                {currentSlide.tag_left && (
-                  <div className="bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/80 text-[#12355B] font-semibold flex items-center gap-2 shadow-md">
-                    <span className="w-2 h-2 rounded-full bg-[#0E7C86] shrink-0"></span>
-                    <span>{currentSlide.tag_left}</span>
-                  </div>
-                )}
-                {currentSlide.tag_right && (
-                  <div className="bg-[#FFB627] px-3.5 py-1.5 rounded-full text-[#12355B] font-bold flex items-center gap-1.5 shadow-md">
-                    <Sparkles className="w-3.5 h-3.5 text-[#12355B] shrink-0" />
-                    <span>{currentSlide.tag_right}</span>
-                  </div>
-                )}
-              </div>
-            )}
+            <p className="text-xs sm:text-[13px] text-slate-200 font-medium min-h-[20px]">
+              {[currentSlide.tag_left, currentSlide.tag_right].filter(Boolean).join('  ·  ')}
+            </p>
 
             {/* Réseaux sociaux sur mobile (version compacte horizontale) */}
-            <div className="flex md:hidden items-center gap-2.5 pt-2">
+            <div className="flex md:hidden items-center gap-2.5 pt-1">
               <span className="text-[11px] font-semibold text-white/80 uppercase tracking-wider">
                 Suivez-nous :
               </span>
@@ -551,7 +495,7 @@ export const HomePage: React.FC = () => {
 
         {/* Contrôles de défilement des photos Hero */}
         {displayedSlides.length > 1 && (
-          <div className="absolute bottom-5 inset-x-0 z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="absolute bottom-4 sm:bottom-5 inset-x-0 z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               {displayedSlides.map((slide, idx) => (
                 <button
@@ -591,27 +535,23 @@ export const HomePage: React.FC = () => {
           </div>
         )}
 
-        <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-1.5 jm-logo-bar z-20" />
+        <div aria-hidden="true" className="absolute bottom-0 inset-x-0 h-[2px] jm-logo-bar z-20" />
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
           2. C'EST QUOI JEMENTORE ? (EXPLICATION DÉTAILLÉE + BOUTON EN SAVOIR PLUS)
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#F7FAFC] to-white py-16 sm:py-20 border-b border-slate-200/80">
-        <div className="absolute inset-0 jm-dot-grid opacity-35 pointer-events-none" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <section className="bg-[#FAF9F6] py-16 sm:py-20 border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <Reveal className="lg:col-span-7 space-y-5">
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
                 {siteSettings.about_badge}
-              </span>
+              </p>
 
               <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-[#12355B] leading-tight">
                 {siteSettings.about_title}
               </h2>
-
-              <FourPetalsAccent align="left" />
 
               <div className="space-y-3.5 text-sm sm:text-base text-slate-700 leading-relaxed">
                 {siteSettings.about_content
@@ -623,37 +563,28 @@ export const HomePage: React.FC = () => {
                   ))}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                  <BookOpen className="w-4 h-4 text-[#0E7C86] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-bold text-[#12355B]">Suivi pédagogique</div>
-                    <div className="text-[11px] text-slate-600">Objectifs &amp; carnet de liaison</div>
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3">
+                <div className="border-l-2 border-[#0E7C86] pl-3.5 py-0.5">
+                  <div className="text-xs font-bold text-[#12355B]">Suivi pédagogique</div>
+                  <div className="text-xs text-slate-600 mt-0.5">Objectifs &amp; carnet de liaison</div>
                 </div>
-                <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                  <ShieldCheck className="w-4 h-4 text-[#F26B4F] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-bold text-[#12355B]">Protection mineurs</div>
-                    <div className="text-[11px] text-slate-600">Dossiers anonymisés &amp; charte</div>
-                  </div>
+                <div className="border-l-2 border-[#F26B4F] pl-3.5 py-0.5">
+                  <div className="text-xs font-bold text-[#12355B]">Protection mineurs</div>
+                  <div className="text-xs text-slate-600 mt-0.5">Dossiers anonymisés &amp; charte</div>
                 </div>
-                <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-2xs">
-                  <HeartHandshake className="w-4 h-4 text-[#FFB627] shrink-0 mt-0.5" />
-                  <div>
-                    <div className="text-xs font-bold text-[#12355B]">100 % Solidaire</div>
-                    <div className="text-[11px] text-slate-600">Transparence totale des dons</div>
-                  </div>
+                <div className="border-l-2 border-[#FFB627] pl-3.5 py-0.5">
+                  <div className="text-xs font-bold text-[#12355B]">100 % Solidaire</div>
+                  <div className="text-xs text-slate-600 mt-0.5">Transparence totale des dons</div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   to="/a-propos"
-                  className="jm-btn-shine group inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#12355B] hover:bg-[#0E7C86] text-white font-bold text-sm shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                  className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#12355B] hover:bg-[#0E7C86] text-white font-bold text-sm shadow-sm transition-colors"
                 >
                   <span>En savoir plus</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <Link
                   to="/programmes"
@@ -664,23 +595,22 @@ export const HomePage: React.FC = () => {
               </div>
             </Reveal>
 
-            <Reveal delay={120} className="lg:col-span-5">
-              <div className="relative rounded-3xl overflow-hidden border border-slate-200 bg-white p-2.5 shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)] group">
-                <div className="relative rounded-2xl overflow-hidden">
+            <Reveal delay={100} className="lg:col-span-5">
+              <div className="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm">
+                <div className="relative">
                   <img
                     src={siteSettings.about_image || '/images/collaborative-learning.jpg'}
                     alt="Accompagnement collaboratif JeMentore"
-                    className="w-full h-72 sm:h-80 lg:h-[380px] object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
+                    className="w-full h-72 sm:h-80 lg:h-[360px] object-cover object-center"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#12355B]/80 via-[#12355B]/15 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 text-white space-y-1">
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFB627] text-[#12355B] text-[11px] font-bold">
-                      {siteSettings.about_badge_image}
-                    </span>
-                    <p className="text-xs sm:text-sm font-medium text-slate-100 leading-snug">
-                      {siteSettings.about_caption}
-                    </p>
+                </div>
+                <div className="p-4 sm:p-5 bg-white space-y-1.5 border-t border-slate-100">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0A6B74]">
+                    {siteSettings.about_badge_image}
                   </div>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {siteSettings.about_caption}
+                  </p>
                 </div>
               </div>
             </Reveal>
@@ -689,116 +619,105 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          3. LES EFFECTIFS (GRANDS CHIFFRES AVEC + AU DÉBUT, SANS IMAGE)
+          3. LES EFFECTIFS (LA MOBILISATION EN CHIFFRES)
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
-        <Reveal>
-          <div className="text-center max-w-2xl mx-auto space-y-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold uppercase tracking-wider">
-              <Users className="w-3.5 h-3.5" />
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Colonne éditoriale gauche */}
+          <Reveal className="lg:col-span-5 space-y-4 lg:sticky lg:top-28">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
               Les effectifs &amp; repères
-            </span>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#12355B]">
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-[#12355B] leading-tight">
               La mobilisation en chiffres
             </h2>
-            <FourPetalsAccent />
-            <p className="text-sm sm:text-base text-slate-600">
-              Un réseau humain engagé au quotidien entre les Comores et la France pour faire progresser chaque élève.
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Un réseau humain engagé au quotidien entre les Comores et la France pour accompagner chaque élève avec régularité et méthode.
             </p>
-          </div>
-        </Reveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {displayedMetrics.map((m, idx) => {
-            const style = metricStyles[idx % metricStyles.length];
-            const Icon = getMetricIcon(m.icon, idx);
-            const displayValue = formatStatWithPlus(m.value);
-            return (
-              <Reveal key={m.id} delay={idx * 90}>
-                <article className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group h-full flex flex-col">
-                  <div className={`h-1.5 w-full ${style.accent}`} aria-hidden="true" />
+            <div className="pt-1 flex flex-wrap items-center gap-4">
+              <Link
+                to="/rapport-impact"
+                className="group inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#12355B] hover:text-[#0E7C86] transition-colors"
+              >
+                <span className="underline underline-offset-4 decoration-[#0E7C86]/50 group-hover:decoration-[#0E7C86]">
+                  Consulter le rapport d&apos;impact
+                </span>
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+          </Reveal>
 
-                  <div className="p-6 sm:p-7 flex-1 flex flex-col items-center text-center justify-between space-y-4">
-                    <div className={`w-12 h-12 rounded-2xl ${style.iconBg} flex items-center justify-center group-hover:scale-110 transition-transform duration-300`}>
-                      <Icon className="w-6 h-6" />
+          {/* Grille responsive des chiffres clés : 1 col (<360px) -> 2x2 sur mobile/tablette/desktop */}
+          <div className="lg:col-span-7 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3.5 sm:gap-5">
+            {displayedMetrics.map((m, idx) => {
+              const style = metricStyles[idx % metricStyles.length];
+              const Icon = getMetricIcon(m.icon, idx);
+              const displayValue = formatStatValue(m.value);
+              const indexLabel = String(idx + 1).padStart(2, '0');
+              return (
+                <Reveal key={m.id} delay={idx * 60}>
+                  <article className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between gap-3 sm:gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-5 h-0.5 rounded-full ${style.accentBar}`} aria-hidden="true" />
+                        <span className="font-mono text-[11px] font-semibold text-slate-400">
+                          {indexLabel}
+                        </span>
+                      </div>
+                      <Icon className={`w-4 h-4 shrink-0 ${style.accentText}`} aria-hidden="true" />
                     </div>
 
-                    <div className="space-y-1.5">
-                      <div className="font-display text-4xl sm:text-5xl lg:text-[3.25rem] font-extrabold text-[#12355B] tracking-tight leading-none group-hover:text-[#0E7C86] transition-colors">
+                    <div className="space-y-1">
+                      <div className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold text-[#12355B] tracking-tight leading-none">
                         <CountUpValue value={displayValue} />
                       </div>
-                      <h3 className="text-sm sm:text-base font-bold text-[#12355B] pt-1">
+                      <h3 className="text-xs sm:text-sm md:text-base font-bold text-[#12355B] leading-snug pt-1">
                         {m.label}
                       </h3>
                     </div>
 
                     {m.description && (
-                      <p className="text-xs text-slate-600 leading-relaxed">
+                      <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-2.5">
                         {m.description}
                       </p>
                     )}
-                  </div>
-                </article>
-              </Reveal>
-            );
-          })}
+                  </article>
+                </Reveal>
+              );
+            })}
+          </div>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
           4. MESSAGE DU DIRECTEUR (PLEINE LARGEUR)
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="relative w-full bg-[#12355B] text-white overflow-hidden">
-        <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
-        <div className="absolute inset-0 jm-dot-grid opacity-20 pointer-events-none" aria-hidden="true" />
-        <div
-          aria-hidden="true"
-          className="absolute -top-24 right-0 w-96 h-96 rounded-full bg-[#0E7C86]/25 blur-3xl pointer-events-none"
-        />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="jm-watermark-drift pointer-events-none select-none hidden lg:block absolute -left-12 -bottom-12 w-72 h-auto brightness-0 invert opacity-[0.09]"
-        />
-
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 relative z-10">
+      <section className="w-full bg-[#12355B] text-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
           <Reveal>
-            <div className="space-y-7">
-              {/* En-tête : petite photo portrait + nom + fonction */}
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <img
-                    src={siteSettings.director_photo || '/images/mentors-community.jpg'}
-                    alt={siteSettings.director_name}
-                    className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover object-top border-2 border-[#FFB627] ring-4 ring-white/10 shadow-lg shrink-0"
-                  />
-                  <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-bold text-[#5EEAD4] uppercase tracking-wider">
-                      <Quote className="w-3 h-3" />
-                      Message du directeur
-                    </span>
-                    <div className="font-display font-bold text-lg sm:text-xl text-white leading-tight">
-                      {siteSettings.director_name}
-                    </div>
-                    <div className="text-xs sm:text-sm text-[#FFB627] font-medium">
-                      {siteSettings.director_role}
-                    </div>
+            <div className="space-y-8 text-center">
+              <div className="flex flex-col items-center gap-4">
+                <img
+                  src={siteSettings.director_photo || '/images/mentors-community.jpg'}
+                  alt={siteSettings.director_name}
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover object-top border-2 border-[#FFB627] shadow-lg"
+                />
+                <div className="space-y-1">
+                  <p className="text-[11px] font-bold text-[#5EEAD4] uppercase tracking-[0.16em]">
+                    Message du directeur
+                  </p>
+                  <div className="font-display font-bold text-xl sm:text-2xl text-white leading-tight">
+                    {siteSettings.director_name}
+                  </div>
+                  <div className="text-xs sm:text-sm text-[#FFB627] font-medium">
+                    {siteSettings.director_role}
                   </div>
                 </div>
-
-                <Link
-                  to="/a-propos"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white text-white hover:text-[#12355B] border border-white/25 text-xs font-bold transition-all"
-                >
-                  <span>Notre histoire &amp; gouvernance</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
               </div>
 
-              {/* Message pleine largeur */}
-              <div className="space-y-4 border-t border-white/15 pt-6">
-                <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-bold leading-snug text-white">
+              <div className="space-y-5 border-t border-white/15 pt-7 max-w-3xl mx-auto">
+                <h2 className="font-serif text-2xl sm:text-3xl lg:text-[2.15rem] font-semibold leading-snug text-white">
                   « {siteSettings.director_quote} »
                 </h2>
 
@@ -811,11 +730,20 @@ export const HomePage: React.FC = () => {
                       <p key={idx}>{paragraph}</p>
                     ))}
                 </div>
+
+                <div className="pt-2">
+                  <Link
+                    to="/a-propos"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#12355B] border border-white/25 text-xs font-bold transition-colors"
+                  >
+                    <span>Notre histoire &amp; gouvernance</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           </Reveal>
         </div>
-        <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -825,9 +753,9 @@ export const HomePage: React.FC = () => {
         <Reveal>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold uppercase tracking-wider">
-                <FileText className="w-3.5 h-3.5" /> Vie associative &amp; Conseils
-              </div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+                Vie associative &amp; terrain
+              </p>
               <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#12355B]">
                 Nos dernières actualités
               </h2>
@@ -837,7 +765,7 @@ export const HomePage: React.FC = () => {
             </div>
             <Link
               to="/actualites"
-              className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-200 hover:border-[#0E7C86] text-xs sm:text-sm font-bold text-[#0A6B74] hover:text-[#12355B] transition-all self-start sm:self-end"
+              className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-slate-200 hover:border-[#0E7C86] text-xs sm:text-sm font-bold text-[#0A6B74] hover:text-[#12355B] transition-colors self-start sm:self-end"
             >
               <span>Toutes les actualités</span>
               <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
@@ -848,20 +776,20 @@ export const HomePage: React.FC = () => {
         {articles.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {articles.map((art, idx) => (
-              <Reveal key={art.id} delay={idx * 100}>
-                <article className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-[#0E7C86] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full">
+              <Reveal key={art.id} delay={idx * 80}>
+                <article className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs hover:shadow-md hover:border-[#0E7C86]/60 transition-all duration-200 flex flex-col justify-between group h-full">
                   <div>
                     <div className="h-48 w-full overflow-hidden bg-slate-100 relative">
                       <img
                         src={art.image_url || EFFECTIF_ILLUSTRATIONS[idx % EFFECTIF_ILLUSTRATIONS.length]}
                         alt={art.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                       />
-                      <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#12355B] font-bold text-[11px] shadow-xs">
+                      <span className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-white/95 text-[#12355B] font-bold text-[11px] shadow-2xs">
                         {art.category_display || art.category}
                       </span>
                     </div>
-                    <div className="p-6 space-y-3">
+                    <div className="p-6 space-y-2.5">
                       <div className="text-xs text-slate-500 font-medium">
                         {new Date(art.published_at).toLocaleDateString('fr-FR', {
                           day: 'numeric',
@@ -885,8 +813,8 @@ export const HomePage: React.FC = () => {
                       to="/actualites"
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#0A6B74] group-hover:underline"
                     >
-                      <span>Lire l'article complet</span>
-                      <ChevronRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                      <span>Lire l&apos;article complet</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>
                 </article>
@@ -894,7 +822,7 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="rounded-3xl border border-slate-200 bg-[#F7FAFC] p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="rounded-2xl border border-slate-200 bg-[#FAF9F6] p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="space-y-1 text-center sm:text-left">
               <h3 className="font-display font-bold text-[#12355B] text-base sm:text-lg">
                 Retrouvez bientôt nos prochains articles et bilans
@@ -914,26 +842,16 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════════
-          6. AVIS PLEINE LARGEUR SANS PHOTO EN FOND + NAVIGATION PAR CLIC
+          6. AVIS & TÉMOIGNAGES
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-br from-[#F7FAFC] via-white to-[#FFF8EA] border-y border-slate-200/80 text-[#12355B]">
-        <div className="absolute inset-0 jm-dot-grid opacity-40 pointer-events-none" aria-hidden="true" />
-        <div
-          aria-hidden="true"
-          className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#0E7C86]/10 blur-3xl pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-[#FFB627]/15 blur-3xl pointer-events-none"
-        />
-
-        <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+      <section className="w-full bg-[#FAF9F6] border-y border-slate-200/80 text-[#12355B]">
+        <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="max-w-3xl space-y-6">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0E7C86]/10 border border-[#0E7C86]/20 text-xs font-bold text-[#0A6B74] uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0A6B74] uppercase tracking-[0.14em]">
                   <Quote className="w-3.5 h-3.5 text-[#0E7C86]" />
-                  Avis &amp; Témoignages
+                  Paroles de familles &amp; bénévoles
                 </span>
                 {activeTestimonial?.rating && (
                   <div className="inline-flex items-center gap-1" aria-label={`Note ${activeTestimonial.rating} sur 5`}>
@@ -944,7 +862,7 @@ export const HomePage: React.FC = () => {
                 )}
               </div>
 
-              <blockquote className="font-display text-xl sm:text-2xl lg:text-3xl font-bold leading-relaxed text-[#12355B]">
+              <blockquote className="font-serif text-xl sm:text-2xl lg:text-[1.75rem] font-medium leading-relaxed text-[#12355B] min-h-[112px] sm:min-h-[96px]">
                 « {activeTestimonial.quote} »
               </blockquote>
 
@@ -957,10 +875,10 @@ export const HomePage: React.FC = () => {
                       activeTestimonial.photo
                     }
                     alt={activeTestimonial.name}
-                    className="w-14 h-14 rounded-full object-cover border-2 border-[#0E7C86] shadow-md shrink-0"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-[#0E7C86] shadow-xs shrink-0"
                   />
                 ) : (
-                  <div className="w-14 h-14 rounded-full bg-[#12355B] text-white flex items-center justify-center font-bold shadow-md shrink-0">
+                  <div className="w-14 h-14 rounded-full bg-[#12355B] text-white flex items-center justify-center font-bold shadow-xs shrink-0">
                     {activeTestimonial.name.slice(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -975,7 +893,7 @@ export const HomePage: React.FC = () => {
                 </div>
 
                 {activeTestimonial.location && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs text-slate-700 font-medium shadow-2xs">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-xs text-slate-700 font-medium">
                     <MapPin className="w-3.5 h-3.5 text-[#F26B4F]" />
                     {activeTestimonial.location}
                   </span>
@@ -983,28 +901,26 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Contrôles clic Précédent / Avis suivant */}
             <div className="flex flex-col items-start lg:items-end gap-3 shrink-0">
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handlePrevTestimonial}
                   aria-label="Avis précédent"
-                  className="p-3 rounded-full bg-white hover:bg-[#12355B] text-[#12355B] hover:text-white border border-slate-200 shadow-xs transition-all cursor-pointer"
+                  className="p-3 rounded-full bg-white hover:bg-[#12355B] text-[#12355B] hover:text-white border border-slate-200 transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={handleNextTestimonial}
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#12355B] hover:bg-[#0E7C86] text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#12355B] hover:bg-[#0E7C86] text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
                 >
                   <span>Avis suivant</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Indicateurs cliquables */}
               <div className="flex items-center gap-2">
                 {displayedTestimonials.map((t, idx) => (
                   <button
@@ -1038,46 +954,38 @@ export const HomePage: React.FC = () => {
       ════════════════════════════════════════════════════════════════════════ */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <Reveal>
-          <div className="rounded-3xl bg-[#12355B] text-white p-8 sm:p-14 text-center space-y-6 shadow-[0_28px_65px_-20px_rgba(18,53,91,0.5)] relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 jm-logo-bar" aria-hidden="true" />
-            <img
-              src="/logo-icon.png"
-              alt=""
-              aria-hidden="true"
-              className="jm-watermark-drift pointer-events-none select-none absolute -left-12 -bottom-12 w-64 sm:w-80 h-auto brightness-0 invert opacity-[0.14]"
-            />
-
-            <h2 className="font-display text-2xl sm:text-4xl font-bold max-w-2xl mx-auto text-white relative z-10">
+          <div className="rounded-2xl bg-[#12355B] text-white p-8 sm:p-14 text-center space-y-6">
+            <h2 className="font-display text-2xl sm:text-4xl font-bold max-w-2xl mx-auto text-white">
               {siteSettings.cta_title}
             </h2>
-            <p className="max-w-xl mx-auto text-slate-200 text-sm sm:text-base relative z-10 leading-relaxed">
+            <p className="max-w-xl mx-auto text-slate-200 text-sm sm:text-base leading-relaxed">
               {siteSettings.cta_subtitle}
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-4 relative z-10 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 sm:gap-3.5 pt-2">
               <Link
                 to="/devenir-benevole"
-                className="jm-btn-shine group inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-sm shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-sm transition-colors"
               >
-                <HeartHandshake className="w-4 h-4 transition-transform group-hover:scale-110" />
+                <HeartHandshake className="w-4 h-4" />
                 <span>Rejoindre comme bénévole</span>
               </Link>
               <Link
                 to="/demande-soutien"
-                className="group inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-semibold text-sm transition-colors"
               >
                 <span>Trouver un mentor</span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 to="/publier-mission"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm transition-colors"
               >
                 <PlusCircle className="w-4 h-4 text-[#FFB627]" />
                 <span>Publier une mission</span>
               </Link>
               <Link
                 to="/transparence#faire-un-don"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border-2 border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white font-semibold text-sm hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-white/35 hover:border-white hover:bg-white/10 text-white font-semibold text-sm transition-colors"
               >
                 <Heart className="w-4 h-4 fill-[#F26B4F] text-[#F26B4F]" />
                 <span>Faire un don</span>

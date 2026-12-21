@@ -47,21 +47,12 @@ const CHARTER_ARTICLES = [
 export const SafeguardingCharterPage: React.FC = () => {
   return (
     <div className="bg-[#F7FAFC] pb-16">
-      {/* 1. En-tête JeMentore avec filigrane sur le côté droit uniquement */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
-        />
-
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Document de référence officiel &bull; JeMentore</span>
-          </div>
+      {/* 1. En-tête JeMentore */}
+      <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-4">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#FFB627]">
+            Document de référence officiel &bull; JeMentore
+          </p>
 
           <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
             Charte éthique et de protection des mineurs
@@ -71,17 +62,9 @@ export const SafeguardingCharterPage: React.FC = () => {
             Adoptée par l’association et obligatoire pour l’ensemble des bénévoles, coordinateurs et intervenants auprès d’élèves mineurs aux Comores et en France.
           </p>
 
-          {/* Repères clés */}
-          <div className="flex flex-wrap gap-2.5 pt-1 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-slate-100 font-semibold">
-              <Users className="w-3.5 h-3.5 text-[#FFB627]" />
-              Accord parental obligatoire
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-slate-100 font-semibold">
-              <ShieldAlert className="w-3.5 h-3.5 text-[#F26B4F]" />
-              Tolérance zéro &amp; alerte prioritaire
-            </span>
-          </div>
+          <p className="text-xs font-semibold text-slate-300 pt-1">
+            Accord parental obligatoire &nbsp;&bull;&nbsp; Tolérance zéro &amp; alerte prioritaire
+          </p>
         </div>
 
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />

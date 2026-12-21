@@ -127,39 +127,21 @@ export const ProgramsPage: React.FC = () => {
 
   return (
     <div className="bg-[#F7FAFC] pb-16">
-      {/* 1. En-tête JeMentore avec filigrane à droite uniquement */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-30" aria-hidden="true" />
-        <img
-          src="/logo-icon.png"
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block absolute -right-14 top-1/2 -translate-y-1/2 w-72 h-72 opacity-[0.07] brightness-0 invert pointer-events-none select-none jm-watermark-drift"
-        />
-
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14 text-center space-y-5">
-          <div className="jm-hero-enter inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#FFB627]">
-            <GraduationCap className="w-3.5 h-3.5" />
-            <span>Programmes scolaires &amp; méthodologie</span>
-          </div>
+      {/* 1. En-tête JeMentore */}
+      <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14 text-center space-y-4">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#FFB627]">
+            Programmes scolaires &amp; méthodologie
+          </p>
 
           <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold tracking-tight leading-tight max-w-4xl mx-auto">
             Un accompagnement adapté à chaque cycle scolaire
           </h1>
 
-          <div className="jm-hero-enter jm-delay-100 inline-flex items-center justify-center gap-1.5" aria-hidden="true">
-            <span className="w-5 h-1.5 rounded-full bg-white/50" />
-            <span className="w-5 h-1.5 rounded-full bg-[#0E7C86]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#FFB627]" />
-            <span className="w-5 h-1.5 rounded-full bg-[#F26B4F]" />
-          </div>
-
           <p className="jm-hero-enter jm-delay-200 text-slate-200 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
             De la consolidation des fondamentaux en primaire jusqu’à la préparation du Brevet et du Baccalauréat, nos séances s’adaptent au niveau et au rythme de chaque élève.
           </p>
         </div>
-
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 space-y-14 relative z-10">

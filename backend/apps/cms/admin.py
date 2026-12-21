@@ -131,10 +131,32 @@ class SiteSettingsAdmin(admin.ModelAdmin):
 
 @admin.register(BoardMember)
 class BoardMemberAdmin(admin.ModelAdmin):
-    list_display = ('display_name', 'position', 'custom_title', 'user', 'mandate_period', 'order', 'is_active')
+    list_display = (
+        'display_name',
+        'governance_level',
+        'position',
+        'country',
+        'island',
+        'village',
+        'user',
+        'mandate_period',
+        'order',
+        'is_active',
+    )
     list_editable = ('order', 'is_active')
-    list_filter = ('position', 'is_active')
-    search_fields = ('display_name', 'custom_title', 'pole', 'user__email', 'user__first_name', 'user__last_name')
+    list_filter = ('governance_level', 'position', 'country', 'island', 'is_active')
+    search_fields = (
+        'display_name',
+        'custom_title',
+        'pole',
+        'country',
+        'island',
+        'village',
+        'transversal_college',
+        'user__email',
+        'user__first_name',
+        'user__last_name',
+    )
     raw_id_fields = ('user',)
 
 

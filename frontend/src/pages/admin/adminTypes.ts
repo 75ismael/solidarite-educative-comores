@@ -1,4 +1,4 @@
-import { Island, UserRole } from '../../types';
+import { Island, UserGender, UserRole } from '../../types';
 
 export interface ServerStats {
   cpu_percent: number | null;
@@ -144,6 +144,8 @@ export interface AdminUser {
   last_name: string;
   role: UserRole;
   role_display: string;
+  gender?: UserGender;
+  gender_display?: string;
   phone: string;
   island: Island;
   island_display: string;

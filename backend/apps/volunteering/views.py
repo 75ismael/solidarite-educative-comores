@@ -1,7 +1,11 @@
+from django.http import HttpResponse
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdminOrCoordinator
+from apps.core.pdf import generate_volunteer_certificate_pdf
+from apps.matching.models import Pairing
+from apps.sessions_track.models import TutoringSession
 from .models import VolunteerProfile, PublicMission, MissionApplication
 from .serializers import (
     VolunteerProfileSerializer,
@@ -109,12 +113,14 @@ class MissionApplicationListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
+        mission_id = self.request.query_params.get('mission_id')
         if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
-            mission_id = self.request.query_params.get('mission_id')
-            if mission_id:
-                return MissionApplication.objects.filter(mission_id=mission_id)
-            return MissionApplication.objects.all()
-        return MissionApplication.objects.filter(volunteer=user)
+            qs = MissionApplication.objects.all()
+        else:
+            qs = MissionApplication.objects.filter(volunteer=user)
+        if mission_id:
+            qs = qs.filter(mission_id=mission_id)
+        return qs
 
     def perform_create(self, serializer):
         application = serializer.save(volunteer=self.request.user)
@@ -125,3 +131,49 @@ class MissionApplicationDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = MissionApplication.objects.all()
     serializer_class = MissionApplicationManageSerializer
     permission_classes = [IsMissionManagerOrReadOnly]
+
+
+class VolunteerCertificatePDFView(APIView):
+    """Génère et retourne en PDF l'attestation officielle d'engagement citoyen du bénévole."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        sessions = (
+            TutoringSession.objects.filter(
+                pairing__volunteer=user,
+                status=TutoringSession.Status.COMPLETED,
+            )
+            .select_related('report', 'pairing__subject')
+        )
+
+        total_minutes = 0
+        completed_count = 0
+        for session in sessions:
+            completed_count += 1
+            report = getattr(session, 'report', None)
+            actual = getattr(report, 'duration_actual_minutes', None) if report else None
+            total_minutes += actual or session.duration_minutes or 90
+
+        subjects = list(
+            Pairing.objects.filter(volunteer=user, subject__isnull=False)
+            .values_list('subject__name', flat=True)
+            .distinct()
+        )
+        if not subjects:
+            profile = VolunteerProfile.objects.filter(user=user).prefetch_related('subjects').first()
+            if profile:
+                subjects = list(profile.subjects.values_list('name', flat=True))
+
+        full_name = f'{user.first_name} {user.last_name}'.strip() or user.email
+        pdf_bytes = generate_volunteer_certificate_pdf(
+            full_name=full_name,
+            email=user.email,
+            user_id=user.id,
+            total_minutes=total_minutes,
+            completed_sessions=completed_count,
+            subjects=subjects,
+        )
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = 'attachment; filename="attestation-engagement-jementore.pdf"'
+        return response

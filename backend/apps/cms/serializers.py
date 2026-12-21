@@ -104,6 +104,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
 
 
 class BoardMemberSerializer(serializers.ModelSerializer):
+    governance_level_display = serializers.CharField(source='get_governance_level_display', read_only=True)
     position_display = serializers.CharField(source='get_position_display', read_only=True)
     user_email = serializers.EmailField(source='user.email', read_only=True)
     user_role = serializers.CharField(source='user.role', read_only=True)
@@ -131,7 +132,8 @@ class BoardMemberSerializer(serializers.ModelSerializer):
             return obj.photo_url.strip()
         if obj.user:
             return obj.user.effective_avatar
-        return ''
+        from apps.accounts.avatars import resolve_default_avatar
+        return resolve_default_avatar('UNSPECIFIED', obj.display_name or '')
 
     def validate(self, attrs):
         user = attrs.get('user', getattr(self.instance, 'user', None))

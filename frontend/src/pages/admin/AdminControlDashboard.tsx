@@ -7,6 +7,10 @@ import { InfraTab } from './components/InfraTab';
 import { LogsAuditTab } from './components/LogsAuditTab';
 import { UsersTab } from './components/UsersTab';
 import { CmsTab } from './components/CmsTab';
+import {
+  DashboardSidebarLayout,
+  DashboardNavItem,
+} from '../../components/DashboardSidebarLayout';
 import { APP_VERSION } from '../../version';
 import {
   Activity,
@@ -80,12 +84,37 @@ export const AdminControlDashboard: React.FC = () => {
     ...(activity?.users.signups_by_day || []).map((d) => d.signups)
   );
 
-  const tabs: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Vue globale', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'infra', label: 'Serveur & Services', icon: <Server className="w-4 h-4" /> },
-    { id: 'logs', label: 'Journaux & Audit', icon: <FileText className="w-4 h-4" /> },
-    { id: 'users', label: 'Utilisateurs & Rôles', icon: <Users className="w-4 h-4" /> },
-    { id: 'cms', label: 'CMS & Contenu', icon: <BookOpen className="w-4 h-4" /> },
+  const tabs: DashboardNavItem[] = [
+    {
+      id: 'overview',
+      label: 'Vue globale',
+      description: 'Indicateurs clés & activité',
+      icon: <LayoutDashboard className="w-4 h-4" />,
+    },
+    {
+      id: 'infra',
+      label: 'Serveur & Services',
+      description: 'CPU, systemd & maintenance',
+      icon: <Server className="w-4 h-4" />,
+    },
+    {
+      id: 'logs',
+      label: 'Journaux & Audit',
+      description: 'Traces système & sécurité',
+      icon: <FileText className="w-4 h-4" />,
+    },
+    {
+      id: 'users',
+      label: 'Utilisateurs & Rôles',
+      description: 'Comptes, droits & adhérents',
+      icon: <Users className="w-4 h-4" />,
+    },
+    {
+      id: 'cms',
+      label: 'CMS & Contenu',
+      description: 'Slides, Bureau, actualités & FAQ',
+      icon: <BookOpen className="w-4 h-4" />,
+    },
   ];
 
   if (loading) {
@@ -183,25 +212,6 @@ export const AdminControlDashboard: React.FC = () => {
               </a>
             </div>
           </div>
-
-          {/* Barre d'onglets */}
-          <div className="px-4 sm:px-7 pb-3.5 pt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap border-t border-slate-100">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 transition-all ${
-                  activeTab === tab.id
-                    ? 'bg-[#12355B] text-white shadow-sm'
-                    : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
-                }`}
-              >
-                {tab.icon}
-                {tab.label}
-              </button>
-            ))}
-          </div>
         </div>
 
         {error && (
@@ -209,6 +219,26 @@ export const AdminControlDashboard: React.FC = () => {
             {error}
           </div>
         )}
+
+        <DashboardSidebarLayout
+          title="Menu Administrateur"
+          subtitle={user?.first_name || user?.email}
+          navAriaLabel="Menu du centre de contrôle"
+          items={tabs}
+          activeId={activeTab}
+          onSelect={(id) => setActiveTab(id as AdminTab)}
+          sidebarFooter={
+            <div className="space-y-2 text-xs">
+              <Link
+                to="/profil"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0E7C86] text-[#12355B] font-semibold transition-colors"
+              >
+                <span>Mon profil &amp; sécurité</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#0E7C86]" />
+              </Link>
+            </div>
+          }
+        >
 
         {/* Contenu par onglet */}
         {activeTab === 'overview' && activity && (
@@ -373,6 +403,7 @@ export const AdminControlDashboard: React.FC = () => {
         {activeTab === 'users' && <UsersTab />}
 
         {activeTab === 'cms' && <CmsTab />}
+        </DashboardSidebarLayout>
       </div>
     </div>
   );

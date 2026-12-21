@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
+import { downloadApiPdf } from '../../utils/downloadPdf';
 import { Reveal } from '../../components/Reveal';
-import { Award, Printer, CheckCircle2, TrendingUp, Users, BookOpen, Clock, ShieldCheck } from 'lucide-react';
+import { Award, Printer, Download, CheckCircle2, TrendingUp, Users, BookOpen, Clock, ShieldCheck } from 'lucide-react';
 
 interface ImpactData {
   report_title: string;
@@ -31,6 +32,8 @@ interface ImpactData {
 export const ImpactReportPage: React.FC = () => {
   const [data, setData] = useState<ImpactData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
     apiClient
@@ -42,6 +45,18 @@ export const ImpactReportPage: React.FC = () => {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setPdfError(null);
+    try {
+      await downloadApiPdf('/cms/impact-report/pdf/', 'rapport-impact-jementore.pdf');
+    } catch {
+      setPdfError('Impossible de générer le PDF pour le moment.');
+    } finally {
+      setDownloadingPdf(false);
+    }
   };
 
   if (loading) {
@@ -62,14 +77,32 @@ export const ImpactReportPage: React.FC = () => {
           </h1>
         </div>
 
-        <button
-          onClick={handlePrint}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-blue hover:bg-slate-800 text-white text-xs font-bold shadow transition-colors"
-        >
-          <Printer className="w-4 h-4" />
-          Imprimer / Exporter PDF
-        </button>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-brand-blue hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-bold shadow transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            {downloadingPdf ? 'Génération du PDF...' : 'Télécharger en PDF'}
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            Imprimer
+          </button>
+        </div>
       </div>
+
+      {pdfError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+          {pdfError}
+        </div>
+      )}
       </Reveal>
 
       {/* DOCUMENT DU RAPPORT */}
