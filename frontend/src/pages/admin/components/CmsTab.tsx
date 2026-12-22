@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiClient, extractResults, formatApiError } from '../../../api/client';
 import {
   CmsArticle,
@@ -16,6 +16,7 @@ import { SiteSettings, User } from '../../../types';
 import {
   BookOpen,
   Building2,
+  Camera,
   Check,
   Edit3,
   Globe,
@@ -214,11 +215,36 @@ export const CmsTab: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [partnerLogoFile, setPartnerLogoFile] = useState<File | null>(null);
+  const [partnerLogoPreview, setPartnerLogoPreview] = useState<string>('');
+  const [removePartnerLogo, setRemovePartnerLogo] = useState(false);
+  const partnerLogoInputRef = useRef<HTMLInputElement>(null);
+
+  const resetPartnerLogoUpload = (item?: Record<string, any> | null) => {
+    setPartnerLogoPreview((prev) => {
+      if (prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+      return item ? (item.logo_display || item.logo_url || '').trim() : '';
+    });
+    setPartnerLogoFile(null);
+    setRemovePartnerLogo(false);
+    if (partnerLogoInputRef.current) {
+      partnerLogoInputRef.current.value = '';
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (partnerLogoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(partnerLogoPreview);
+      }
+    };
+  }, [partnerLogoPreview]);
 
   const selectSection = (next: CmsSection) => {
     if (next === section) return;
     setEditing(null);
     setIsCreating(false);
+    resetPartnerLogoUpload(null);
     setFeedback(null);
     setItems([]);
     setLoading(true);
@@ -270,8 +296,30 @@ export const CmsTab: React.FC = () => {
   useEffect(() => {
     setEditing(null);
     setIsCreating(false);
+    resetPartnerLogoUpload(null);
     void fetchItems(section);
   }, [section]);
+
+  const handlePartnerLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setFeedback({ ok: false, text: 'Veuillez sélectionner un fichier image valide (PNG, JPG, WebP, SVG).' });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFeedback({ ok: false, text: 'Le logo ne doit pas dépasser 5 Mo.' });
+      return;
+    }
+    if (partnerLogoPreview.startsWith('blob:') && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(partnerLogoPreview);
+    }
+    setPartnerLogoFile(file);
+    if (typeof URL.createObjectURL === 'function') {
+      setPartnerLogoPreview(URL.createObjectURL(file));
+    }
+    setRemovePartnerLogo(false);
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,16 +328,42 @@ export const CmsTab: React.FC = () => {
     setFeedback(null);
     try {
       const cfg = SECTION_CONFIG[section];
+      const usePartnerFormData =
+        section === 'partners' && (partnerLogoFile !== null || removePartnerLogo);
+
+      let payload: any = editing;
+      let requestConfig: Record<string, any> | undefined;
+
+      if (usePartnerFormData) {
+        const formData = new FormData();
+        formData.append('name', editing.name || '');
+        formData.append('category', editing.category || 'INSTITUTIONAL');
+        formData.append('description', editing.description || '');
+        formData.append('website_url', editing.website_url || '');
+        formData.append('logo_url', removePartnerLogo ? '' : editing.logo_url || '');
+        formData.append('order', String(editing.order ?? 0));
+        formData.append('is_active', String(Boolean(editing.is_active)));
+        if (partnerLogoFile) {
+          formData.append('logo', partnerLogoFile);
+        }
+        if (removePartnerLogo) {
+          formData.append('remove_logo', 'true');
+        }
+        payload = formData;
+        requestConfig = { headers: { 'Content-Type': undefined } };
+      }
+
       if (isCreating) {
         const postUrl = section === 'partners' ? '/cms/partners/' : cfg.listEndpoint;
-        await apiClient.post(postUrl, editing);
+        await apiClient.post(postUrl, payload, requestConfig);
         setFeedback({ ok: true, text: 'Élément créé avec succès.' });
       } else {
-        await apiClient.patch(cfg.itemEndpoint(editing.id), editing);
+        await apiClient.patch(cfg.itemEndpoint(editing.id), payload, requestConfig);
         setFeedback({ ok: true, text: 'Élément mis à jour.' });
       }
       setEditing(null);
       setIsCreating(false);
+      resetPartnerLogoUpload(null);
       await fetchItems(section);
     } catch (err) {
       setFeedback({ ok: false, text: formatApiError(err, 'Erreur lors de la sauvegarde.') });
@@ -534,7 +608,7 @@ export const CmsTab: React.FC = () => {
         return (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>Nom *</label>
+              <label className={labelCls}>Nom (conservé en base) *</label>
               <input className={inputCls} required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
             </div>
             <div>
@@ -547,17 +621,91 @@ export const CmsTab: React.FC = () => {
                 <option value="TECH">Connectivité &amp; Numérique</option>
               </select>
             </div>
+
+            {/* Téléversement du logo partenaire + aperçu */}
+            <div className="md:col-span-2 p-3.5 rounded-2xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="w-28 h-16 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center p-2 shrink-0 overflow-hidden">
+                {partnerLogoPreview ? (
+                  <img
+                    src={partnerLogoPreview}
+                    alt={editing.name || 'Aperçu logo'}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                ) : (
+                  <ImageIcon className="w-6 h-6 text-slate-300" />
+                )}
+              </div>
+
+              <div className="flex-1 space-y-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    ref={partnerLogoInputRef}
+                    id="cms-partner-logo-upload"
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePartnerLogoFileChange}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="cms-partner-logo-upload"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Téléverser un logo</span>
+                  </label>
+                  {(partnerLogoPreview || editing.logo_url) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (partnerLogoPreview.startsWith('blob:')) {
+                          URL.revokeObjectURL(partnerLogoPreview);
+                        }
+                        setPartnerLogoFile(null);
+                        setPartnerLogoPreview('');
+                        setRemovePartnerLogo(true);
+                        setEditing({ ...editing, logo_url: '' });
+                        if (partnerLogoInputRef.current) partnerLogoInputRef.current.value = '';
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Supprimer le logo</span>
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                    Ou URL du logo (optionnel si fichier importé)
+                  </label>
+                  <input
+                    className={inputCls}
+                    placeholder="https://... ou /images/..."
+                    value={editing.logo_url || ''}
+                    onChange={(e) => {
+                      const nextUrl = e.target.value;
+                      setEditing({ ...editing, logo_url: nextUrl });
+                      setRemovePartnerLogo(false);
+                      if (!partnerLogoFile) {
+                        setPartnerLogoPreview(nextUrl.trim());
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+
             <div>
               <label className={labelCls}>Site web</label>
               <input className={inputCls} value={editing.website_url} onChange={(e) => setEditing({ ...editing, website_url: e.target.value })} />
             </div>
             <div>
-              <label className={labelCls}>URL du logo</label>
-              <input className={inputCls} value={editing.logo_url || ''} onChange={(e) => setEditing({ ...editing, logo_url: e.target.value })} />
+              <label className={labelCls}>Ordre d&apos;affichage</label>
+              <input type="number" className={inputCls} value={editing.order ?? 0} onChange={(e) => setEditing({ ...editing, order: Number(e.target.value) || 0 })} />
             </div>
             <div className="md:col-span-2">
               <label className={labelCls}>Description</label>
-              <textarea rows={3} className={inputCls} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+              <textarea rows={2} className={inputCls} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
             </div>
             <label className="flex items-center gap-2 text-xs font-bold text-[#12355B]">
               <input type="checkbox" checked={Boolean(editing.is_active)} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} />
@@ -771,8 +919,10 @@ export const CmsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              const template = { ...EMPTY_TEMPLATES[section as Exclude<CmsSection, 'contacts' | 'site_settings'>] };
               setIsCreating(true);
-              setEditing({ ...EMPTY_TEMPLATES[section as Exclude<CmsSection, 'contacts' | 'site_settings'>] });
+              setEditing(template);
+              resetPartnerLogoUpload(null);
             }}
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#0E7C86] hover:bg-[#0A6B74] text-white transition-colors shrink-0 self-start sm:self-auto"
           >
@@ -823,6 +973,7 @@ export const CmsTab: React.FC = () => {
               onClick={() => {
                 setEditing(null);
                 setIsCreating(false);
+                resetPartnerLogoUpload(null);
               }}
               className="text-xs font-semibold text-slate-500 hover:text-slate-800"
             >
@@ -990,11 +1141,23 @@ export const CmsTab: React.FC = () => {
         <div className="divide-y divide-slate-100">
           {items.map((item) => {
             const summary = renderItemSummary(item);
+            const partnerThumb = section === 'partners' ? (item.logo_display || item.logo_url || '').trim() : '';
             return (
               <div key={item.id} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-[#12355B] truncate">{summary.title}</div>
-                  <div className="text-xs text-slate-500 truncate">{summary.sub}</div>
+                <div className="flex items-center gap-3 min-w-0">
+                  {section === 'partners' && (
+                    <div className="w-12 h-9 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                      {partnerThumb ? (
+                        <img src={partnerThumb} alt={summary.title} className="max-h-full max-w-full object-contain" />
+                      ) : (
+                        <Building2 className="w-4 h-4 text-slate-300" />
+                      )}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[#12355B] truncate">{summary.title}</div>
+                    <div className="text-xs text-slate-500 truncate">{summary.sub}</div>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1023,6 +1186,7 @@ export const CmsTab: React.FC = () => {
                       onClick={() => {
                         setIsCreating(false);
                         setEditing({ ...item });
+                        resetPartnerLogoUpload(item);
                       }}
                       className="p-1.5 rounded-lg text-[#12355B] hover:bg-slate-100"
                       title="Modifier"

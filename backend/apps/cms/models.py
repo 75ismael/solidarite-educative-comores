@@ -158,6 +158,13 @@ class Partner(models.Model):
         choices=Category.choices,
         default=Category.CORPORATE
     )
+    logo = models.ImageField(
+        'Logo (fichier image)',
+        upload_to='partners/',
+        blank=True,
+        null=True,
+        help_text="Importez directement le logo (PNG, JPG, WebP ou SVG) ou renseignez une URL ci-dessous."
+    )
     logo_url = models.URLField('URL du logo ou visuel', blank=True)
     website_url = models.URLField('Lien officiel du site web', blank=True)
     description = models.CharField(

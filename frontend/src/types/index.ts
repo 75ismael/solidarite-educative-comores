@@ -378,7 +378,9 @@ export interface Partner {
   name: string;
   category: 'INSTITUTIONAL' | 'EDUCATION' | 'ASSOCIATION' | 'CORPORATE' | 'TECH';
   category_display?: string;
+  logo?: string | null;
   logo_url?: string;
+  logo_display?: string;
   website_url?: string;
   description?: string;
   contact_name?: string;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Building2 } from 'lucide-react';
 import { Partner } from '../types';
@@ -19,14 +19,18 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
   bgClassName = 'bg-white',
   fadeFromClassName = 'from-white',
 }) => {
+  const [brokenImages, setBrokenImages] = useState<Record<number, boolean>>({});
+
+  // Boucle fluide même avec peu ou beaucoup de partenaires : au moins 8 emplacements par demi-piste
   const baseMarqueePartners =
     partners.length > 0
       ? Array.from(
-          { length: Math.max(partners.length, 6) },
+          { length: Math.max(partners.length, 8) },
           (_, idx) => partners[idx % partners.length]
         )
       : [];
   const marqueePartners = [...baseMarqueePartners, ...baseMarqueePartners];
+  const durationSeconds = Math.max(24, baseMarqueePartners.length * 4);
 
   return (
     <section className={`${bgClassName} py-16 sm:py-20 space-y-10 overflow-hidden`}>
@@ -50,36 +54,42 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
         <div className="relative w-full jm-marquee-wrap">
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r ${fadeFromClassName} to-transparent z-10`}
+            className={`pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-28 bg-gradient-to-r ${fadeFromClassName} to-transparent z-10`}
           />
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l ${fadeFromClassName} to-transparent z-10`}
+            className={`pointer-events-none absolute inset-y-0 right-0 w-14 sm:w-28 bg-gradient-to-l ${fadeFromClassName} to-transparent z-10`}
           />
 
-          <div className="jm-marquee-track items-center gap-6 py-2">
+          <div
+            className="jm-marquee-track items-center gap-4 sm:gap-6 py-2"
+            style={{ animationDuration: `${durationSeconds}s` }}
+          >
             {marqueePartners.map((p, idx) => {
-              const content = (
-                <div className="flex items-center gap-3.5 px-6 py-4 rounded-2xl bg-[#F7FAFC] border border-slate-200 hover:border-[#0E7C86] hover:bg-white shadow-2xs hover:shadow-md transition-all min-w-[240px] sm:min-w-[270px] shrink-0">
-                  {p.logo_url ? (
+              const logoSrc = (p.logo_display || p.logo_url || '').trim();
+              const showImage = Boolean(logoSrc) && !brokenImages[p.id];
+
+              const logoTile = (
+                <div
+                  title={p.name}
+                  className="w-36 h-20 sm:w-44 sm:h-24 rounded-2xl bg-white border border-slate-200/90 hover:border-[#0E7C86] shadow-2xs hover:shadow-md transition-all flex items-center justify-center p-3.5 sm:p-4 shrink-0"
+                >
+                  {showImage ? (
                     <img
-                      src={p.logo_url}
+                      src={logoSrc}
                       alt={p.name}
-                      className="w-12 h-12 rounded-xl object-cover border border-slate-200 bg-white shrink-0"
+                      loading="lazy"
+                      onError={() => setBrokenImages((prev) => ({ ...prev, [p.id]: true }))}
+                      className="max-h-full max-w-full w-auto h-auto object-contain"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
-                      <Building2 className="w-6 h-6" />
+                    <div
+                      aria-label={p.name}
+                      className="w-11 h-11 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center"
+                    >
+                      <Building2 className="w-5 h-5" />
                     </div>
                   )}
-                  <div className="min-w-0">
-                    <div className="font-display font-bold text-sm text-[#12355B] truncate">
-                      {p.name}
-                    </div>
-                    <div className="text-[11px] font-medium text-[#0A6B74] truncate">
-                      {p.category_display || p.category}
-                    </div>
-                  </div>
                 </div>
               );
 
@@ -89,14 +99,15 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
                   href={p.website_url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={p.name}
                   title={p.name}
-                  className="block shrink-0"
+                  className="block shrink-0 focus-visible:ring-2 focus-visible:ring-[#0E7C86] rounded-2xl"
                 >
-                  {content}
+                  {logoTile}
                 </a>
               ) : (
                 <div key={`${p.id}-${idx}`} className="shrink-0">
-                  {content}
+                  {logoTile}
                 </div>
               );
             })}

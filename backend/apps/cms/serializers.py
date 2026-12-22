@@ -71,10 +71,46 @@ class ContactMessageAdminSerializer(serializers.ModelSerializer):
 
 class PartnerSerializer(serializers.ModelSerializer):
     category_display = serializers.CharField(source='get_category_display', read_only=True)
+    logo_display = serializers.SerializerMethodField()
+    remove_logo = serializers.BooleanField(write_only=True, required=False, default=False)
 
     class Meta:
         model = Partner
         fields = '__all__'
+
+    def get_logo_display(self, obj):
+        request = self.context.get('request')
+        if obj.logo:
+            try:
+                if request:
+                    return request.build_absolute_uri(obj.logo.url)
+                return obj.logo.url
+            except Exception:
+                pass
+        return (obj.logo_url or '').strip()
+
+    def validate_logo(self, value):
+        if value and getattr(value, 'size', 0) > 5 * 1024 * 1024:
+            raise serializers.ValidationError('Le logo ne doit pas dépasser 5 Mo.')
+        return value
+
+    def create(self, validated_data):
+        validated_data.pop('remove_logo', False)
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        remove_logo = validated_data.pop('remove_logo', False)
+        new_logo = validated_data.get('logo')
+
+        if remove_logo:
+            if instance.logo:
+                instance.logo.delete(save=False)
+            instance.logo = None
+            validated_data['logo_url'] = ''
+        elif new_logo and instance.logo and instance.logo.name != new_logo.name:
+            instance.logo.delete(save=False)
+
+        return super().update(instance, validated_data)
 
 class MilestoneSerializer(serializers.ModelSerializer):
     class Meta:

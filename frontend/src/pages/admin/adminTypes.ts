@@ -238,7 +238,9 @@ export interface CmsPartner {
   category_display?: string;
   description: string;
   website_url: string;
+  logo?: string | null;
   logo_url: string;
+  logo_display?: string;
   is_active: boolean;
   order: number;
 }

@@ -70,11 +70,22 @@ from django.utils.html import format_html
 
 @admin.register(Partner)
 class PartnerAdmin(admin.ModelAdmin):
-    list_display = ('name', 'category', 'status_badge', 'contact_name', 'contact_email', 'order', 'is_active', 'created_at')
+    list_display = ('logo_preview', 'name', 'category', 'status_badge', 'contact_name', 'contact_email', 'order', 'is_active', 'created_at')
+    list_display_links = ('logo_preview', 'name')
     list_editable = ('order', 'is_active')
     list_filter = ('is_active', 'category', 'created_at')
     search_fields = ('name', 'description', 'website_url', 'contact_name', 'contact_email')
     actions = ['make_active', 'make_inactive']
+
+    @admin.display(description='Logo')
+    def logo_preview(self, obj):
+        url = obj.logo.url if obj.logo else (obj.logo_url or '').strip()
+        if url:
+            return format_html(
+                '<img src="{}" style="width: 48px; height: 32px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px;" />',
+                url,
+            )
+        return '—'
 
     @admin.display(description='Statut Affichage')
     def status_badge(self, obj):

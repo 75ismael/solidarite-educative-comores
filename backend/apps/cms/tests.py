@@ -1,9 +1,13 @@
+from io import BytesIO
+import tempfile
+from PIL import Image
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.cms.models import BoardMember, HeroSlide, KeyMetric, SiteSettings
+from apps.cms.models import BoardMember, HeroSlide, KeyMetric, Partner, SiteSettings
 
 User = get_user_model()
 
@@ -178,3 +182,34 @@ class SiteSettingsCmsTests(TestCase):
         self.assertTrue(res.content.startswith(b'%PDF-1.4'))
         self.assertIn(b'%%EOF', res.content[-32:])
         self.assertIn(b'Rapport Synthetique d\'Impact', res.content)
+
+    def test_partner_logo_upload_and_removal(self):
+        self.client.force_authenticate(user=self.admin)
+        buf = BytesIO()
+        Image.new('RGBA', (80, 40), color='navy').save(buf, format='PNG')
+        buf.seek(0)
+        logo_file = SimpleUploadedFile('partner-logo.png', buf.read(), content_type='image/png')
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                create_res = self.client.post(
+                    '/api/cms/partners/',
+                    {
+                        'name': 'Université des Comores',
+                        'category': Partner.Category.EDUCATION,
+                        'is_active': True,
+                        'logo': logo_file,
+                    },
+                    format='multipart',
+                )
+                self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+                partner_id = create_res.data['id']
+                self.assertIn('/media/partners/', create_res.data['logo_display'])
+
+                remove_res = self.client.patch(
+                    f'/api/cms/partners/{partner_id}/',
+                    {'remove_logo': True},
+                    format='json',
+                )
+                self.assertEqual(remove_res.status_code, status.HTTP_200_OK)
+                self.assertEqual(remove_res.data['logo_display'], '')
