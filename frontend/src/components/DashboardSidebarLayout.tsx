@@ -30,7 +30,8 @@ const BADGE_CLASSES: Record<'gold' | 'coral' | 'teal', string> = {
 
 /**
  * Mise en page unifiée des tableaux de bord :
- * barre horizontale scrollable sur mobile et menu latéral fixe à gauche sur grand écran.
+ * grille de tuiles visible en entier sur mobile (aucun bouton masqué)
+ * et menu latéral fixe à gauche sur grand écran.
  */
 export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
   title = 'Navigation',
@@ -43,24 +44,33 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
   children,
 }) => {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 lg:gap-7 items-start">
       <aside className="lg:col-span-3 lg:sticky lg:top-24 bg-white border border-slate-200/90 rounded-2xl shadow-2xs overflow-hidden">
-        <div className="hidden lg:block px-4 py-3.5 bg-[#FAF9F6] border-b border-slate-100">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
-            {title}
-          </p>
-          {subtitle && (
-            <p className="text-xs text-slate-600 font-medium mt-0.5 truncate">{subtitle}</p>
-          )}
+        <div className="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#FAF9F6] border-b border-slate-100 flex items-center justify-between gap-2 lg:block">
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+              {title}
+            </p>
+            {subtitle && (
+              <p className="text-xs text-slate-600 font-medium mt-0.5 truncate">{subtitle}</p>
+            )}
+          </div>
+          <span className="lg:hidden text-[11px] font-semibold text-slate-500 shrink-0">
+            {items.length} rubriques
+          </span>
         </div>
 
         <nav
           aria-label={navAriaLabel}
-          className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible no-scrollbar p-2 lg:p-2.5"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-2 lg:gap-1.5 p-2.5"
         >
-          {items.map((item) => {
+          {items.map((item, idx) => {
             const active = activeId === item.id;
             const badgeClass = BADGE_CLASSES[item.badgeTone || 'gold'];
+            const spanFullOnMobile =
+              items.length % 2 === 1 && idx === items.length - 1
+                ? 'col-span-2 sm:col-span-1'
+                : '';
 
             return (
               <button
@@ -68,26 +78,44 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
                 type="button"
                 onClick={() => onSelect(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`group shrink-0 lg:w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 lg:py-3 rounded-xl text-left transition-all cursor-pointer whitespace-nowrap lg:whitespace-normal ${
+                className={`group w-full flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 lg:gap-2.5 p-2.5 sm:p-3 rounded-xl text-left transition-all cursor-pointer border ${spanFullOnMobile} ${
                   active
-                    ? 'bg-[#12355B] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-[#12355B]'
+                    ? 'bg-[#12355B] border-[#12355B] text-white shadow-xs'
+                    : 'bg-slate-50/60 lg:bg-transparent border-slate-200/70 lg:border-transparent text-slate-700 hover:bg-slate-100/80 lg:hover:bg-slate-50 hover:text-[#12355B]'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-start lg:items-center justify-between lg:justify-start gap-2 lg:gap-2.5 w-full lg:w-auto min-w-0">
                   <span
                     className={`w-7 h-7 lg:w-8 lg:h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                       active
                         ? 'bg-white/15 text-[#FFB627]'
-                        : 'bg-slate-100 text-slate-500 group-hover:bg-[#EAF7F8] group-hover:text-[#0E7C86]'
+                        : 'bg-white lg:bg-slate-100 text-slate-500 border border-slate-200/70 lg:border-transparent group-hover:bg-[#EAF7F8] group-hover:text-[#0E7C86]'
                     }`}
                   >
                     {item.icon}
                   </span>
 
-                  <div className="min-w-0">
+                  {/* Compteurs/badges affichés en haut à droite de la tuile sur mobile */}
+                  <div className="flex lg:hidden items-center gap-1 shrink-0">
+                    {item.count !== undefined && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                          active ? 'bg-white/20 text-white' : 'bg-white text-[#12355B] border border-slate-200'
+                        }`}
+                      >
+                        {item.count}
+                      </span>
+                    )}
+                    {item.badge && (
+                      <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="hidden lg:block min-w-0">
                     <span
-                      className={`block text-xs sm:text-sm font-bold leading-tight ${
+                      className={`block text-sm font-bold leading-tight ${
                         active ? 'text-white' : 'text-[#12355B]'
                       }`}
                     >
@@ -95,7 +123,7 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
                     </span>
                     {item.description && (
                       <span
-                        className={`hidden lg:block text-[11px] mt-0.5 leading-snug ${
+                        className={`block text-[11px] mt-0.5 leading-snug ${
                           active ? 'text-slate-200' : 'text-slate-500'
                         }`}
                       >
@@ -105,7 +133,17 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                {/* Titre lisible complet sur mobile (jamais coupé) */}
+                <span
+                  className={`lg:hidden block text-xs font-bold leading-snug ${
+                    active ? 'text-white' : 'text-[#12355B]'
+                  }`}
+                >
+                  {item.label}
+                </span>
+
+                {/* Compteurs/badges et chevron sur desktop */}
+                <div className="hidden lg:flex items-center gap-1.5 shrink-0">
                   {item.count !== undefined && (
                     <span
                       className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
@@ -121,7 +159,7 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
                     </span>
                   )}
                   <ChevronRight
-                    className={`hidden lg:block w-3.5 h-3.5 transition-transform ${
+                    className={`w-3.5 h-3.5 transition-transform ${
                       active
                         ? 'text-[#FFB627] translate-x-0.5'
                         : 'text-slate-300 group-hover:text-slate-500'

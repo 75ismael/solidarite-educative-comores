@@ -1,0 +1,39 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { BookOpen, Users, HeartHandshake, AlertTriangle } from 'lucide-react';
+import { DashboardSidebarLayout } from './DashboardSidebarLayout';
+
+describe('DashboardSidebarLayout', () => {
+  it('affiche toutes les rubriques dans une grille responsive sans défilement horizontal masqué', async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+
+    render(
+      <DashboardSidebarLayout
+        title="Espace Coordination"
+        subtitle="Pilotage"
+        activeId="requests"
+        onSelect={onSelect}
+        items={[
+          { id: 'requests', label: 'Élèves & Demandes', icon: <BookOpen />, count: 4 },
+          { id: 'volunteers', label: 'Vivier Bénévoles', icon: <Users />, count: 12, badge: '2' },
+          { id: 'pairings', label: 'Binômes & Carnet', icon: <HeartHandshake />, count: 7 },
+          { id: 'alerts', label: 'Alertes de suivi', icon: <AlertTriangle />, count: 1 },
+        ]}
+      >
+        <div>Contenu actif</div>
+      </DashboardSidebarLayout>
+    );
+
+    const nav = screen.getByRole('navigation');
+    expect(nav.className).toContain('grid-cols-2');
+    expect(nav.className).not.toContain('no-scrollbar');
+
+    await user.click(screen.getByRole('button', { name: /Vivier Bénévoles/i }));
+    expect(onSelect).toHaveBeenCalledWith('volunteers');
+
+    await user.click(screen.getByRole('button', { name: /Alertes de suivi/i }));
+    expect(onSelect).toHaveBeenCalledWith('alerts');
+  });
+});

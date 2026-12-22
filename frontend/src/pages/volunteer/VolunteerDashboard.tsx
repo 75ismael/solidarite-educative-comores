@@ -1022,7 +1022,7 @@ export const VolunteerDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-0.5">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 {[
                   { key: 'ALL', label: 'Toutes les séances' },
                   { key: 'SCHEDULED', label: 'À venir / Planifiées' },
