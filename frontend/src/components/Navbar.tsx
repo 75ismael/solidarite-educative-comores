@@ -252,11 +252,11 @@ export const Navbar: React.FC = () => {
             {/* 1. Logo officiel */}
             <Link
               to="/"
-              className="flex items-center shrink-0 group py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
+              className="flex items-center min-w-0 shrink group py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
             >
               <BrandLogo
                 variant={isTransparent ? 'dark' : 'light'}
-                className="h-9 sm:h-10 xl:h-11 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+                className="h-8 sm:h-10 xl:h-11 w-auto max-w-[145px] sm:max-w-none object-contain transition-transform duration-200 group-hover:scale-[1.03]"
               />
             </Link>
 

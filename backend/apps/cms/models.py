@@ -484,3 +484,135 @@ class HeroSlide(models.Model):
 
     def __str__(self):
         return f"#{self.order} — {self.title[:60]}"
+
+
+class EmailCampaign(models.Model):
+    """Campagnes et modèles d'e-mails multi-catégories gérés depuis le CMS."""
+
+    class Category(models.TextChoices):
+        BIRTHDAY = 'BIRTHDAY', 'Anniversaire'
+        EVENT = 'EVENT', 'Événement & Rencontre'
+        NEWSLETTER = 'NEWSLETTER', 'Infolettre & Actualités'
+        THANKS = 'THANKS', 'Remerciements & Mécénat'
+        ONBOARDING = 'ONBOARDING', 'Bienvenue & Relance'
+        VOLUNTEER_CALL = 'VOLUNTEER_CALL', 'Appel à bénévoles'
+        PARTNER = 'PARTNER', 'Partenaires & Institutions'
+        CUSTOM = 'CUSTOM', 'Communication libre'
+
+    class Audience(models.TextChoices):
+        ALL_ACTIVE = 'ALL_ACTIVE', 'Tous les utilisateurs actifs'
+        VOLUNTEERS = 'VOLUNTEERS', 'Mentors bénévoles'
+        PARENTS = 'PARENTS', 'Familles, Parents & Enseignants'
+        MEMBERS = 'MEMBERS', 'Membres adhérents & Bureau'
+        STAFF = 'STAFF', 'Équipe Coordination & Admin'
+        CUSTOM = 'CUSTOM', 'Destinataires manuels uniquement'
+
+    class Status(models.TextChoices):
+        DRAFT = 'DRAFT', 'Brouillon'
+        SENT = 'SENT', 'Envoyée'
+
+    category = models.CharField(
+        'Catégorie',
+        max_length=30,
+        choices=Category.choices,
+        default=Category.EVENT,
+    )
+    audience = models.CharField(
+        'Public cible',
+        max_length=30,
+        choices=Audience.choices,
+        default=Audience.ALL_ACTIVE,
+    )
+    custom_emails = models.TextField(
+        'Adresses e-mail complémentaires / spécifiques',
+        blank=True,
+        help_text='Séparez les adresses par une virgule ou un retour à la ligne.',
+    )
+    subject = models.CharField('Objet de l’e-mail', max_length=200)
+    preheader = models.CharField('Texte d’aperçu (preheader)', max_length=200, blank=True)
+    greeting = models.CharField(
+        'Salutation',
+        max_length=160,
+        default='Bonjour {prenom},',
+        help_text='Variables disponibles : {prenom}, {nom}, {nom_complet}.',
+    )
+    intro_body = models.TextField(
+        'Message principal',
+        help_text='Séparez les paragraphes par une ligne vide. Variables : {prenom}, {nom}, {nom_complet}.',
+    )
+    highlight_items = models.TextField(
+        'Encadré informations clés (optionnel)',
+        blank=True,
+        help_text='Une ligne par information au format "Libellé : Valeur" (ex : Date : Samedi 28 décembre).',
+    )
+    cta_label = models.CharField('Texte du bouton (optionnel)', max_length=120, blank=True)
+    cta_url = models.CharField('Lien du bouton (URL ou /route)', max_length=500, blank=True)
+    outro_body = models.TextField('Conclusion (optionnel)', blank=True)
+    signature = models.CharField('Signature', max_length=160, default="L'équipe JeMentore (jementore.fr)")
+    status = models.CharField(
+        'Statut',
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+    )
+    sent_at = models.DateTimeField('Envoyée le', null=True, blank=True)
+    sent_count = models.PositiveIntegerField('Destinataires notifiés', default=0)
+    last_sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sent_email_campaigns',
+        verbose_name='Envoyée par',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Campagne E-mail CMS'
+        verbose_name_plural = 'Campagnes & Modèles E-mails CMS'
+        ordering = ['-updated_at', '-id']
+
+    def __str__(self):
+        return f"[{self.get_category_display()}] {self.subject}"
+
+    @classmethod
+    def resolve_recipients(cls, audience: str, custom_emails_raw: str = '') -> list[dict]:
+        """Résout la liste dédupliquée des destinataires ({email, first_name, last_name})."""
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        recipients_by_email: dict[str, dict] = {}
+
+        qs = User.objects.filter(is_active=True).exclude(email='')
+        if audience == cls.Audience.VOLUNTEERS:
+            qs = qs.filter(role='VOLUNTEER')
+        elif audience == cls.Audience.PARENTS:
+            qs = qs.filter(role__in=['PARENT', 'TEACHER'])
+        elif audience == cls.Audience.MEMBERS:
+            qs = qs.filter(is_association_member=True)
+        elif audience == cls.Audience.STAFF:
+            qs = qs.filter(role__in=['ADMIN', 'TECH', 'COORDINATOR', 'SAFEGUARDING_OFFICER', 'FINANCIAL_OFFICER'])
+        elif audience == cls.Audience.CUSTOM:
+            qs = User.objects.none()
+
+        for u in qs.only('email', 'first_name', 'last_name'):
+            email = (u.email or '').strip().lower()
+            if '@' in email:
+                recipients_by_email[email] = {
+                    'email': email,
+                    'first_name': u.first_name or '',
+                    'last_name': u.last_name or '',
+                }
+
+        normalized_custom = (custom_emails_raw or '').replace(';', ',').replace('\n', ',')
+        for part in normalized_custom.split(','):
+            addr = part.strip().lower()
+            if '@' in addr and '.' in addr.split('@')[-1] and addr not in recipients_by_email:
+                recipients_by_email[addr] = {
+                    'email': addr,
+                    'first_name': '',
+                    'last_name': '',
+                }
+
+        return list(recipients_by_email.values())

@@ -223,3 +223,100 @@ class EducationalPlatformTests(TestCase):
                 self.assertEqual(male_res.status_code, status.HTTP_200_OK)
                 self.assertEqual(male_res.data['avatar_display'], '/images/avatar-male.svg')
 
+    def test_email_and_phone_changes_require_verification_before_applying(self):
+        from django.core import mail
+        from apps.accounts.models import ContactChangeRequest
+
+        user = User.objects.create_user(
+            username='aminata',
+            email='aminata@old.km',
+            password='password123',
+            first_name='Aminata',
+            last_name='Said',
+            role=User.Role.VOLUNTEER,
+            phone='+269 331 00 11',
+            email_verified=True,
+        )
+        self.client.force_authenticate(user=user)
+
+        # 1. La modification directe via PATCH /api/auth/me/ doit être refusée
+        direct_email_res = self.client.patch(
+            '/api/auth/me/',
+            {'email': 'aminata@new.km'},
+            format='json',
+        )
+        self.assertEqual(direct_email_res.status_code, status.HTTP_400_BAD_REQUEST)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'aminata@old.km')
+
+        direct_phone_res = self.client.patch(
+            '/api/auth/me/',
+            {'phone': '+269 339 99 88'},
+            format='json',
+        )
+        self.assertEqual(direct_phone_res.status_code, status.HTTP_400_BAD_REQUEST)
+        user.refresh_from_db()
+        self.assertEqual(user.phone, '+269 331 00 11')
+
+        # 2. Demande de changement d'e-mail -> code envoyé à la NOUVELLE adresse, ancienne conservée
+        mail.outbox.clear()
+        req_email_res = self.client.post(
+            '/api/auth/contact-change/request/',
+            {'field': 'EMAIL', 'new_value': 'Aminata@New.km'},
+            format='json',
+        )
+        self.assertEqual(req_email_res.status_code, status.HTTP_201_CREATED)
+        token_email = req_email_res.data['request']['challenge_token']
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'aminata@old.km')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['aminata@new.km'])
+
+        # Mauvais code -> refusé
+        bad_confirm = self.client.post(
+            '/api/auth/contact-change/confirm/',
+            {'challenge_token': token_email, 'code': '000000'},
+            format='json',
+        )
+        self.assertEqual(bad_confirm.status_code, status.HTTP_400_BAD_REQUEST)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'aminata@old.km')
+
+        # Bon code -> e-mail mis à jour + notification envoyée à l'ancien e-mail
+        req_obj = ContactChangeRequest.objects.get(challenge_token=token_email)
+        mail.outbox.clear()
+        ok_confirm = self.client.post(
+            '/api/auth/contact-change/confirm/',
+            {'challenge_token': token_email, 'code': req_obj.code},
+            format='json',
+        )
+        self.assertEqual(ok_confirm.status_code, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertEqual(user.email, 'aminata@new.km')
+        self.assertTrue(user.email_verified)
+        self.assertEqual(mail.outbox[0].to, ['aminata@old.km'])
+
+        # 3. Demande de changement de téléphone -> code envoyé à l'e-mail vérifié, ancien numéro conservé jusqu'à validation
+        mail.outbox.clear()
+        req_phone_res = self.client.post(
+            '/api/auth/contact-change/request/',
+            {'field': 'PHONE', 'new_value': '+269 339 99 88'},
+            format='json',
+        )
+        self.assertEqual(req_phone_res.status_code, status.HTTP_201_CREATED)
+        token_phone = req_phone_res.data['request']['challenge_token']
+        user.refresh_from_db()
+        self.assertEqual(user.phone, '+269 331 00 11')
+        self.assertEqual(mail.outbox[0].to, ['aminata@new.km'])
+
+        phone_req_obj = ContactChangeRequest.objects.get(challenge_token=token_phone)
+        ok_phone = self.client.post(
+            '/api/auth/contact-change/confirm/',
+            {'challenge_token': token_phone, 'code': phone_req_obj.code},
+            format='json',
+        )
+        self.assertEqual(ok_phone.status_code, status.HTTP_200_OK)
+        user.refresh_from_db()
+        self.assertEqual(user.phone, '+269 339 99 88')
+
+

@@ -12,6 +12,7 @@ from .models import (
     SiteSettings,
     BoardMember,
     HeroSlide,
+    EmailCampaign,
 )
 
 class PageContentSerializer(serializers.ModelSerializer):
@@ -186,4 +187,20 @@ class HeroSlideSerializer(serializers.ModelSerializer):
         model = HeroSlide
         fields = '__all__'
         read_only_fields = ['id', 'created_at']
+
+
+class EmailCampaignSerializer(serializers.ModelSerializer):
+    category_display = serializers.CharField(source='get_category_display', read_only=True)
+    audience_display = serializers.CharField(source='get_audience_display', read_only=True)
+    status_display = serializers.CharField(source='get_status_display', read_only=True)
+    last_sent_by_email = serializers.EmailField(source='last_sent_by.email', read_only=True)
+    estimated_recipients_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EmailCampaign
+        fields = '__all__'
+        read_only_fields = ['id', 'status', 'sent_at', 'sent_count', 'last_sent_by', 'created_at', 'updated_at']
+
+    def get_estimated_recipients_count(self, obj):
+        return len(EmailCampaign.resolve_recipients(obj.audience, obj.custom_emails))
 

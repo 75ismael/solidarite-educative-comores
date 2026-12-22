@@ -7,7 +7,9 @@ from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.cms.models import BoardMember, HeroSlide, KeyMetric, Partner, SiteSettings
+from apps.cms.models import BoardMember, EmailCampaign, HeroSlide, KeyMetric, Partner, SiteSettings
+from django.core import mail
+from django.test import override_settings
 
 User = get_user_model()
 
@@ -213,3 +215,50 @@ class SiteSettingsCmsTests(TestCase):
                 )
                 self.assertEqual(remove_res.status_code, status.HTTP_200_OK)
                 self.assertEqual(remove_res.data['logo_display'], '')
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_cms_email_campaign_crud_preview_and_send_with_logo(self):
+        self.client.force_authenticate(user=self.admin)
+        self.volunteer.first_name = 'Amina'
+        self.volunteer.save(update_fields=['first_name'])
+
+        # 1. Création d'une campagne Anniversaire depuis le CMS
+        create_res = self.client.post(
+            '/api/cms/emails/manage/',
+            {
+                'category': EmailCampaign.Category.BIRTHDAY,
+                'audience': EmailCampaign.Audience.VOLUNTEERS,
+                'custom_emails': 'invite@exemple.km',
+                'subject': 'Joyeux anniversaire {prenom} !',
+                'greeting': 'Cher/Chère {prenom},',
+                'intro_body': 'Toute l’équipe JeMentore vous souhaite une belle journée.',
+                'highlight_items': 'Occasion : Anniversaire',
+                'cta_label': 'Mon espace',
+                'cta_url': '/dashboard',
+            },
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        camp_id = create_res.data['id']
+        self.assertEqual(create_res.data['estimated_recipients_count'], 2)
+
+        # 2. Aperçu HTML
+        prev_res = self.client.post('/api/cms/emails/preview/', create_res.data, format='json')
+        self.assertEqual(prev_res.status_code, status.HTTP_200_OK)
+        self.assertIn('Joyeux anniversaire Amina', prev_res.data['html'])
+        self.assertIn('/logo.png', prev_res.data['html'])
+
+        # 3. Envoi test puis diffusion
+        test_res = self.client.post(
+            f'/api/cms/emails/manage/{camp_id}/send/',
+            {'test_email': 'qa@jementore.fr'},
+            format='json',
+        )
+        self.assertEqual(test_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(test_res.data['sent_count'], 1)
+
+        send_res = self.client.post(f'/api/cms/emails/manage/{camp_id}/send/', {}, format='json')
+        self.assertEqual(send_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(send_res.data['sent_count'], 2)
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertIn('cid:jementore-logo@jementore.fr', mail.outbox[-1].alternatives[0][0])

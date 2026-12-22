@@ -63,13 +63,13 @@ cd frontend && npm test && npm run build
 - **Centre de Contrôle Admin & Technique (`A à Z`)** :
   - Supervision serveur (CPU, RAM, disque, latence BDD, uptime) et redémarrage/rechargement sécurisé des services `systemd` (`gunicorn`, `nginx`, `postgresql`, `benevolat`).
   - Explorateur de journaux (`journalctl`, Django, Nginx) et journal d'audit persistant (`AdminAuditLog`).
-  - Gestion complète des comptes/rôles (dont le statut de membre adhérent `is_association_member`) et CRUD complet du CMS en base de données (`SiteSettings` pour les sections de l'accueil et liens globaux, `HeroSlide` pour le diaporama multi-photos, `BoardMember` pour le Bureau de l'association, articles, pages, indicateurs illustrés, témoignages, FAQ, jalons, partenaires, messages de contact).
+  - Gestion complète des comptes/rôles (dont le statut de membre adhérent `is_association_member`) et CRUD complet du CMS en base de données (`SiteSettings` pour les sections de l'accueil et liens globaux, `HeroSlide` pour le diaporama multi-photos, `BoardMember` pour le Bureau de l'association, `Partner` avec téléversement de logo, `EmailCampaign` pour le Studio E-mails multi-catégories, articles, pages, indicateurs illustrés, témoignages, FAQ, jalons, messages de contact).
   - Mode maintenance activable en un clic (`SiteStatus`) avec notifications e-mail optionnelles en BCC, page `/maintenance` plein écran à engrenages animés et rechargement automatique des navigateurs.
 - **Identité visuelle & Site vitrine CMS (100 % en base de données)** :
   - **Barre de navigation transparente** (`Navbar`) sur l'ensemble des pages (mode clair ou sombre selon l'en-tête, verre givré au défilement) et logos transparents adaptatifs (`logo.png` / `logo-white.png` via `BrandLogo`).
   - **Page d'accueil administrable en base** : diaporama Hero multi-photos avec textes distincts par diapositive (`HeroSlide`) et barre de réseaux sociaux à droite (`Facebook`, `Instagram`, `TikTok`, `YouTube`), présentation *« C'est quoi JeMentore ? »* (`SiteSettings`), effectifs en grands chiffres (`KeyMetric`), message du directeur pleine largeur avec portrait, dernières actualités (`Article`), avis interactifs sans photo de fond avec navigation au clic (`Testimonial`), partenaires à défilement continu (`Partner`, partagés avec `/a-propos`) et bloc d'appel à participer.
   - **Gouvernance & Bureau de l'association** : gestion du statut de membre adhérent (`User.is_association_member`) et nomination des fonctions statutaires (*Président(e)*, *Secrétaire général(e)*, *Trésorier(ère)*… via `BoardMember`), affichées dynamiquement sur `/a-propos`.
-  - **Profil & Photo utilisateur (`/profil`)** : chaque utilisateur connecté (tous rôles) peut modifier ses informations personnelles et téléverser ou supprimer sa photo de profil (`User.avatar` / `avatar_url`).
+  - **Profil, Photo & Coordonnées vérifiées (`/profil`)** : chaque utilisateur connecté peut modifier son profil, choisir ou téléverser sa photo (`User.avatar` / `avatar_url`, sinon avatar standard Femme/Homme/Neutre), et modifier son **adresse e-mail** ou son **numéro de téléphone** après validation par **code à 6 chiffres**.
   - **Version applicative** affichée automatiquement dans le pied de page et le Centre de Contrôle (`frontend/src/version.ts`).
 - **Suivi pédagogique & Protection** : dossiers élèves (`ELV-XXXXXX`), matching intelligent avec score d'adéquation, carnet de liaison, objectifs pédagogiques et canal confidentiel de signalement (`/signalement-protection`).
 
@@ -77,10 +77,11 @@ cd frontend && npm test && npm run build
 
 ## Gestion du Bureau & Profils utilisateurs
 
-### 1. Éditer son profil et sa photo (tout utilisateur)
+### 1. Éditer son profil, sa photo et ses coordonnées vérifiées (tout utilisateur)
 1. Se connecter puis cliquer sur son avatar / **Profil** dans la barre de navigation (ou **Mon profil & ma photo** sur mobile → route `/profil`).
-2. Cliquer sur **Choisir une photo** (JPG, PNG, WebP jusqu'à 5 Mo) ou renseigner une URL d'image externe (ou **Supprimer** pour retirer l'avatar).
-3. Mettre à jour `Prénom`, `Nom`, `Téléphone`, `Île / Localisation`, `Ville / Village` et `Présentation / Biographie`, puis cliquer sur **Enregistrer mon profil**.
+2. Cliquer sur **Choisir une photo** (JPG, PNG, WebP jusqu'à 5 Mo), renseigner une URL d'image externe, ou utiliser l'avatar standard (**Femme** / **Homme** / **Non précisé**).
+3. Mettre à jour `Prénom`, `Nom`, `Île / Localisation`, `Ville / Village` et `Présentation / Biographie`, puis cliquer sur **Enregistrer mon profil**.
+4. Pour changer d'**adresse e-mail** ou de **numéro de téléphone / WhatsApp**, utiliser le bloc **Coordonnées vérifiées** : saisir la nouvelle valeur, envoyer le code à 6 chiffres puis confirmer le code pour appliquer la modification.
 
 ### 2. Gérer le Bureau de l'association (Admin / Tech / Coordination)
 1. **Identifier les membres adhérents** : dans le **Centre de Contrôle** (`/dashboard` ou `/admin-control`) → onglet **Utilisateurs & Rôles**, activer la pastille **Membre adhérent** sur les comptes concernés (le filtre *« Membres adhérents (Bureau) »* permet de les lister rapidement).
@@ -106,9 +107,9 @@ Benevolat/
 ├── backend/                       # Django 4.2 LTS + Django REST Framework + SimpleJWT
 │   ├── config/                    # Settings, URLs, WSGI
 │   └── apps/
-│       ├── accounts/              # Utilisateurs, RBAC, membres adhérents, OTP, appareils de confiance
+│       ├── accounts/              # Utilisateurs, RBAC, membres adhérents, avatars, OTP, changement e-mail/téléphone vérifié
 │       ├── admin_dashboard/       # API monitoring serveur, systemd, logs, activité, audit
-│       ├── cms/                   # SiteSettings, HeroSlide, BoardMember (Bureau), pages, articles, métriques, FAQ, témoignages, SiteStatus
+│       ├── cms/                   # SiteSettings, HeroSlide, BoardMember (Bureau), Partner (logos), EmailCampaign, pages, articles, métriques, FAQ, témoignages, SiteStatus
 │       ├── core/                  # Middleware maintenance, e-mails, gestion d'erreurs
 │       ├── finance/               # Dons, dépenses, campagnes et transparence publique
 │       ├── matching/              # Binômes et moteur de correspondance

@@ -199,6 +199,48 @@ export interface CmsMetric {
   is_active: boolean;
 }
 
+export type EmailCampaignCategory =
+  | 'BIRTHDAY'
+  | 'EVENT'
+  | 'NEWSLETTER'
+  | 'THANKS'
+  | 'ONBOARDING'
+  | 'VOLUNTEER_CALL'
+  | 'PARTNER'
+  | 'CUSTOM';
+
+export type EmailCampaignAudience =
+  | 'ALL_ACTIVE'
+  | 'VOLUNTEERS'
+  | 'PARENTS'
+  | 'MEMBERS'
+  | 'STAFF'
+  | 'CUSTOM';
+
+export interface CmsEmailCampaign {
+  id: number;
+  category: EmailCampaignCategory;
+  category_display?: string;
+  audience: EmailCampaignAudience;
+  audience_display?: string;
+  custom_emails: string;
+  subject: string;
+  preheader: string;
+  greeting: string;
+  intro_body: string;
+  highlight_items: string;
+  cta_label: string;
+  cta_url: string;
+  outro_body: string;
+  signature: string;
+  status: 'DRAFT' | 'SENT';
+  status_display?: string;
+  sent_at: string | null;
+  sent_count: number;
+  last_sent_by_email?: string | null;
+  estimated_recipients_count?: number;
+}
+
 export interface CmsTestimonial {
   id: number;
   name: string;

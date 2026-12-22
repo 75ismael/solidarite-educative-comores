@@ -130,4 +130,46 @@ describe('CmsTab', () => {
     expect(payload.get('name')).toBe('Radio Moroni');
     expect(payload.get('logo')).toBe(mockFile);
   });
+
+  it('permet de créer et prévisualiser un e-mail Anniversaire depuis le Studio E-mails CMS', async () => {
+    (apiClient.get as any).mockImplementation((url: string) => {
+      if (url.includes('/emails/')) {
+        return Promise.resolve({ data: [] });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    (apiClient.post as any).mockImplementation((url: string) => {
+      if (url === '/cms/emails/preview/') {
+        return Promise.resolve({
+          data: {
+            subject: 'Joyeux anniversaire Amina !',
+            html: '<div>Aperçu HTML</div>',
+            estimated_recipients_count: 3,
+          },
+        });
+      }
+      return Promise.resolve({ data: { id: 99 } });
+    });
+
+    render(<CmsTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: /E-mails & Campagnes/i }));
+    await waitFor(() =>
+      expect(screen.getByText(/Studio E-mails & Campagnes/i)).toBeInTheDocument()
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /\+ Anniversaire/i }));
+    expect(
+      screen.getByDisplayValue(/Joyeux anniversaire \{prenom\}/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Aperçu visuel/i }));
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/cms/emails/preview/',
+        expect.objectContaining({ category: 'BIRTHDAY' })
+      )
+    );
+    expect(await screen.findByText(/3 destinataire\(s\) ciblé\(s\)/i)).toBeInTheDocument();
+  });
 });

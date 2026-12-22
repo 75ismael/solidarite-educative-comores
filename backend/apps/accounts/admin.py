@@ -1,6 +1,13 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, EmailConfirmationToken, TrustedDevice, LoginOTP, PasswordResetToken
+from .models import (
+    ContactChangeRequest,
+    EmailConfirmationToken,
+    LoginOTP,
+    PasswordResetToken,
+    TrustedDevice,
+    User,
+)
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
@@ -54,3 +61,11 @@ class PasswordResetTokenAdmin(admin.ModelAdmin):
     list_display = ('user', 'token', 'created_at', 'expires_at', 'used_at')
     search_fields = ('user__email', 'token')
     readonly_fields = ('token', 'created_at')
+
+
+@admin.register(ContactChangeRequest)
+class ContactChangeRequestAdmin(admin.ModelAdmin):
+    list_display = ('user', 'field', 'new_value', 'attempts', 'created_at', 'expires_at', 'verified_at')
+    list_filter = ('field',)
+    search_fields = ('user__email', 'new_value', 'challenge_token')
+    readonly_fields = ('challenge_token', 'created_at')

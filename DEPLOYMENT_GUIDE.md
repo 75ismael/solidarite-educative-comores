@@ -88,7 +88,7 @@ Le workflow [`.github/workflows/main.yml`](.github/workflows/main.yml) automatis
   sudo usermod -aG adm,systemd-journal ubuntu
   sudo systemctl restart gunicorn
   ```
-- **Nginx** : sert `frontend/dist/` en statique (fallback `try_files $uri $uri/ /index.html;`), sert `/media/` (`alias /home/ubuntu/solidarite-educative-comores/backend/media/;`) pour les photos uploadées (avatars, témoignages) et proxifie `/api/` et `/admin/` vers Gunicorn (`127.0.0.1:8000`).
+- **Nginx** : sert `frontend/dist/` en statique (fallback `try_files $uri $uri/ /index.html;`), sert `/media/` (`alias /home/ubuntu/solidarite-educative-comores/backend/media/;`) pour les fichiers téléversés (`avatars/`, `partners/`, `testimonials/`) et proxifie `/api/` et `/admin/` vers Gunicorn (`127.0.0.1:8000`).
 - **HTTPS** : certificat Let's Encrypt via `sudo apt install -y certbot python3-certbot-nginx`.
 
 ### Redémarrer le serveur (`gunicorn` + `nginx`)

@@ -7,9 +7,15 @@
     color-scheme: light;
   }
 
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
   html {
     scroll-behavior: smooth;
-    overflow-x: clip;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   body {
@@ -17,7 +23,24 @@
     background-color: #FFFFFF;
     color: #12355B;
     @apply antialiased selection:bg-[#FFB627]/35 selection:text-[#12355B];
-    overflow-x: clip;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-wrap: break-word;
+  }
+
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  @supports (overflow-x: clip) {
+    html,
+    body,
+    #root {
+      overflow-x: clip;
+    }
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -130,6 +153,13 @@
   100% { transform: translate3d(-50%, 0, 0); }
 }
 
+.jm-marquee-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  contain: layout paint;
+}
+
 .jm-marquee-track {
   display: flex;
   width: max-content;
@@ -137,8 +167,10 @@
   will-change: transform;
 }
 
-.jm-marquee-wrap:hover .jm-marquee-track {
-  animation-play-state: paused;
+@media (hover: hover) {
+  .jm-marquee-wrap:hover .jm-marquee-track {
+    animation-play-state: paused;
+  }
 }
 
 .jm-gear-cw {

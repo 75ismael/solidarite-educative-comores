@@ -1033,3 +1033,245 @@ def send_maintenance_status_notification(
 
     logger.info("Notification maintenance (%s) envoyée à %d utilisateur(s).", maintenance_mode, notified)
     return notified
+
+
+_CATEGORY_BANNER_META = {
+    'BIRTHDAY': ('Joyeux anniversaire', '#FFB627', '#12355B'),
+    'EVENT': ('Événement & Rencontre', '#0E7C86', '#FFFFFF'),
+    'NEWSLETTER': ('Infolettre JeMentore', '#12355B', '#FFFFFF'),
+    'THANKS': ('Remerciements solidaires', '#0E7C86', '#FFFFFF'),
+    'ONBOARDING': ('Bienvenue sur JeMentore', '#FFB627', '#12355B'),
+    'VOLUNTEER_CALL': ('Appel à bénévoles', '#F26B4F', '#FFFFFF'),
+    'PARTNER': ('Partenariats & Institutions', '#12355B', '#FFFFFF'),
+    'CUSTOM': ('Communication officielle', '#12355B', '#FFFFFF'),
+}
+
+
+def _personalize_email_tokens(raw_text: str, first_name: str = '', last_name: str = '') -> str:
+    """Remplace les variables {prenom}, {nom}, {nom_complet} proprement."""
+    fn = (first_name or '').strip()
+    ln = (last_name or '').strip()
+    full = f'{fn} {ln}'.strip() or 'cher membre'
+    return (
+        str(raw_text or '')
+        .replace('{prenom}', fn or 'cher membre')
+        .replace('{nom}', ln or '')
+        .replace('{nom_complet}', full)
+        .replace('  ,', ',')
+        .replace(' ,', ',')
+    )
+
+
+def _split_paragraphs(raw_text: str) -> list[str]:
+    text = (raw_text or '').replace('\r\n', '\n').strip()
+    if not text:
+        return []
+    blocks = [part.strip() for part in text.split('\n\n') if part.strip()]
+    return blocks or [text]
+
+
+def _parse_highlight_items(raw_items: str) -> list[tuple[str, str]]:
+    parsed: list[tuple[str, str]] = []
+    for raw_line in (raw_items or '').splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if ':' in line:
+            label, val = line.split(':', 1)
+            parsed.append((label.strip(), val.strip()))
+        else:
+            parsed.append(('Info', line))
+    return parsed
+
+
+def build_cms_campaign_content(
+    campaign_data: dict,
+    *,
+    first_name: str = '',
+    last_name: str = '',
+    for_browser_preview: bool = False,
+) -> tuple[str, str, str]:
+    """
+    Construit (subject, text, html) pour une campagne CMS multi-catégories
+    en réutilisant l'habillage JeMentore et le logo du site.
+    """
+    category = campaign_data.get('category', 'CUSTOM')
+    badge_label, badge_bg, badge_fg = _CATEGORY_BANNER_META.get(
+        category,
+        _CATEGORY_BANNER_META['CUSTOM'],
+    )
+
+    subject = _clean_subject(
+        _personalize_email_tokens(campaign_data.get('subject') or 'Communication JeMentore', first_name, last_name)
+    )
+    preheader = _personalize_email_tokens(campaign_data.get('preheader') or subject, first_name, last_name)
+    greeting = _personalize_email_tokens(campaign_data.get('greeting') or 'Bonjour,', first_name, last_name)
+    intro_raw = _personalize_email_tokens(campaign_data.get('intro_body') or '', first_name, last_name)
+    outro_raw = _personalize_email_tokens(campaign_data.get('outro_body') or '', first_name, last_name)
+    highlights_raw = _personalize_email_tokens(campaign_data.get('highlight_items') or '', first_name, last_name)
+    signature = _personalize_email_tokens(
+        campaign_data.get('signature') or "L'équipe JeMentore (jementore.fr)",
+        first_name,
+        last_name,
+    )
+
+    cta_label = (campaign_data.get('cta_label') or '').strip()
+    cta_url_raw = (campaign_data.get('cta_url') or '').strip()
+    cta = None
+    if cta_label and cta_url_raw:
+        resolved_url = cta_url_raw if cta_url_raw.startswith(('http://', 'https://')) else _url(
+            cta_url_raw if cta_url_raw.startswith('/') else f'/{cta_url_raw}'
+        )
+        cta = (cta_label, resolved_url)
+
+    spec = dict(
+        greeting=greeting,
+        intro=_split_paragraphs(intro_raw),
+        details=_parse_highlight_items(highlights_raw),
+        cta=cta,
+        outro=_split_paragraphs(outro_raw),
+        signature=signature,
+        preheader=preheader,
+    )
+    text, html = _build_email(**spec)
+
+    # Injection d'un badge de catégorie sobre en haut du corps HTML
+    badge_html = (
+        f'<div style="margin:0 0 18px 0;">'
+        f'<span style="display:inline-block;padding:5px 12px;border-radius:999px;'
+        f'background:{badge_bg};color:{badge_fg};font-size:11px;font-weight:700;'
+        f'letter-spacing:0.8px;text-transform:uppercase;">{escape(badge_label)}</span></div>'
+    )
+    html = html.replace('<tr><td style="padding:28px 32px;">\n', f'<tr><td style="padding:28px 32px;">\n{badge_html}\n', 1)
+
+    if for_browser_preview:
+        html = html.replace(f'cid:{INLINE_LOGO_CID}', '/logo.png')
+
+    return subject, text, html
+
+
+def send_cms_campaign_emails(campaign_data: dict, recipients: list[dict], *, is_test: bool = False) -> int:
+    """
+    Envoie une campagne e-mail CMS personnalisée par destinataire avec logo JeMentore intégré.
+    `recipients` est une liste de dicts : {'email': ..., 'first_name': ..., 'last_name': ...}.
+    """
+    if not recipients:
+        return 0
+
+    sender = _get_contact_sender()
+    sent_count = 0
+    seen_emails: set[str] = set()
+
+    for rec in recipients:
+        raw_email = (rec.get('email') or '').strip().lower()
+        if not raw_email or '@' not in raw_email or raw_email in seen_emails:
+            continue
+        seen_emails.add(raw_email)
+
+        subject, text, html = build_cms_campaign_content(
+            campaign_data,
+            first_name=rec.get('first_name') or '',
+            last_name=rec.get('last_name') or '',
+            for_browser_preview=False,
+        )
+        if is_test and not subject.startswith('[TEST]'):
+            subject = _clean_subject(f'[TEST] {subject}')
+
+        if _safe_send_mail(
+            subject,
+            text,
+            [raw_email],
+            from_email=sender,
+            html_message=html,
+        ):
+            sent_count += 1
+
+    return sent_count
+
+
+@_never_break
+def send_contact_change_code_email(
+    user,
+    *,
+    field: str,
+    new_value: str,
+    code: str,
+    expiry_minutes: int = 10,
+):
+    """Envoie le code à 6 chiffres requis avant d'appliquer un changement d'e-mail ou de téléphone."""
+    if not user:
+        return 0
+
+    full_name = user.get_full_name() or user.username
+    is_email_change = field == 'EMAIL'
+    recipient = new_value if is_email_change else user.email
+    if not recipient:
+        return 0
+
+    if is_email_change:
+        subject = "[JeMentore] Confirmez votre nouvelle adresse e-mail"
+        intro = [
+            "Une demande de modification de l'adresse e-mail associée à votre compte JeMentore a été effectuée.",
+            f"Saisissez le code ci-dessous dans votre espace Profil pour activer {new_value} (valable {_plural(expiry_minutes, 'minute')}) :",
+        ]
+        details = [
+            ("Ancienne adresse", user.email),
+            ("Nouvelle adresse demandée", new_value),
+        ]
+        outro = [
+            f"Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre adresse actuelle ({user.email}) reste inchangée.",
+        ]
+    else:
+        subject = "[JeMentore] Confirmez votre nouveau numéro de téléphone"
+        intro = [
+            "Vous avez demandé à modifier votre numéro de téléphone / WhatsApp sur JeMentore.",
+            f"Saisissez le code ci-dessous dans votre espace Profil pour valider le nouveau numéro (valable {_plural(expiry_minutes, 'minute')}) :",
+        ]
+        details = [
+            ("Numéro actuel", user.phone or "Aucun numéro enregistré"),
+            ("Nouveau numéro demandé", new_value),
+        ]
+        outro = [
+            f"Si vous n'êtes pas à l'origine de cette demande, changez votre mot de passe ou contactez {_get_contact_recipient()}.",
+            "Votre numéro actuel n'est pas modifié tant que ce code n'est pas confirmé.",
+        ]
+
+    spec = dict(
+        greeting=f"Bonjour {full_name},",
+        intro=intro,
+        big_code=str(code),
+        details=details,
+        outro=outro,
+        signature="L'équipe JeMentore (jementore.fr)",
+        footer="E-mail de sécurité automatique, merci de ne pas répondre directement.",
+        preheader="Votre code de confirmation de modification de coordonnées.",
+    )
+    return _send(subject, [recipient], spec)
+
+
+@_never_break
+def send_contact_changed_notice_email(
+    *,
+    previous_email: str,
+    full_name: str,
+    field: str,
+    new_value: str,
+):
+    """Prévient l'ancienne adresse e-mail dès qu'un e-mail ou téléphone est modifié."""
+    if not previous_email:
+        return 0
+
+    label = "adresse e-mail" if field == 'EMAIL' else "numéro de téléphone / WhatsApp"
+    spec = dict(
+        greeting=f"Bonjour {full_name or previous_email},",
+        intro=[
+            f"Nous vous confirmons que votre {label} sur JeMentore vient d'être mis à jour après vérification par code.",
+        ],
+        details=[("Nouvelle coordonnée validée", new_value)],
+        outro=[
+            f"Si vous n'êtes pas à l'origine de ce changement, contactez immédiatement {_get_contact_recipient()}.",
+        ],
+        signature="L'équipe JeMentore (jementore.fr)",
+        preheader=f"Mise à jour de votre {label} JeMentore.",
+    )
+    return _send(f"[JeMentore] Mise à jour de votre {label}", [previous_email], spec)

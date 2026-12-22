@@ -80,7 +80,7 @@ export const Layout: React.FC = () => {
   }, [location.pathname, user, isLoading, navigate]);
 
   return (
-    <div className="relative flex flex-col min-h-screen bg-white text-[#12355B] antialiased">
+    <div className="relative flex flex-col min-h-screen w-full max-w-full bg-white text-[#12355B] antialiased overflow-x-hidden [overflow-x:clip]">
       <ScrollProgressBar />
       <ScrollLogoSpinner />
 
@@ -93,11 +93,11 @@ export const Layout: React.FC = () => {
       <Navbar />
       <main
         id="contenu-principal"
-        className={`flex-1 relative z-10 ${hasFullBleedHero ? '' : 'pt-[74px]'}`}
+        className={`flex-1 w-full min-w-0 max-w-full relative z-10 ${hasFullBleedHero ? '' : 'pt-[74px]'}`}
       >
         <Outlet />
       </main>
-      <div className="relative z-10">
+      <div className="relative z-10 w-full min-w-0 max-w-full">
         <Footer />
       </div>
     </div>

@@ -11,6 +11,7 @@ from rest_framework_simplejwt.serializers import (
 )
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+from .models import ContactChangeRequest
 
 User = get_user_model()
 
@@ -154,6 +155,25 @@ class UserSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('La photo ne doit pas dépasser 5 Mo.')
         return value
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is not None:
+            if 'email' in attrs:
+                incoming_email = (attrs.get('email') or '').strip().lower()
+                current_email = (self.instance.email or '').strip().lower()
+                if incoming_email != current_email:
+                    raise serializers.ValidationError({
+                        'email': "La modification de l'adresse e-mail nécessite une vérification par code avant d'être prise en compte.",
+                    })
+            if 'phone' in attrs:
+                incoming_phone = (attrs.get('phone') or '').strip()
+                current_phone = (self.instance.phone or '').strip()
+                if current_phone and incoming_phone != current_phone:
+                    raise serializers.ValidationError({
+                        'phone': "La modification du numéro de téléphone nécessite une vérification par code avant d'être prise en compte.",
+                    })
+        return attrs
+
     def update(self, instance, validated_data):
         remove_avatar = validated_data.pop('remove_avatar', False)
         new_avatar = validated_data.get('avatar')
@@ -255,3 +275,21 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         user = User.objects.create_user(password=password, **validated_data)
         return user
+
+
+class ContactChangeRequestSerializer(serializers.ModelSerializer):
+    field_display = serializers.CharField(source='get_field_display', read_only=True)
+
+    class Meta:
+        model = ContactChangeRequest
+        fields = [
+            'id',
+            'challenge_token',
+            'field',
+            'field_display',
+            'new_value',
+            'attempts',
+            'created_at',
+            'expires_at',
+        ]
+        read_only_fields = fields

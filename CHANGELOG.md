@@ -12,6 +12,19 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et ce pr
 ## [Non publié]
 
 ### Ajouté
+- **Studio E-mails & Campagnes CMS** (`EmailCampaign`, migration `cms.0015`, `/api/cms/emails/*`, `EmailCampaignStudio.tsx`, `emailCampaignPresets.ts`) :
+  - Composition d'e-mails multi-catégories (*Anniversaire*, *Événement & Rencontre*, *Infolettre*, *Remerciements*, *Appel à bénévoles*, *Partenaires*, *Bienvenue & Relance*, *Communication libre*) avec modèles prêts à l'emploi.
+  - Personnalisation automatique (`{prenom}`, `{nom}`, `{nom_complet}`), intégration du logo JeMentore (`cid:`), aperçu visuel HTML dans l'administration, envoi d'un test ciblé et diffusion par audience (*Tous les actifs*, *Bénévoles*, *Familles*, *Membres adhérents*, *Équipe / Staff*, *Liste personnalisée*).
+- **Vérification obligatoire pour modifier l'e-mail ou le numéro de téléphone** (`ContactChangeRequest`, migration `accounts.0008`, `/api/auth/contact-change/*`, `ProfilePage.tsx`) :
+  - Blocage des modifications directes de `email` ou d'un `phone` existant sur `PATCH /api/auth/me/`.
+  - Demande avec envoi d'un code à 6 chiffres (`POST /api/auth/contact-change/request/`) puis validation (`POST /api/auth/contact-change/confirm/`) avant prise en compte, et notification envoyée à l'adresse précédente.
+- **Partenaires : téléversement de logos & bandeau défilant sans lien** (`Partner.logo`, migration `cms.0014`, `PartnersMarquee.tsx`) :
+  - Upload direct du logo (`ImageField` en `FormData` ou URL) depuis l'onglet *Partenaires* du CMS.
+  - Affichage public limité aux logos (sans texte ni lien cliquable caché) avec carrousel continu et pause au survol souris uniquement (`@media (hover: hover)`).
+- **Parcours d'inscription mentor, avatars standards & navigation latérale des tableaux de bord** :
+  - Inscription mentor simplifiée, confirmation e-mail puis configuration guidée (`/configurer-profil`, `MentorProfileSetupPage`) avant candidature directe aux missions.
+  - Avatars SVG par défaut selon le genre (`FEMALE`, `MALE`, `UNSPECIFIED`) avec détection automatique du prénom (`avatars.py` / `avatar.ts`).
+  - Menu latéral responsive pour les tableaux de bord (`DashboardSidebarLayout`), pages d'erreur dédiées (`ErrorPage` 403/404/500 + `AppErrorBoundary`), export PDF, gestion du scroll (`ScrollManager`) et logo rotatif lié au défilement (`ScrollLogoSpinner`).
 - **Page d'accueil & Barre de navigation transparente** (`HomePage.tsx`, `Navbar.tsx`, `Layout.tsx`, `index.css`) :
   - Bannière Hero pleine largeur en diaporama multi-photos (`HeroSlide`, migration `cms.0011`, `/api/cms/slides/` et onglet **Diaporama** dans `CmsTab.tsx`) avec texte distinct par photo, défilement manuel/automatique et voile dégradé adaptable.
   - Barre de navigation transparente sur toutes les pages (`fixed top-0`, variante sombre ou claire selon l'en-tête, verre givré au défilement) et suppression du bouton *Trouver un mentor* de la barre supérieure.

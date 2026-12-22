@@ -13,6 +13,7 @@ from .models import (
     SiteSettings,
     BoardMember,
     HeroSlide,
+    EmailCampaign,
 )
 
 @admin.register(PageContent)
@@ -177,3 +178,11 @@ class HeroSlideAdmin(admin.ModelAdmin):
     list_editable = ('order', 'is_active')
     list_filter = ('is_active',)
     search_fields = ('title', 'subtitle', 'badge')
+
+
+@admin.register(EmailCampaign)
+class EmailCampaignAdmin(admin.ModelAdmin):
+    list_display = ('subject', 'category', 'audience', 'status', 'sent_count', 'sent_at', 'updated_at')
+    list_filter = ('category', 'audience', 'status')
+    search_fields = ('subject', 'intro_body', 'custom_emails')
+    readonly_fields = ('status', 'sent_at', 'sent_count', 'last_sent_by', 'created_at', 'updated_at')

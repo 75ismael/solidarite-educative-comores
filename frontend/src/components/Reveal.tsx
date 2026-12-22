@@ -64,7 +64,7 @@ export const Reveal: React.FC<RevealProps> = ({
     <div
       ref={ref}
       style={delay > 0 && visible ? { transitionDelay: `${delay}ms` } : undefined}
-      className={`jm-reveal ${VARIANT_CLASSES[variant]} ${visible ? 'jm-revealed' : ''} ${className}`}
+      className={`min-w-0 w-full jm-reveal ${VARIANT_CLASSES[variant]} ${visible ? 'jm-revealed' : ''} ${className}`}
     >
       {children}
     </div>

@@ -156,3 +156,30 @@ class PasswordResetToken(models.Model):
 
     def is_valid(self) -> bool:
         return self.used_at is None and self.expires_at > timezone.now()
+
+
+class ContactChangeRequest(models.Model):
+    class Field(models.TextChoices):
+        EMAIL = 'EMAIL', 'Adresse e-mail'
+        PHONE = 'PHONE', 'Numéro de téléphone'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='contact_change_requests')
+    field = models.CharField('Champ modifié', max_length=10, choices=Field.choices)
+    new_value = models.CharField('Nouvelle valeur demandée', max_length=255)
+    code = models.CharField('Code de vérification', max_length=10)
+    challenge_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    attempts = models.PositiveIntegerField('Tentatives', default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField('Expire le')
+    verified_at = models.DateTimeField('Validé le', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Demande de modification de coordonnées'
+        verbose_name_plural = 'Demandes de modification de coordonnées'
+        ordering = ['-created_at']
+
+    def is_valid(self) -> bool:
+        return self.verified_at is None and self.attempts < 5 and self.expires_at > timezone.now()
+
+    def __str__(self):
+        return f"{self.user.email} — {self.get_field_display()} -> {self.new_value}"

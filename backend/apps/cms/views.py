@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.db.models import Sum, Count
 from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -18,6 +19,7 @@ from .models import (
     SiteSettings,
     BoardMember,
     HeroSlide,
+    EmailCampaign,
 )
 from .serializers import (
     PageContentSerializer,
@@ -33,6 +35,7 @@ from .serializers import (
     SiteSettingsSerializer,
     BoardMemberSerializer,
     HeroSlideSerializer,
+    EmailCampaignSerializer,
 )
 from apps.pedagogy.models import Student, Subject
 from apps.matching.models import Pairing
@@ -40,6 +43,8 @@ from apps.volunteering.models import VolunteerProfile
 from apps.sessions_track.models import TutoringSession, SessionReport
 from apps.finance.models import Donation, Expense
 from apps.core.emails import (
+    build_cms_campaign_content,
+    send_cms_campaign_emails,
     send_contact_message_notification,
     send_maintenance_status_notification,
 )
@@ -467,3 +472,121 @@ class ManageHeroSlideListCreateView(_BaseCmsManageList):
 class ManageHeroSlideDetailView(_BaseCmsManageDetail):
     queryset = HeroSlide.objects.all()
     serializer_class = HeroSlideSerializer
+
+
+class ManageEmailCampaignListCreateView(_BaseCmsManageList):
+    queryset = EmailCampaign.objects.all().select_related('last_sent_by').order_by('-updated_at', '-id')
+    serializer_class = EmailCampaignSerializer
+
+
+class ManageEmailCampaignDetailView(_BaseCmsManageDetail):
+    queryset = EmailCampaign.objects.all().select_related('last_sent_by')
+    serializer_class = EmailCampaignSerializer
+
+
+class ManageEmailCampaignPreviewView(APIView):
+    """Génère l'aperçu HTML & texte exact d'une campagne CMS avant envoi."""
+
+    permission_classes = [IsCmsManager]
+
+    def post(self, request):
+        data = request.data or {}
+        audience = data.get('audience', EmailCampaign.Audience.ALL_ACTIVE)
+        custom_emails = data.get('custom_emails', '')
+        recipients = EmailCampaign.resolve_recipients(audience, custom_emails)
+
+        sample_first = (
+            recipients[0]['first_name'] if recipients and recipients[0]['first_name'] else (request.user.first_name or 'Amina')
+        )
+        sample_last = (
+            recipients[0]['last_name'] if recipients and recipients[0]['last_name'] else (request.user.last_name or 'Said')
+        )
+        subject, text, html = build_cms_campaign_content(
+            data,
+            first_name=sample_first,
+            last_name=sample_last,
+            for_browser_preview=True,
+        )
+        return Response({
+            'subject': subject,
+            'text': text,
+            'html': html,
+            'estimated_recipients_count': len(recipients),
+        })
+
+
+class ManageEmailCampaignSendView(APIView):
+    """Envoie un e-mail de test ou diffuse la campagne CMS au public ciblé."""
+
+    permission_classes = [IsCmsManager]
+
+    def post(self, request, pk):
+        campaign = generics.get_object_or_404(EmailCampaign, pk=pk)
+        test_email = (request.data.get('test_email') or '').strip().lower()
+
+        campaign_payload = {
+            'category': campaign.category,
+            'subject': campaign.subject,
+            'preheader': campaign.preheader,
+            'greeting': campaign.greeting,
+            'intro_body': campaign.intro_body,
+            'highlight_items': campaign.highlight_items,
+            'cta_label': campaign.cta_label,
+            'cta_url': campaign.cta_url,
+            'outro_body': campaign.outro_body,
+            'signature': campaign.signature,
+        }
+
+        if test_email:
+            if '@' not in test_email:
+                return Response(
+                    {'detail': "Veuillez saisir une adresse e-mail de test valide."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            sent = send_cms_campaign_emails(
+                campaign_payload,
+                [{
+                    'email': test_email,
+                    'first_name': request.user.first_name or 'Équipe',
+                    'last_name': request.user.last_name or '',
+                }],
+                is_test=True,
+            )
+            return Response({
+                'detail': f'E-mail de test envoyé à {test_email}.' if sent else "Impossible d'envoyer l'e-mail de test.",
+                'sent_count': sent,
+                'is_test': True,
+            })
+
+        recipients = EmailCampaign.resolve_recipients(campaign.audience, campaign.custom_emails)
+        if not recipients:
+            return Response(
+                {'detail': 'Aucun destinataire actif trouvé pour ce public cible.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        sent_count = send_cms_campaign_emails(campaign_payload, recipients, is_test=False)
+        campaign.status = EmailCampaign.Status.SENT
+        campaign.sent_at = timezone.now()
+        campaign.sent_count = sent_count
+        campaign.last_sent_by = request.user
+        campaign.save(update_fields=['status', 'sent_at', 'sent_count', 'last_sent_by', 'updated_at'])
+
+        try:
+            from apps.admin_dashboard.services import record_admin_audit
+            record_admin_audit(
+                request,
+                action='cms.email_campaign_send',
+                target=f'EmailCampaign:{campaign.id}',
+                status='OK',
+                details=f"category={campaign.category}, audience={campaign.audience}, sent={sent_count}",
+            )
+        except Exception:
+            pass
+
+        return Response({
+            'detail': f'Campagne envoyée avec succès à {sent_count} destinataire(s).',
+            'sent_count': sent_count,
+            'is_test': False,
+            'campaign': EmailCampaignSerializer(campaign).data,
+        })

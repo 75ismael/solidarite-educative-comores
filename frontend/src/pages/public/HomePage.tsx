@@ -388,14 +388,14 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="text-[#12355B]">
+    <div className="text-[#12355B] w-full max-w-full overflow-x-hidden [overflow-x:clip]">
       {/* ═══════════════════════════════════════════════════════════════════════
           1. HERO PLEINE LARGEUR : DIAPORAMA MULTI-PHOTOS + TEXTES DIFFÉRENTS
       ════════════════════════════════════════════════════════════════════════ */}
       <section
         onMouseEnter={() => setHeroPaused(true)}
         onMouseLeave={() => setHeroPaused(false)}
-        className="relative overflow-hidden bg-[#12355B] h-[600px] sm:h-[620px] lg:h-[660px] flex items-center [contain:layout_paint]"
+        className="relative w-full max-w-full overflow-hidden bg-[#12355B] min-h-[600px] sm:h-[620px] lg:h-[660px] py-20 sm:py-0 flex items-center [contain:layout_paint]"
       >
         {displayedSlides.map((slide, idx) => (
           <img
@@ -649,7 +649,7 @@ export const HomePage: React.FC = () => {
           </Reveal>
 
           {/* Grille responsive des chiffres clés : 1 col (<360px) -> 2x2 sur mobile/tablette/desktop */}
-          <div className="lg:col-span-7 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3.5 sm:gap-5">
+          <div className="lg:col-span-7 min-w-0 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3.5 sm:gap-5">
             {displayedMetrics.map((m, idx) => {
               const style = metricStyles[idx % metricStyles.length];
               const Icon = getMetricIcon(m.icon, idx);

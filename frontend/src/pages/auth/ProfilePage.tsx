@@ -10,12 +10,17 @@ import {
   Award,
   Camera,
   CheckCircle2,
+  KeyRound,
+  Mail,
   MapPin,
+  Pencil,
   Phone,
+  RefreshCw,
   Save,
   ShieldCheck,
   Trash2,
   User as UserIcon,
+  X,
 } from 'lucide-react';
 
 const GENDER_OPTIONS: { value: UserGender; label: string; hint: string }[] = [
@@ -51,6 +56,25 @@ export const ProfilePage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
+  type ContactField = 'EMAIL' | 'PHONE';
+  interface PendingContactChange {
+    id: number;
+    challenge_token: string;
+    field: ContactField;
+    new_value: string;
+    expires_at: string;
+  }
+
+  const [pendingChanges, setPendingChanges] = useState<Partial<Record<ContactField, PendingContactChange>>>({});
+  const [editingContactField, setEditingContactField] = useState<ContactField | null>(null);
+  const [newContactValue, setNewContactValue] = useState('');
+  const [verificationCode, setVerificationCode] = useState<Record<ContactField, string>>({
+    EMAIL: '',
+    PHONE: '',
+  });
+  const [contactBusy, setContactBusy] = useState(false);
+  const [contactFeedback, setContactFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
   const syncFormFromUser = (u: User) => {
     setFirstName(u.first_name || '');
     setLastName(u.last_name || '');
@@ -84,6 +108,20 @@ export const ProfilePage: React.FC = () => {
       .then((res) => {
         updateUser(res.data);
         syncFormFromUser(res.data);
+      })
+      .catch(() => {});
+
+    apiClient
+      .get<PendingContactChange[]>('/auth/contact-change/')
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const map: Partial<Record<ContactField, PendingContactChange>> = {};
+        for (const item of list) {
+          if (!map[item.field]) {
+            map[item.field] = item;
+          }
+        }
+        setPendingChanges(map);
       })
       .catch(() => {});
   }, [isAuthenticated]);
@@ -164,7 +202,6 @@ export const ProfilePage: React.FC = () => {
         formData.append('first_name', firstName.trim());
         formData.append('last_name', lastName.trim());
         formData.append('gender', gender);
-        formData.append('phone', phone.trim());
         formData.append('island', island);
         formData.append('city', city.trim());
         formData.append('bio', bio.trim());
@@ -180,7 +217,6 @@ export const ProfilePage: React.FC = () => {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
           gender,
-          phone: phone.trim(),
           island,
           city: city.trim(),
           bio: bio.trim(),
@@ -197,6 +233,111 @@ export const ProfilePage: React.FC = () => {
       setFeedback({ ok: false, text: formatApiError(err, 'Impossible de mettre à jour votre profil.') });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const openContactEditor = (field: ContactField) => {
+    setContactFeedback(null);
+    setEditingContactField(field);
+    setNewContactValue(
+      pendingChanges[field]?.new_value || (field === 'EMAIL' ? user.email || '' : user.phone || '')
+    );
+  };
+
+  const requestContactVerification = async (field: ContactField, explicitValue?: string) => {
+    const val = (explicitValue ?? newContactValue).trim();
+    if (!val) {
+      setContactFeedback({
+        ok: false,
+        text:
+          field === 'EMAIL'
+            ? 'Veuillez saisir une nouvelle adresse e-mail.'
+            : 'Veuillez saisir un nouveau numéro de téléphone / WhatsApp.',
+      });
+      return;
+    }
+
+    setContactBusy(true);
+    setContactFeedback(null);
+    try {
+      const res = await apiClient.post<{
+        detail: string;
+        request: PendingContactChange;
+      }>('/auth/contact-change/request/', {
+        field,
+        new_value: val,
+      });
+      setPendingChanges((prev) => ({ ...prev, [field]: res.data.request }));
+      setEditingContactField(null);
+      setVerificationCode((prev) => ({ ...prev, [field]: '' }));
+      setContactFeedback({ ok: true, text: res.data.detail });
+    } catch (err) {
+      setContactFeedback({
+        ok: false,
+        text: formatApiError(err, "Impossible d'envoyer le code de vérification."),
+      });
+    } finally {
+      setContactBusy(false);
+    }
+  };
+
+  const confirmContactVerification = async (field: ContactField) => {
+    const reqObj = pendingChanges[field];
+    const code = (verificationCode[field] || '').trim();
+    if (!reqObj || !code) {
+      setContactFeedback({ ok: false, text: 'Veuillez saisir le code de vérification à 6 chiffres.' });
+      return;
+    }
+
+    setContactBusy(true);
+    setContactFeedback(null);
+    try {
+      const res = await apiClient.post<{ detail: string; user: User }>(
+        '/auth/contact-change/confirm/',
+        {
+          challenge_token: reqObj.challenge_token,
+          code,
+        }
+      );
+      updateUser(res.data.user);
+      syncFormFromUser(res.data.user);
+      setPendingChanges((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      setVerificationCode((prev) => ({ ...prev, [field]: '' }));
+      setContactFeedback({ ok: true, text: res.data.detail });
+    } catch (err) {
+      setContactFeedback({
+        ok: false,
+        text: formatApiError(err, 'Code invalide ou expiré.'),
+      });
+    } finally {
+      setContactBusy(false);
+    }
+  };
+
+  const cancelPendingContactChange = async (field: ContactField) => {
+    const reqObj = pendingChanges[field];
+    if (!reqObj) return;
+    setContactBusy(true);
+    try {
+      await apiClient.delete(`/auth/contact-change/${reqObj.challenge_token}/`);
+      setPendingChanges((prev) => {
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      setVerificationCode((prev) => ({ ...prev, [field]: '' }));
+      setContactFeedback(null);
+    } catch (err) {
+      setContactFeedback({
+        ok: false,
+        text: formatApiError(err, "Impossible d'annuler la demande."),
+      });
+    } finally {
+      setContactBusy(false);
     }
   };
 
@@ -410,32 +551,6 @@ export const ProfilePage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Adresse e-mail</label>
-              <input
-                type="email"
-                disabled
-                value={user.email}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-500 bg-slate-50 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">
-                <span className="inline-flex items-center gap-1">
-                  <Phone className="w-3 h-3 text-[#0E7C86]" />
-                  Téléphone / WhatsApp
-                </span>
-              </label>
-              <input
-                type="text"
-                placeholder="+269 333 00 00"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-[#12355B] bg-white focus:border-[#0E7C86] focus:outline-none"
-              />
-            </div>
-
-            <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="w-3 h-3 text-[#0E7C86]" />
@@ -498,6 +613,186 @@ export const ProfilePage: React.FC = () => {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Coordonnées vérifiées : Adresse e-mail & Téléphone */}
+      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-[#12355B]/5 p-6 sm:p-8 space-y-5">
+        <div className="space-y-1">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-[#12355B] flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#0E7C86]" />
+            Coordonnées vérifiées (E-mail &amp; Téléphone)
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600">
+            Pour votre sécurité, toute modification de votre adresse e-mail ou de votre numéro de téléphone doit être confirmée par un code à 6 chiffres avant d&apos;être appliquée.
+          </p>
+        </div>
+
+        {contactFeedback && (
+          <div
+            className={`p-3.5 rounded-2xl text-xs sm:text-sm border flex items-start gap-2.5 ${
+              contactFeedback.ok
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-rose-50 border-rose-200 text-rose-800'
+            }`}
+          >
+            {contactFeedback.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span>{contactFeedback.text}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {(['EMAIL', 'PHONE'] as ContactField[]).map((field) => {
+            const isEmail = field === 'EMAIL';
+            const pending = pendingChanges[field];
+            const isEditing = editingContactField === field;
+            const currentValue = isEmail ? user.email : phone || user.phone;
+
+            return (
+              <div
+                key={field}
+                className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-[#F7FAFC] space-y-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                      {isEmail ? (
+                        <Mail className="w-3.5 h-3.5 text-[#0E7C86]" />
+                      ) : (
+                        <Phone className="w-3.5 h-3.5 text-[#0E7C86]" />
+                      )}
+                      {isEmail ? 'Adresse e-mail' : 'Téléphone / WhatsApp'}
+                    </div>
+                    <div className="mt-1 text-sm font-extrabold text-[#12355B] break-all">
+                      {currentValue || 'Non renseigné'}
+                    </div>
+                    {isEmail && (
+                      <span
+                        className={`mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          user.email_verified
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {user.email_verified ? 'E-mail vérifié' : 'En attente de confirmation'}
+                      </span>
+                    )}
+                  </div>
+
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      onClick={() => openContactEditor(field)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-slate-200 bg-white hover:border-[#0E7C86] text-[#12355B] text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Modifier
+                    </button>
+                  )}
+                </div>
+
+                {isEditing && (
+                  <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
+                    <label
+                      htmlFor={`contact-edit-${field.toLowerCase()}`}
+                      className="block text-xs font-bold text-[#12355B]"
+                    >
+                      {isEmail ? 'Nouvelle adresse e-mail' : 'Nouveau numéro de téléphone / WhatsApp'}
+                    </label>
+                    <input
+                      id={`contact-edit-${field.toLowerCase()}`}
+                      type={isEmail ? 'email' : 'text'}
+                      placeholder={isEmail ? 'nouvelle.adresse@exemple.fr' : '+269 333 00 00'}
+                      value={newContactValue}
+                      onChange={(e) => setNewContactValue(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-[#12355B] bg-white focus:border-[#0E7C86] focus:outline-none"
+                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={contactBusy}
+                        onClick={() => void requestContactVerification(field)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                      >
+                        <KeyRound className="w-3.5 h-3.5" />
+                        {contactBusy ? 'Envoi...' : 'Envoyer le code de vérification'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingContactField(null)}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-full border border-slate-200 bg-white text-slate-600 text-xs font-bold cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Fermer
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {pending && (
+                  <div className="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/90 space-y-2.5">
+                    <div className="text-xs font-bold text-amber-900">
+                      En attente de validation : <span className="underline">{pending.new_value}</span>
+                    </div>
+                    <p className="text-[11px] text-amber-800 leading-relaxed">
+                      {isEmail
+                        ? `Saisissez le code à 6 chiffres envoyé à ${pending.new_value}. Votre adresse actuelle reste inchangée tant que ce code n'est pas validé.`
+                        : `Saisissez le code à 6 chiffres envoyé à ${user.email}. Votre numéro actuel reste inchangé tant que ce code n'est pas validé.`}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        aria-label={isEmail ? 'Code de vérification e-mail' : 'Code de vérification téléphone'}
+                        placeholder="Code à 6 chiffres"
+                        value={verificationCode[field]}
+                        onChange={(e) =>
+                          setVerificationCode((prev) => ({
+                            ...prev,
+                            [field]: e.target.value.replace(/\s+/g, ''),
+                          }))
+                        }
+                        className="w-36 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm font-mono font-bold tracking-widest text-[#12355B] focus:border-[#0E7C86] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={contactBusy}
+                        onClick={() => void confirmContactVerification(field)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#12355B] hover:bg-[#0D2847] text-white text-xs font-bold disabled:opacity-60 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Confirmer et appliquer
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        disabled={contactBusy}
+                        onClick={() => void requestContactVerification(field, pending.new_value)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0E7C86] hover:underline cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Renvoyer le code
+                      </button>
+                      <button
+                        type="button"
+                        disabled={contactBusy}
+                        onClick={() => void cancelPendingContactChange(field)}
+                        className="text-[11px] font-semibold text-slate-600 hover:text-rose-600 cursor-pointer"
+                      >
+                        Annuler la demande
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

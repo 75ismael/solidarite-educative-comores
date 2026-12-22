@@ -1,9 +1,12 @@
+import re
 import secrets
 import uuid
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import update_last_login
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -17,13 +20,16 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.cms.models import SiteStatus
 from apps.core.emails import (
+    send_contact_change_code_email,
+    send_contact_changed_notice_email,
     send_login_otp_email,
     send_password_reset_email,
     send_registration_confirmation,
 )
-from .models import EmailConfirmationToken, LoginOTP, PasswordResetToken, TrustedDevice
+from .models import ContactChangeRequest, EmailConfirmationToken, LoginOTP, PasswordResetToken, TrustedDevice
 from .serializers import (
     AdminUserSerializer,
+    ContactChangeRequestSerializer,
     CustomTokenObtainPairSerializer,
     CustomTokenRefreshSerializer,
     RegisterSerializer,
@@ -650,3 +656,232 @@ class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
         except Exception:
             pass
         return res
+
+
+def _normalize_phone_number(raw: str) -> str:
+    cleaned = ' '.join((raw or '').strip().split())
+    if not cleaned:
+        raise ValueError('Veuillez saisir un numéro de téléphone / WhatsApp valide.')
+    if len(cleaned) > 30 or not re.match(r'^[+0-9()\-\s.]+$', cleaned):
+        raise ValueError('Format de numéro invalide (utilisez uniquement chiffres, +, espaces ou tirets).')
+    digits = re.sub(r'\D', '', cleaned)
+    if len(digits) < 6 or len(digits) > 16:
+        raise ValueError('Le numéro de téléphone doit contenir entre 6 et 16 chiffres.')
+    return cleaned
+
+
+class ContactChangePendingListView(APIView):
+    """Liste les demandes de modification e-mail/téléphone en attente de validation pour l'utilisateur connecté."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        now = timezone.now()
+        pending = ContactChangeRequest.objects.filter(
+            user=request.user,
+            verified_at__isnull=True,
+            expires_at__gt=now,
+            attempts__lt=5,
+        ).order_by('-created_at')
+        return Response(ContactChangeRequestSerializer(pending, many=True).data)
+
+
+class ContactChangeRequestView(APIView):
+    """Initie une modification d'e-mail ou de numéro de téléphone et envoie un code à 6 chiffres."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        field = (request.data.get('field') or '').strip().upper()
+        raw_value = (request.data.get('new_value') or '').strip()
+
+        if field not in (ContactChangeRequest.Field.EMAIL, ContactChangeRequest.Field.PHONE):
+            return Response(
+                {'detail': 'Champ non supporté. Choisissez EMAIL ou PHONE.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if field == ContactChangeRequest.Field.EMAIL:
+            normalized = raw_value.lower()
+            try:
+                validate_email(normalized)
+            except DjangoValidationError:
+                return Response(
+                    {'detail': "Veuillez saisir une adresse e-mail valide."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if normalized == (user.email or '').strip().lower():
+                return Response(
+                    {'detail': 'Cette adresse e-mail est déjà celle de votre compte.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if User.objects.filter(email__iexact=normalized).exclude(pk=user.pk).exists():
+                return Response(
+                    {'detail': 'Cette adresse e-mail est déjà associée à un autre compte.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            info_msg = f'Un code de vérification à 6 chiffres a été envoyé à {normalized}.'
+        else:
+            if not user.email_verified:
+                return Response(
+                    {'detail': "Confirmez d'abord votre adresse e-mail avant de modifier votre numéro."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                normalized = _normalize_phone_number(raw_value)
+            except ValueError as exc:
+                return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            if normalized == (user.phone or '').strip():
+                return Response(
+                    {'detail': 'Ce numéro est déjà celui enregistré sur votre profil.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            info_msg = (
+                f'Un code de vérification à 6 chiffres a été envoyé à {user.email} '
+                f'pour valider le numéro {normalized}.'
+            )
+
+        now = timezone.now()
+        ContactChangeRequest.objects.filter(
+            user=user,
+            field=field,
+            verified_at__isnull=True,
+            expires_at__gt=now,
+        ).update(expires_at=now)
+
+        _, otp_minutes = _get_security_durations()
+        code = ''.join(secrets.choice('0123456789') for _ in range(6))
+        req_obj = ContactChangeRequest.objects.create(
+            user=user,
+            field=field,
+            new_value=normalized,
+            code=code,
+            expires_at=now + timedelta(minutes=otp_minutes),
+        )
+
+        send_contact_change_code_email(
+            user,
+            field=field,
+            new_value=normalized,
+            code=code,
+            expiry_minutes=otp_minutes,
+        )
+
+        return Response(
+            {
+                'detail': f'{info_msg} (valable {otp_minutes} min)',
+                'expires_minutes': otp_minutes,
+                'request': ContactChangeRequestSerializer(req_obj).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ContactChangeConfirmView(APIView):
+    """Vérifie le code à 6 chiffres et applique enfin la nouvelle adresse e-mail ou le nouveau numéro."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        challenge_token = (request.data.get('challenge_token') or '').strip()
+        code = (request.data.get('code') or '').strip()
+
+        if not challenge_token or not code:
+            return Response(
+                {'detail': 'Veuillez renseigner le code de vérification.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            token_uuid = uuid.UUID(challenge_token)
+        except ValueError:
+            return Response(
+                {'detail': 'Demande de vérification invalide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        req_obj = ContactChangeRequest.objects.filter(
+            challenge_token=token_uuid,
+            user=user,
+        ).first()
+        if not req_obj:
+            return Response(
+                {'detail': 'Demande de modification introuvable.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if req_obj.verified_at is not None:
+            return Response(
+                {'detail': 'Cette demande a déjà été validée.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        now = timezone.now()
+        if req_obj.expires_at <= now:
+            return Response(
+                {'detail': 'Ce code a expiré. Demandez un nouveau code.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if req_obj.attempts >= 5:
+            return Response(
+                {'detail': 'Trop de tentatives incorrectes. Veuillez relancer une demande.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if code != req_obj.code:
+            req_obj.attempts += 1
+            req_obj.save(update_fields=['attempts'])
+            remaining = max(0, 5 - req_obj.attempts)
+            return Response(
+                {'detail': f'Code incorrect ({remaining} essai(s) restant(s)).'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        previous_email = user.email
+        if req_obj.field == ContactChangeRequest.Field.EMAIL:
+            if User.objects.filter(email__iexact=req_obj.new_value).exclude(pk=user.pk).exists():
+                return Response(
+                    {'detail': "Cette adresse e-mail vient d'être attribuée à un autre compte."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            user.email = req_obj.new_value
+            user.email_verified = True
+            user.save(update_fields=['email', 'email_verified'])
+            success_msg = f'Votre adresse e-mail a été vérifiée et mise à jour ({user.email}).'
+        else:
+            user.phone = req_obj.new_value
+            user.save(update_fields=['phone'])
+            success_msg = f'Votre numéro de téléphone a été vérifié et mis à jour ({user.phone}).'
+
+        req_obj.verified_at = now
+        req_obj.save(update_fields=['verified_at'])
+
+        send_contact_changed_notice_email(
+            previous_email=previous_email,
+            full_name=user.get_full_name() or user.username,
+            field=req_obj.field,
+            new_value=req_obj.new_value,
+        )
+
+        return Response(
+            {
+                'detail': success_msg,
+                'user': UserSerializer(user).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ContactChangeCancelView(APIView):
+    """Annule une demande de changement de coordonnées en attente."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, challenge_token):
+        deleted, _ = ContactChangeRequest.objects.filter(
+            user=request.user,
+            challenge_token=challenge_token,
+            verified_at__isnull=True,
+        ).delete()
+        if not deleted:
+            return Response({'detail': 'Demande introuvable.'}, status=status.HTTP_404_NOT_FOUND)
+        return Response({'detail': 'Demande annulée.'}, status=status.HTTP_200_OK)

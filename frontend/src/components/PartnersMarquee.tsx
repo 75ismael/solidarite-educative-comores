@@ -33,7 +33,7 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
   const durationSeconds = Math.max(24, baseMarqueePartners.length * 4);
 
   return (
-    <section className={`${bgClassName} py-16 sm:py-20 space-y-10 overflow-hidden`}>
+    <section className={`${bgClassName} w-full max-w-full py-16 sm:py-20 space-y-10 overflow-hidden`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="text-center max-w-2xl mx-auto space-y-2.5">
@@ -51,7 +51,7 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
       </div>
 
       {marqueePartners.length > 0 ? (
-        <div className="relative w-full jm-marquee-wrap">
+        <div className="relative w-full max-w-full overflow-hidden jm-marquee-wrap">
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-y-0 left-0 w-14 sm:w-28 bg-gradient-to-r ${fadeFromClassName} to-transparent z-10`}
@@ -62,17 +62,17 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
           />
 
           <div
-            className="jm-marquee-track items-center gap-4 sm:gap-6 py-2"
+            className="jm-marquee-track items-center gap-4 sm:gap-6 pr-4 sm:pr-6 py-2"
             style={{ animationDuration: `${durationSeconds}s` }}
           >
             {marqueePartners.map((p, idx) => {
               const logoSrc = (p.logo_display || p.logo_url || '').trim();
               const showImage = Boolean(logoSrc) && !brokenImages[p.id];
 
-              const logoTile = (
+              return (
                 <div
-                  title={p.name}
-                  className="w-36 h-20 sm:w-44 sm:h-24 rounded-2xl bg-white border border-slate-200/90 hover:border-[#0E7C86] shadow-2xs hover:shadow-md transition-all flex items-center justify-center p-3.5 sm:p-4 shrink-0"
+                  key={`${p.id}-${idx}`}
+                  className="w-36 h-20 sm:w-44 sm:h-24 rounded-2xl bg-white border border-slate-200/90 shadow-2xs transition-shadow flex items-center justify-center p-3.5 sm:p-4 shrink-0"
                 >
                   {showImage ? (
                     <img
@@ -90,24 +90,6 @@ export const PartnersMarquee: React.FC<PartnersMarqueeProps> = ({
                       <Building2 className="w-5 h-5" />
                     </div>
                   )}
-                </div>
-              );
-
-              return p.website_url ? (
-                <a
-                  key={`${p.id}-${idx}`}
-                  href={p.website_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={p.name}
-                  title={p.name}
-                  className="block shrink-0 focus-visible:ring-2 focus-visible:ring-[#0E7C86] rounded-2xl"
-                >
-                  {logoTile}
-                </a>
-              ) : (
-                <div key={`${p.id}-${idx}`} className="shrink-0">
-                  {logoTile}
                 </div>
               );
             })}

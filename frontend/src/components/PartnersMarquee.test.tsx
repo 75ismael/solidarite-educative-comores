@@ -29,9 +29,10 @@ describe('PartnersMarquee', () => {
     expect(imgs.length).toBe(2);
     expect(imgs[0]).toHaveAttribute('src', '/media/partners/logo-1.png');
 
-    // Aucun texte de nom ou catégorie affiché à côté du logo dans le bandeau public
+    // Aucun texte de nom, catégorie ni lien cliquable affiché autour du logo dans le bandeau public
     expect(screen.queryByText('Partenaire 1')).not.toBeInTheDocument();
     expect(screen.queryByText('Partenaire Institutionnel')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Partenaire/i })).not.toBeInTheDocument();
 
     const track = container.querySelector('.jm-marquee-track') as HTMLElement;
     expect(track).toBeTruthy();

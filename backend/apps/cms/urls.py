@@ -36,6 +36,10 @@ from .views import (
     HeroSlideListView,
     ManageHeroSlideListCreateView,
     ManageHeroSlideDetailView,
+    ManageEmailCampaignListCreateView,
+    ManageEmailCampaignDetailView,
+    ManageEmailCampaignPreviewView,
+    ManageEmailCampaignSendView,
 )
 
 urlpatterns = [
@@ -75,4 +79,8 @@ urlpatterns = [
     path('slides/', HeroSlideListView.as_view(), name='hero_slide_list'),
     path('slides/manage/', ManageHeroSlideListCreateView.as_view(), name='hero_slide_manage_list'),
     path('slides/manage/<int:pk>/', ManageHeroSlideDetailView.as_view(), name='hero_slide_manage_detail'),
+    path('emails/manage/', ManageEmailCampaignListCreateView.as_view(), name='email_campaign_manage_list'),
+    path('emails/manage/<int:pk>/', ManageEmailCampaignDetailView.as_view(), name='email_campaign_manage_detail'),
+    path('emails/manage/<int:pk>/send/', ManageEmailCampaignSendView.as_view(), name='email_campaign_send'),
+    path('emails/preview/', ManageEmailCampaignPreviewView.as_view(), name='email_campaign_preview'),
 ]

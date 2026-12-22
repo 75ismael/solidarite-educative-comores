@@ -4,6 +4,7 @@ import {
   CmsArticle,
   CmsBoardMember,
   CmsContact,
+  CmsEmailCampaign,
   CmsFaq,
   CmsHeroSlide,
   CmsMetric,
@@ -12,6 +13,7 @@ import {
   CmsPartner,
   CmsTestimonial,
 } from '../adminTypes';
+import { EmailCampaignStudio } from './EmailCampaignStudio';
 import { SiteSettings, User } from '../../../types';
 import {
   BookOpen,
@@ -43,6 +45,7 @@ type CmsSection =
   | 'faq'
   | 'milestones'
   | 'partners'
+  | 'emails'
   | 'contacts';
 
 const SECTION_CONFIG: Record<
@@ -109,6 +112,12 @@ const SECTION_CONFIG: Record<
     itemEndpoint: (id) => `/cms/partners/${id}/`,
     creatable: true,
   },
+  emails: {
+    label: 'E-mails & Campagnes',
+    listEndpoint: '/cms/emails/manage/',
+    itemEndpoint: (id) => `/cms/emails/manage/${id}/`,
+    creatable: false,
+  },
   contacts: {
     label: 'Messages Contact',
     listEndpoint: '/cms/contacts/manage/',
@@ -117,7 +126,7 @@ const SECTION_CONFIG: Record<
   },
 };
 
-const EMPTY_TEMPLATES: Record<Exclude<CmsSection, 'contacts' | 'site_settings'>, Record<string, any>> = {
+const EMPTY_TEMPLATES: Record<Exclude<CmsSection, 'contacts' | 'site_settings' | 'emails'>, Record<string, any>> = {
   articles: {
     title: '',
     slug: '',
@@ -405,6 +414,7 @@ export const CmsTab: React.FC = () => {
     faq: <HelpCircle className="w-3.5 h-3.5" />,
     milestones: <MilestoneIcon className="w-3.5 h-3.5" />,
     partners: <Building2 className="w-3.5 h-3.5" />,
+    emails: <Mail className="w-3.5 h-3.5" />,
     contacts: <Mail className="w-3.5 h-3.5" />,
   };
 
@@ -696,7 +706,7 @@ export const CmsTab: React.FC = () => {
             </div>
 
             <div>
-              <label className={labelCls}>Site web</label>
+              <label className={labelCls}>Site web (référence interne uniquement)</label>
               <input className={inputCls} value={editing.website_url} onChange={(e) => setEditing({ ...editing, website_url: e.target.value })} />
             </div>
             <div>
@@ -887,6 +897,8 @@ export const CmsTab: React.FC = () => {
         const pt = item as CmsPartner;
         return { title: pt.name || '', sub: pt.category_display || pt.category || '', flagField: 'is_active', flagVal: pt.is_active };
       }
+      case 'emails':
+        return { title: (item as CmsEmailCampaign).subject || '', sub: '', flagField: '', flagVal: false };
       case 'contacts': {
         const c = item as CmsContact;
         return { title: `${c.subject || ''} — ${c.name || ''} (${c.email || ''})`, sub: (c.message || '').slice(0, 120), flagField: 'is_addressed', flagVal: c.is_addressed };
@@ -919,7 +931,7 @@ export const CmsTab: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              const template = { ...EMPTY_TEMPLATES[section as Exclude<CmsSection, 'contacts' | 'site_settings'>] };
+              const template = { ...EMPTY_TEMPLATES[section as Exclude<CmsSection, 'contacts' | 'site_settings' | 'emails'>] };
               setIsCreating(true);
               setEditing(template);
               resetPartnerLogoUpload(null);
@@ -995,6 +1007,12 @@ export const CmsTab: React.FC = () => {
 
       {loading || loadedSection !== section ? (
         <div className="py-10 text-center text-xs text-slate-500">Chargement des contenus...</div>
+      ) : section === 'emails' ? (
+        <EmailCampaignStudio
+          campaigns={items as CmsEmailCampaign[]}
+          onRefresh={() => fetchItems('emails')}
+          onFeedback={setFeedback}
+        />
       ) : section === 'site_settings' && siteSettingsForm ? (
         <form onSubmit={handleSaveSiteSettings} className="space-y-6">
           <div className="p-5 rounded-2xl border border-slate-200 bg-[#F7FAFC] space-y-3">

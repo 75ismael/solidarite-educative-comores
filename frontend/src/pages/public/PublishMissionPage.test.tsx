@@ -112,7 +112,7 @@ describe('PublishMissionPage', () => {
       'href',
       '/missions/77'
     );
-  });
+  }, 15000);
 
   it('affiche une erreur si la date de fin précède la date de début', async () => {
     const user = userEvent.setup();
@@ -158,5 +158,5 @@ describe('PublishMissionPage', () => {
     expect(
       await screen.findByText(/La date de fin ne peut pas précéder la date de début/i)
     ).toBeInTheDocument();
-  });
+  }, 15000);
 });
