@@ -1,9 +1,12 @@
+from django.db.models import Count, Q
 from django.http import HttpResponse
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdminOrCoordinator
 from apps.core.pdf import generate_volunteer_certificate_pdf
+from apps.core.throttling import WriteOnlyScopedRateThrottle
 from apps.matching.models import Pairing
 from apps.sessions_track.models import TutoringSession
 from .models import VolunteerProfile, PublicMission, MissionApplication
@@ -66,46 +69,64 @@ class VolunteerProfileDetailView(generics.RetrieveUpdateAPIView):
         if old_status != VolunteerProfile.VerificationStatus.VERIFIED and should_be_verified:
             send_volunteer_verified_notification(profile)
 
+def _is_mission_manager(user) -> bool:
+    return bool(
+        user
+        and user.is_authenticated
+        and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
+    )
+
+
 class IsMissionManagerOrReadOnly(permissions.BasePermission):
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
             return True
-        user = request.user
-        return bool(
-            user
-            and user.is_authenticated
-            and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
-        )
+        return _is_mission_manager(request.user)
 
 
 class PublicMissionListView(generics.ListCreateAPIView):
     serializer_class = PublicMissionSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, WriteOnlyScopedRateThrottle]
+    throttle_scope = 'public_submit'
 
     def get_queryset(self):
         user = self.request.user
         include_inactive = self.request.query_params.get('include_inactive') in ('1', 'true')
-        is_manager = bool(
-            user
-            and user.is_authenticated
-            and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
-        )
-        if is_manager and include_inactive:
-            return PublicMission.objects.all()
-        return PublicMission.objects.filter(status=PublicMission.Status.OPEN)
+        qs = PublicMission.objects.select_related('subject', 'creator').annotate(
+            applications_count_annotated=Count('applications')
+        ).order_by('-created_at', '-id')
+        if _is_mission_manager(user) and include_inactive:
+            return qs
+        return qs.filter(status=PublicMission.Status.OPEN)
 
     def perform_create(self, serializer):
-        if self.request.user.is_authenticated:
-            mission = serializer.save(creator=self.request.user)
-        else:
-            mission = serializer.save()
+        user = self.request.user
+        is_mgr = _is_mission_manager(user)
+        save_kwargs = {}
+        if user and user.is_authenticated:
+            save_kwargs['creator'] = user
+        if not is_mgr:
+            # Toute soumission publique passe par une file de modération avant publication.
+            save_kwargs['status'] = PublicMission.Status.PENDING
+        mission = serializer.save(**save_kwargs)
         send_public_mission_confirmation(mission)
 
 
 class PublicMissionDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = PublicMission.objects.all()
     serializer_class = PublicMissionSerializer
     permission_classes = [IsMissionManagerOrReadOnly]
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = PublicMission.objects.select_related('subject', 'creator').annotate(
+            applications_count_annotated=Count('applications')
+        ).order_by('-created_at', '-id')
+        if _is_mission_manager(user):
+            return qs
+        if user and user.is_authenticated:
+            return qs.filter(Q(status=PublicMission.Status.OPEN) | Q(creator=user))
+        return qs.filter(status=PublicMission.Status.OPEN)
 
 class MissionApplicationListCreateView(generics.ListCreateAPIView):
     serializer_class = MissionApplicationSerializer

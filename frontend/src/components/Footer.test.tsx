@@ -61,7 +61,7 @@ describe('Footer', () => {
 
     expect(screen.getByRole('navigation', { name: /Navigation association/i })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: /Agir avec JeMentore/i })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: /Éthique et transparence/i })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: /Éthique et protection/i })).toBeInTheDocument();
 
     expect(screen.getByRole('link', { name: /Devenir mentor bénévole/i })).toHaveAttribute(
       'href',

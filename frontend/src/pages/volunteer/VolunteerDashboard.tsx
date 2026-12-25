@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
+import { notifyError, notifySuccess } from '../../utils/errorBus';
 import { downloadApiPdf } from '../../utils/downloadPdf';
 import { Pairing, TutoringSession, VolunteerProfile } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -38,6 +39,25 @@ import {
   Download,
 } from 'lucide-react';
 
+const SESSION_ISSUE_OPTIONS = [
+  { code: 'CONNECTIVITY', label: 'Connexion internet / réseau instable' },
+  { code: 'POWER_OUTAGE', label: "Coupure d'électricité" },
+  { code: 'AUDIO_VIDEO', label: 'Problème audio / micro / caméra' },
+  { code: 'STUDENT_ABSENT_OR_LATE', label: "Retard ou absence de l'élève" },
+  { code: 'MISSING_MATERIALS', label: 'Manque de manuels, cahiers ou supports' },
+  { code: 'MOTIVATION_OR_BEHAVIOR', label: 'Difficulté de concentration ou motivation' },
+  { code: 'SCHEDULE_CONFLICT', label: "Difficulté d'emploi du temps / créneau" },
+  { code: 'SAFEGUARDING_CONCERN', label: 'Situation sensible nécessitant un suivi' },
+] as const;
+
+const SESSION_POSITIVE_OPTIONS = [
+  { code: 'GOOD_PREPARATION', label: 'Élève préparé et exercices faits' },
+  { code: 'PARENT_SUPPORT', label: 'Bonne implication des parents / famille' },
+  { code: 'CLEAR_TOOLS', label: 'Supports et outils numériques adaptés' },
+  { code: 'GOOD_PROGRESS', label: 'Progrès nets observés' },
+  { code: 'SMOOTH_SCHEDULE', label: 'Créneau horaire bien adapté' },
+] as const;
+
 type TabType = 'overview' | 'students' | 'sessions' | 'toolkit' | 'certificate';
 
 export const VolunteerDashboard: React.FC = () => {
@@ -70,6 +90,11 @@ export const VolunteerDashboard: React.FC = () => {
     understanding_level: 3,
     remaining_difficulties: '',
     next_steps: '',
+    encountered_issues: [] as string[],
+    mentoring_positives: [] as string[],
+    improvement_suggestions: '',
+    liaison_note_updated: false,
+    liaison_note_message: '',
   });
 
   // Modal Consultation Compte Rendu
@@ -144,10 +169,23 @@ export const VolunteerDashboard: React.FC = () => {
       });
       setProfile(res.data);
     } catch (err) {
-      alert("Erreur lors de la mise à jour de la disponibilité.");
+      notifyError(err, "Erreur lors de la mise à jour de la disponibilité.");
     } finally {
       setUpdatingAvailability(false);
     }
+  };
+
+  const toggleReportListChoice = (
+    field: 'encountered_issues' | 'mentoring_positives',
+    code: string
+  ) => {
+    setReportForm((prev) => {
+      const current = prev[field];
+      const next = current.includes(code)
+        ? current.filter((item) => item !== code)
+        : [...current, code];
+      return { ...prev, [field]: next };
+    });
   };
 
   const handleReportSubmit = async (e: React.FormEvent) => {
@@ -168,10 +206,16 @@ export const VolunteerDashboard: React.FC = () => {
         understanding_level: 3,
         remaining_difficulties: '',
         next_steps: '',
+        encountered_issues: [],
+        mentoring_positives: [],
+        improvement_suggestions: '',
+        liaison_note_updated: false,
+        liaison_note_message: '',
       });
+      notifySuccess('Évaluation enregistrée et transmise à la coordination.');
       fetchData();
     } catch (err) {
-      alert("Erreur lors de l'enregistrement du compte rendu.");
+      notifyError(err, "Erreur lors de l'enregistrement du compte rendu.");
     } finally {
       setSubmittingReport(false);
     }
@@ -200,7 +244,7 @@ export const VolunteerDashboard: React.FC = () => {
       });
       fetchData();
     } catch (err) {
-      alert("Erreur lors de la planification de la séance.");
+      notifyError(err, "Erreur lors de la planification de la séance.");
     } finally {
       setSubmittingSchedule(false);
     }
@@ -219,7 +263,7 @@ export const VolunteerDashboard: React.FC = () => {
       setCancellationReason('');
       fetchData();
     } catch (err) {
-      alert("Erreur lors de l'annulation de la séance.");
+      notifyError(err, "Erreur lors de l'annulation de la séance.");
     } finally {
       setSubmittingCancel(false);
     }
@@ -1522,6 +1566,104 @@ export const VolunteerDashboard: React.FC = () => {
                   />
                 </div>
 
+                {/* Problèmes rencontrés (remontés automatiquement aux admins) */}
+                <div className="p-3.5 rounded-2xl bg-[#FFF4F1]/80 border border-[#F26B4F]/30 space-y-2">
+                  <label className="block font-bold text-[#D95338]">
+                    Problèmes rencontrés pendant le cours (cochez si besoin)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {SESSION_ISSUE_OPTIONS.map((opt) => {
+                      const checked = reportForm.encountered_issues.includes(opt.code);
+                      return (
+                        <label
+                          key={opt.code}
+                          className={`flex items-start gap-2 p-2 rounded-xl border text-[11px] cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-white border-[#D95338] text-[#12355B] font-semibold'
+                              : 'bg-white/70 border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleReportListChoice('encountered_issues', opt.code)}
+                            className="mt-0.5 rounded border-slate-300 text-[#D95338]"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Points positifs & amélioration du mentorat */}
+                <div className="p-3.5 rounded-2xl bg-[#EAF7F8]/70 border border-[#0E7C86]/25 space-y-2.5">
+                  <label className="block font-bold text-[#0A6B74]">
+                    Ce qui aide au bon fonctionnement du mentorat
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {SESSION_POSITIVE_OPTIONS.map((opt) => {
+                      const checked = reportForm.mentoring_positives.includes(opt.code);
+                      return (
+                        <label
+                          key={opt.code}
+                          className={`flex items-start gap-2 p-2 rounded-xl border text-[11px] cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-white border-[#0E7C86] text-[#12355B] font-semibold'
+                              : 'bg-white/70 border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleReportListChoice('mentoring_positives', opt.code)}
+                            className="mt-0.5 rounded border-slate-300 text-[#0E7C86]"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-[#12355B] mb-1">
+                      Suggestions pour améliorer le mentorat (l&apos;équipe admin en prendra note)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="Ex : Besoin de fiches PDF de 3ème, prévenir les parents d'un changement d'horaire..."
+                      value={reportForm.improvement_suggestions}
+                      onChange={(e) => setReportForm({ ...reportForm, improvement_suggestions: e.target.value })}
+                      className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-[#12355B] placeholder:text-slate-400 focus:border-[#0E7C86] focus:outline-none resize-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Carnet de liaison intégré */}
+                <div className="p-3.5 rounded-2xl bg-[#F7FAFC] border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#12355B]">
+                      Carnet de liaison (parents &amp; coordination)
+                    </span>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0A6B74] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={reportForm.liaison_note_updated || Boolean(reportForm.liaison_note_message.trim())}
+                        onChange={(e) => setReportForm({ ...reportForm, liaison_note_updated: e.target.checked })}
+                        className="rounded border-slate-300 text-[#0E7C86]"
+                      />
+                      <span>Carnet déjà rempli</span>
+                    </label>
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder="Ou publiez directement un mot dans le carnet de liaison en validant ce bilan (optionnel)..."
+                    value={reportForm.liaison_note_message}
+                    onChange={(e) => setReportForm({ ...reportForm, liaison_note_message: e.target.value })}
+                    className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-[#12355B] placeholder:text-slate-400 focus:border-[#0E7C86] focus:outline-none resize-none"
+                  />
+                </div>
+
                 <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
                   <button
                     type="button"
@@ -1615,6 +1757,39 @@ export const VolunteerDashboard: React.FC = () => {
                   <span className="font-bold text-[#12355B] block mb-1">Prochaines étapes recommandées :</span>
                   <p className="p-3 rounded-xl bg-[#F7FAFC] text-slate-700 leading-relaxed border border-slate-200">
                     {viewingReportSession.report.next_steps}
+                  </p>
+                </div>
+              )}
+
+              {(viewingReportSession.report.encountered_issues_labels?.length || 0) > 0 && (
+                <div className="p-3 rounded-xl bg-[#FFF4F1] border border-[#F26B4F]/30 space-y-1.5">
+                  <span className="font-bold text-[#D95338] block">Problèmes signalés :</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {viewingReportSession.report.encountered_issues_labels?.map((lbl, idx) => (
+                      <span key={idx} className="px-2 py-0.5 rounded-full bg-white border border-[#F26B4F]/35 text-[#12355B] text-[11px] font-semibold">
+                        {lbl}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {viewingReportSession.report.improvement_suggestions && (
+                <div>
+                  <span className="font-bold text-[#12355B] block mb-1">Suggestions pour le mentorat :</span>
+                  <p className="p-3 rounded-xl bg-[#EAF7F8]/60 text-slate-700 leading-relaxed border border-[#0E7C86]/25">
+                    {viewingReportSession.report.improvement_suggestions}
+                  </p>
+                </div>
+              )}
+
+              {viewingReportSession.report.admin_notes && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                  <span className="font-bold text-emerald-800 block">
+                    Note prise par l&apos;équipe ({viewingReportSession.report.admin_follow_up_status_display}) :
+                  </span>
+                  <p className="text-emerald-950 leading-relaxed">
+                    {viewingReportSession.report.admin_notes}
                   </p>
                 </div>
               )}

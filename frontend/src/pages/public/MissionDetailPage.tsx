@@ -311,21 +311,15 @@ export const MissionDetailPage: React.FC = () => {
       apiClient.get(`/cms/testimonials/?mission_id=${missionId}`).catch(() => null),
       apiClient.get('/volunteering/missions/').catch(() => null),
     ]).then(([missionRes, appsRes, testRes, allMissionsRes]) => {
-      // 1. Mission courante
-      if (missionRes?.data) {
-        setMission(missionRes.data);
-      } else if (DEMO_MISSIONS[missionId]) {
-        setMission(DEMO_MISSIONS[missionId]);
-      } else if (Object.values(DEMO_MISSIONS).length > 0) {
-        setMission(Object.values(DEMO_MISSIONS)[0]);
-      }
+      // 1. Mission courante (uniquement depuis l'API réelle pour éviter les faux IDs non présents en base)
+      setMission(missionRes?.data ?? null);
 
       // 2. Candidatures
       if (appsRes?.data) {
         const results = Array.isArray(appsRes.data) ? appsRes.data : appsRes.data.results || [];
-        setApplications(results.length > 0 ? results : DEMO_APPLICATIONS);
+        setApplications(results);
       } else {
-        setApplications(DEMO_APPLICATIONS);
+        setApplications([]);
       }
 
       // 3. Témoignages dédiés (CMS)
@@ -336,16 +330,9 @@ export const MissionDetailPage: React.FC = () => {
         setTestimonials(DEMO_TESTIMONIALS);
       }
 
-      // 4. Autres missions qui pourraient intéresser
-      let allMissions: PublicMission[] = [];
-      if (allMissionsRes?.data) {
-        allMissions = extractResults<PublicMission>(allMissionsRes.data);
-      }
-      if (!allMissions || allMissions.length === 0) {
-        allMissions = Object.values(DEMO_MISSIONS);
-      }
-      const others = allMissions.filter(m => String(m.id) !== String(missionId));
-      setRelatedMissions(others.length > 0 ? others : Object.values(DEMO_MISSIONS).filter(m => String(m.id) !== String(missionId)));
+      // 4. Autres missions réelles qui pourraient intéresser
+      const allMissions = allMissionsRes?.data ? extractResults<PublicMission>(allMissionsRes.data) : [];
+      setRelatedMissions(allMissions.filter((m) => String(m.id) !== String(missionId)));
     }).finally(() => setLoading(false));
   }, [id]);
 
@@ -417,7 +404,7 @@ export const MissionDetailPage: React.FC = () => {
   }
 
   const mentorsTarget = mission.mentors_needed || 3;
-  const mobilizedCount = applications.length;
+  const mobilizedCount = Math.max(applications.length, mission.applications_count || 0);
   const progressPercent = Math.min(100, Math.round((mobilizedCount / mentorsTarget) * 100));
 
   return (

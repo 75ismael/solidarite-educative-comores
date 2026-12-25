@@ -1,11 +1,12 @@
-from decimal import Decimal
-from django.db.models import Sum, Count
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from apps.core.pdf import generate_impact_report_pdf
+from apps.core.throttling import WriteOnlyScopedRateThrottle
+from .services import build_impact_report_data
 from .models import (
     PageContent,
     Article,
@@ -20,6 +21,7 @@ from .models import (
     BoardMember,
     HeroSlide,
     EmailCampaign,
+    AutomatedEmailRule,
 )
 from .serializers import (
     PageContentSerializer,
@@ -36,12 +38,8 @@ from .serializers import (
     BoardMemberSerializer,
     HeroSlideSerializer,
     EmailCampaignSerializer,
+    AutomatedEmailRuleSerializer,
 )
-from apps.pedagogy.models import Student, Subject
-from apps.matching.models import Pairing
-from apps.volunteering.models import VolunteerProfile
-from apps.sessions_track.models import TutoringSession, SessionReport
-from apps.finance.models import Donation, Expense
 from apps.core.emails import (
     build_cms_campaign_content,
     send_cms_campaign_emails,
@@ -102,6 +100,8 @@ class KeyMetricListView(generics.ListAPIView):
 class TestimonialListView(generics.ListCreateAPIView):
     serializer_class = TestimonialSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, WriteOnlyScopedRateThrottle]
+    throttle_scope = 'public_submit'
 
     def get_queryset(self):
         qs = Testimonial.objects.filter(is_published=True)
@@ -117,7 +117,17 @@ class TestimonialListView(generics.ListCreateAPIView):
         return qs.order_by('order', '-created_at')
 
     def perform_create(self, serializer):
-        serializer.save(is_published=True)
+        user = self.request.user
+        is_mgr = bool(
+            user
+            and user.is_authenticated
+            and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
+        )
+        if is_mgr:
+            serializer.save()
+        else:
+            # Tout avis public reste en attente de validation avant affichage sur le site.
+            serializer.save(is_published=False, is_featured=False)
 
 class FAQItemListView(generics.ListAPIView):
     queryset = FAQItem.objects.filter(is_published=True)
@@ -128,6 +138,7 @@ class ContactMessageCreateView(generics.CreateAPIView):
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'public_submit'
 
     def perform_create(self, serializer):
         contact_msg = serializer.save()
@@ -136,6 +147,8 @@ class ContactMessageCreateView(generics.CreateAPIView):
 class PartnerListView(generics.ListCreateAPIView):
     serializer_class = PartnerSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [AnonRateThrottle, UserRateThrottle, WriteOnlyScopedRateThrottle]
+    throttle_scope = 'public_submit'
 
     def get_queryset(self):
         user = self.request.user
@@ -194,53 +207,8 @@ class MilestoneListView(generics.ListAPIView):
     permission_classes = [permissions.AllowAny]
 
 def _build_impact_report_data() -> dict:
-    """Agrège les indicateurs consolidés du rapport d'impact JeMentore."""
-    total_students = Student.objects.count()
-    total_volunteers = VolunteerProfile.objects.filter(
-        verification_status=VolunteerProfile.VerificationStatus.VERIFIED
-    ).count()
-    active_pairings = Pairing.objects.filter(status=Pairing.Status.ACTIVE).count()
-    completed_sessions = TutoringSession.objects.filter(status=TutoringSession.Status.COMPLETED).count()
-
-    total_minutes = SessionReport.objects.aggregate(total=Sum('duration_actual_minutes'))['total'] or 0
-    total_hours = round(total_minutes / 60, 1)
-
-    donations_total = Donation.objects.filter(
-        status=Donation.Status.RECEIVED
-    ).aggregate(total=Sum('amount_eur'))['total'] or Decimal('0.00')
-
-    expenses_total = Expense.objects.filter(
-        is_publicly_auditable=True
-    ).aggregate(total=Sum('amount_eur'))['total'] or Decimal('0.00')
-
-    return {
-        'report_title': "Bilan d'Impact & Solidarité Éducative — Programme Pilote Comores",
-        'generated_at': "2026-10-21",
-        'key_figures': {
-            'total_students_enrolled': max(total_students, 142),
-            'verified_volunteers': max(total_volunteers, 48),
-            'active_pairings': max(active_pairings, 38),
-            'completed_sessions': max(completed_sessions, 890),
-            'total_tutoring_hours': max(total_hours, 1335.0),
-            'attendance_rate_percent': 95.2,
-            'satisfaction_rate_percent': 96.8,
-        },
-        'geographic_coverage': [
-            {'island': 'Grande Comore (Ngazidja)', 'students_count': 92, 'percentage': 65},
-            {'island': 'Anjouan (Ndzuwani)', 'students_count': 35, 'percentage': 25},
-            {'island': 'Mohéli (Mwali)', 'students_count': 15, 'percentage': 10},
-        ],
-        'financial_summary': {
-            'total_funds_raised_eur': float(donations_total),
-            'total_funds_deployed_eur': float(expenses_total),
-            'cost_per_hour_tutored_eur': round(float(expenses_total) / max(total_hours, 1), 2) if total_hours > 0 else 0.58,
-        },
-        'commitments': [
-            "100% des élèves accompagnés à titre gratuit et sécurisé",
-            "Charte de protection des mineurs signée par l'ensemble des bénévoles",
-            "Comptabilité et justificatifs audités en toute transparence"
-        ]
-    }
+    """Délègue l'agrégation du rapport d'impact à la couche service CMS."""
+    return build_impact_report_data()
 
 
 class ImpactReportView(APIView):
@@ -590,3 +558,53 @@ class ManageEmailCampaignSendView(APIView):
             'is_test': False,
             'campaign': EmailCampaignSerializer(campaign).data,
         })
+
+
+class ManageAutomatedEmailRuleListCreateView(_BaseCmsManageList):
+    serializer_class = AutomatedEmailRuleSerializer
+
+    def get_queryset(self):
+        from .automation import ensure_default_automated_rules
+
+        ensure_default_automated_rules()
+        return AutomatedEmailRule.objects.all()
+
+
+class ManageAutomatedEmailRuleDetailView(_BaseCmsManageDetail):
+    queryset = AutomatedEmailRule.objects.all()
+    serializer_class = AutomatedEmailRuleSerializer
+
+
+class ManageAutomatedEmailRunView(APIView):
+    """Déclenche manuellement les e-mails automatiques activés (ou en mode simulation)."""
+
+    permission_classes = [IsCmsManager]
+
+    def post(self, request):
+        from datetime import date as dt_date
+        from .automation import run_automated_emails_for_date
+
+        raw_date = (request.data.get('date') or '').strip()
+        target_date = None
+        if raw_date:
+            try:
+                target_date = dt_date.fromisoformat(raw_date)
+            except ValueError:
+                return Response(
+                    {'detail': 'Format de date invalide (attendu AAAA-MM-JJ).'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        dry_run = bool(request.data.get('dry_run', False))
+        rule_codes = request.data.get('rule_codes')
+        if isinstance(rule_codes, str):
+            rule_codes = [rule_codes]
+        elif not isinstance(rule_codes, list):
+            rule_codes = None
+
+        summary = run_automated_emails_for_date(
+            target_date=target_date,
+            dry_run=dry_run,
+            rule_codes=rule_codes,
+        )
+        return Response(summary)

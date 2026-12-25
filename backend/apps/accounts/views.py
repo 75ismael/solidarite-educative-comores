@@ -131,6 +131,7 @@ def _register_trusted_device(user, device_id, request):
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_scope = 'auth'
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -207,6 +208,7 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -224,6 +226,7 @@ class RegisterView(generics.CreateAPIView):
 
 class ConfirmEmailView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         token_val = (request.data.get('token') or '').strip()
@@ -288,6 +291,7 @@ class ConfirmEmailView(APIView):
 
 class ResendConfirmationView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
@@ -324,6 +328,7 @@ class ResendConfirmationView(APIView):
 
 class VerifyOTPView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'otp'
 
     def post(self, request):
         otp_token = (request.data.get('otp_token') or '').strip()
@@ -397,6 +402,10 @@ class VerifyOTPView(APIView):
 
 class ResendOTPView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'otp'
+
+    RESEND_COOLDOWN_SECONDS = 30
+    MAX_RECENT_OTPS = 5
 
     def post(self, request):
         otp_token = (request.data.get('otp_token') or '').strip()
@@ -417,6 +426,32 @@ class ResendOTPView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        now = timezone.now()
+        elapsed = (now - prev_otp.created_at).total_seconds()
+        if elapsed < self.RESEND_COOLDOWN_SECONDS:
+            wait_seconds = max(1, int(self.RESEND_COOLDOWN_SECONDS - elapsed))
+            return Response(
+                {
+                    'detail': f'Veuillez patienter encore {wait_seconds} seconde(s) avant de demander un nouveau code.',
+                    'code': 'OTP_COOLDOWN',
+                    'retry_after_seconds': wait_seconds,
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+        recent_count = LoginOTP.objects.filter(
+            user=prev_otp.user,
+            created_at__gte=now - timedelta(minutes=15),
+        ).count()
+        if recent_count >= self.MAX_RECENT_OTPS:
+            return Response(
+                {
+                    'detail': 'Trop de codes demandés récemment. Veuillez patienter quelques minutes avant de vous reconnecter.',
+                    'code': 'OTP_RESEND_LIMIT',
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
         new_otp, otp_minutes = _issue_login_otp(
             prev_otp.user,
             device_id or prev_otp.device_id,
@@ -434,6 +469,7 @@ class ResendOTPView(APIView):
 
 class CheckEmailView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
@@ -455,6 +491,7 @@ class CheckEmailView(APIView):
 
 class PasswordResetRequestView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         email = (request.data.get('email') or '').strip().lower()
@@ -486,6 +523,7 @@ class PasswordResetRequestView(APIView):
 
 class PasswordResetConfirmView(APIView):
     permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
 
     def post(self, request):
         token_val = (request.data.get('token') or '').strip()
@@ -688,6 +726,7 @@ class ContactChangePendingListView(APIView):
 class ContactChangeRequestView(APIView):
     """Initie une modification d'e-mail ou de numéro de téléphone et envoie un code à 6 chiffres."""
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'otp'
 
     def post(self, request):
         user = request.user
@@ -779,6 +818,7 @@ class ContactChangeRequestView(APIView):
 class ContactChangeConfirmView(APIView):
     """Vérifie le code à 6 chiffres et applique enfin la nouvelle adresse e-mail ou le nouveau numéro."""
     permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = 'otp'
 
     def post(self, request):
         user = request.user

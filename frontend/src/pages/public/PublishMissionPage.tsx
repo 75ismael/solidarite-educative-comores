@@ -143,6 +143,7 @@ export const PublishMissionPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [success, setSuccess] = useState(false);
   const [createdId, setCreatedId] = useState<number | null>(null);
+  const [createdStatus, setCreatedStatus] = useState<string>('OPEN');
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
@@ -300,6 +301,7 @@ export const PublishMissionPage: React.FC = () => {
 
       const res = await apiClient.post('/volunteering/missions/', payload);
       setCreatedId(res.data.id);
+      setCreatedStatus(res.data.status || 'OPEN');
       setSuccess(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: unknown) {
@@ -351,10 +353,12 @@ export const PublishMissionPage: React.FC = () => {
 
               <div className="space-y-2">
                 <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B]">
-                  Mission publiée !
+                  {createdStatus === 'PENDING' ? 'Mission enregistrée !' : 'Mission publiée !'}
                 </h1>
                 <p className="text-slate-600 text-sm leading-relaxed">
-                  Votre appel à bénévoles est désormais enregistré sur JeMentore. Notre équipe de coordination le relit sous 24h pour maximiser sa visibilité.
+                  {createdStatus === 'PENDING'
+                    ? 'Votre appel à bénévoles est enregistré et transmis à notre équipe de coordination. Il sera mis en ligne dès validation (sous 24h).'
+                    : 'Votre appel à bénévoles est désormais enregistré sur JeMentore. Notre équipe de coordination le relit sous 24h pour maximiser sa visibilité.'}
                 </p>
               </div>
 
@@ -373,7 +377,7 @@ export const PublishMissionPage: React.FC = () => {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                {createdId && (
+                {createdId && createdStatus !== 'PENDING' && (
                   <Link
                     to={`/missions/${createdId}`}
                     className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-sm shadow-md transition-all"
@@ -1305,7 +1309,7 @@ export const PublishMissionPage: React.FC = () => {
                         charte éthique et de protection des mineurs
                       </Link>{' '}
                       et de notre{' '}
-                      <Link to="/transparence" className="text-[#0A6B74] font-bold underline">
+                      <Link to="/charte-ethique" className="text-[#0A6B74] font-bold underline">
                         politique de confidentialité
                       </Link>
                       .

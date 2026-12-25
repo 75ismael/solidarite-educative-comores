@@ -45,10 +45,16 @@ function renderLoginPage(initialEntry = '/login') {
 
 describe('LoginPage OTP & Connexion', () => {
   beforeEach(() => {
-    const storage = createMemoryStorage();
-    vi.stubGlobal('localStorage', storage);
+    const local = createMemoryStorage();
+    const session = createMemoryStorage();
+    vi.stubGlobal('localStorage', local);
+    vi.stubGlobal('sessionStorage', session);
     Object.defineProperty(window, 'localStorage', {
-      value: storage,
+      value: local,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'sessionStorage', {
+      value: session,
       configurable: true,
     });
     vi.restoreAllMocks();
@@ -106,6 +112,7 @@ describe('LoginPage OTP & Connexion', () => {
     expect(await screen.findByText('Vérification de sécurité')).toBeInTheDocument();
     expect(screen.getByText(/Confirmer ce nouvel appareil/i)).toBeInTheDocument();
     expect(localStorage.getItem('access_token')).toBeNull();
+    expect(sessionStorage.getItem('access_token')).toBeNull();
 
     expect(postSpy).toHaveBeenCalledWith(
       '/auth/login/',
@@ -132,8 +139,9 @@ describe('LoginPage OTP & Connexion', () => {
       trust_device: true,
       remember_me: false,
     });
-    expect(localStorage.getItem('access_token')).toBe('access-jwt');
-    expect(localStorage.getItem('refresh_token')).toBe('refresh-jwt');
+    expect(sessionStorage.getItem('access_token')).toBe('access-jwt');
+    expect(sessionStorage.getItem('refresh_token')).toBe('refresh-jwt');
+    expect(localStorage.getItem('access_token')).toBeNull();
   });
 
   it("affiche le message d'erreur si le code OTP est incorrect et permet le renvoi après expiration du délai", async () => {
@@ -252,12 +260,13 @@ describe('LoginPage OTP & Connexion', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Lien de confirmation renvoyé.');
   });
 
-  it('connecte directement un appareil déjà de confiance sans demander de code OTP', async () => {
+  it('connecte directement un appareil déjà de confiance sans demander de code OTP et respecte remember_me', async () => {
     const user = userEvent.setup();
     vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
       data: {
         access: 'direct-access',
         refresh: 'direct-refresh',
+        remember_me: true,
         user: {
           id: 2,
           username: 'coord',

@@ -184,39 +184,10 @@ export const ImpactReportPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. Bilan Financier & Efficience */}
-        <div className="space-y-3">
-          <h3 className="font-bold text-sm uppercase tracking-wider text-slate-700">
-            3. Efficience des Ressources & Modèle Économique Solidaire
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-xl border border-slate-200 space-y-1">
-              <span className="text-slate-500 font-medium">Fonds collectés (Dons)</span>
-              <div className="text-xl font-bold text-brand-blue">
-                {data?.financial_summary.total_funds_raised_eur.toLocaleString('fr-FR')} €
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-slate-200 space-y-1">
-              <span className="text-slate-500 font-medium">Fonds engagés sur le terrain</span>
-              <div className="text-xl font-bold text-slate-800">
-                {data?.financial_summary.total_funds_deployed_eur.toLocaleString('fr-FR')} €
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-slate-200 space-y-1">
-              <span className="text-slate-500 font-medium">Coût moyen de soutien par heure</span>
-              <div className="text-xl font-bold text-teal-700">
-                {data?.financial_summary.cost_per_hour_tutored_eur} € / h
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4. Engagements éthiques garantis */}
+        {/* 3. Engagements éthiques garantis */}
         <div className="space-y-3 pt-2 border-t border-slate-100">
           <h3 className="font-bold text-sm uppercase tracking-wider text-slate-700">
-            4. Garanties & Engagements Institutionnels
+            3. Garanties & Engagements Institutionnels
           </h3>
           <ul className="space-y-2 text-xs text-slate-600">
             {data?.commitments.map((c, i) => (

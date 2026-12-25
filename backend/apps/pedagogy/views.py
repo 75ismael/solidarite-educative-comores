@@ -1,4 +1,5 @@
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from .models import Subject, Student, SupportRequest, LearningObjective
 from .serializers import (
@@ -99,17 +100,64 @@ class SupportRequestDetailView(generics.RetrieveUpdateAPIView):
             return SupportRequest.objects.all()
         return SupportRequest.objects.filter(requested_by=user)
 
+def _filter_objectives_queryset(user, base_qs):
+    if (
+        user.role in ['TECH', 'ADMIN', 'COORDINATOR', 'SAFEGUARDING_OFFICER']
+        or user.is_staff
+        or user.is_superuser
+    ):
+        return base_qs
+    if user.role == 'VOLUNTEER':
+        return base_qs.filter(student__pairings__volunteer=user).distinct()
+    if user.role in ['PARENT', 'TEACHER']:
+        return base_qs.filter(student__parent=user)
+    return LearningObjective.objects.none()
+
+
 class LearningObjectiveListCreateView(generics.ListCreateAPIView):
     serializer_class = LearningObjectiveSerializer
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        qs = LearningObjective.objects.select_related('student', 'subject')
         student_id = self.request.query_params.get('student_id')
         if student_id:
-            return LearningObjective.objects.filter(student_id=student_id)
-        return LearningObjective.objects.all()
+            qs = qs.filter(student_id=student_id)
+        return _filter_objectives_queryset(self.request.user, qs)
+
+    def perform_create(self, serializer):
+        student = serializer.validated_data.get('student')
+        user = self.request.user
+        is_staff = (
+            user.role in ['TECH', 'ADMIN', 'COORDINATOR']
+            or user.is_staff
+            or user.is_superuser
+        )
+        is_parent = student and student.parent_id == user.id
+        is_assigned_volunteer = student and student.pairings.filter(volunteer=user).exists()
+        if not (is_staff or is_parent or is_assigned_volunteer):
+            raise PermissionDenied("Vous n'êtes pas autorisé à définir un objectif pour cet élève.")
+        serializer.save()
+
 
 class LearningObjectiveDetailView(generics.RetrieveUpdateAPIView):
-    queryset = LearningObjective.objects.all()
     serializer_class = LearningObjectiveSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        qs = LearningObjective.objects.select_related('student', 'subject')
+        return _filter_objectives_queryset(self.request.user, qs)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        student = serializer.instance.student
+        is_staff = (
+            user.role in ['TECH', 'ADMIN', 'COORDINATOR']
+            or user.is_staff
+            or user.is_superuser
+        )
+        is_parent = student.parent_id == user.id
+        is_assigned_volunteer = student.pairings.filter(volunteer=user).exists()
+        if not (is_staff or is_parent or is_assigned_volunteer):
+            raise PermissionDenied("Vous n'êtes pas autorisé à modifier cet objectif.")
+        serializer.save()

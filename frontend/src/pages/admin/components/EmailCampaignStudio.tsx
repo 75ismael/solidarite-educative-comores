@@ -7,6 +7,7 @@ import {
   EMAIL_PRESET_TEMPLATES,
   EmailPresetTemplate,
 } from './emailCampaignPresets';
+import { AutomatedEmailsPanel } from './AutomatedEmailsPanel';
 import {
   CheckCircle2,
   Edit3,
@@ -492,6 +493,9 @@ export const EmailCampaignStudio: React.FC<EmailCampaignStudioProps> = ({
           />
         </div>
       )}
+
+      {/* Automatisations opt-in (Anniversaires, Noël, Ramadan, Pâques...) */}
+      <AutomatedEmailsPanel onFeedback={onFeedback} />
 
       {/* Liste des campagnes et modèles enregistrés */}
       {campaigns.length === 0 ? (

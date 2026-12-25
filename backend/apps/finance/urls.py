@@ -1,6 +1,5 @@
 from django.urls import path
 from .views import (
-    TransparencyOverviewView,
     DonationListCreateView,
     DonationDetailView,
     ExpenseListCreateView,
@@ -10,7 +9,6 @@ from .views import (
 )
 
 urlpatterns = [
-    path('transparency/', TransparencyOverviewView.as_view(), name='transparency_overview'),
     path('donations/', DonationListCreateView.as_view(), name='donation_list_create'),
     path('donations/<int:pk>/', DonationDetailView.as_view(), name='donation_detail'),
     path('expenses/', ExpenseListCreateView.as_view(), name='expense_list_create'),

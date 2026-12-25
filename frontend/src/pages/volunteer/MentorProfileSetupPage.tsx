@@ -894,7 +894,7 @@ export const MentorProfileSetupPage: React.FC = () => {
                     charte éthique et de protection des mineurs
                   </Link>{' '}
                   ainsi que notre{' '}
-                  <Link to="/transparence" className="text-[#0A6B74] font-bold underline">
+                  <Link to="/charte-ethique" className="text-[#0A6B74] font-bold underline">
                     politique de confidentialité
                   </Link>
                   .

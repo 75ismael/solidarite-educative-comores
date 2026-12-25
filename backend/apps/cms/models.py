@@ -163,7 +163,7 @@ class Partner(models.Model):
         upload_to='partners/',
         blank=True,
         null=True,
-        help_text="Importez directement le logo (PNG, JPG, WebP ou SVG) ou renseignez une URL ci-dessous."
+        help_text="Importez directement le logo (PNG, JPG ou WebP, max 5 Mo) ou renseignez une URL ci-dessous."
     )
     logo_url = models.URLField('URL du logo ou visuel', blank=True)
     website_url = models.URLField('Lien officiel du site web', blank=True)
@@ -616,3 +616,97 @@ class EmailCampaign(models.Model):
                 }
 
         return list(recipients_by_email.values())
+
+
+class AutomatedEmailRule(models.Model):
+    """
+    Règle d'envoi automatique optionnel (activable/désactivable à la demande)
+    pour les anniversaires, Noël et fêtes calendaires ou religieuses (Ramadan, Pâques, Aïd...).
+    """
+
+    class TriggerType(models.TextChoices):
+        BIRTHDAY = 'BIRTHDAY', 'Anniversaire du membre (date de naissance)'
+        FIXED_DATE = 'FIXED_DATE', 'Date fixe annuelle (jour/mois)'
+        CUSTOM_DATE = 'CUSTOM_DATE', 'Date variable / fête (jour/mois/année)'
+
+    code = models.SlugField('Identifiant unique', max_length=60, unique=True)
+    name = models.CharField('Nom de la règle', max_length=120)
+    trigger_type = models.CharField(
+        'Type de déclenchement',
+        max_length=20,
+        choices=TriggerType.choices,
+        default=TriggerType.CUSTOM_DATE,
+    )
+    is_enabled = models.BooleanField(
+        'Activé',
+        default=False,
+        help_text="Si décoché, aucun e-mail automatique n'est envoyé pour cette occasion.",
+    )
+    fixed_month = models.PositiveSmallIntegerField('Mois fixe (1-12)', null=True, blank=True)
+    fixed_day = models.PositiveSmallIntegerField('Jour fixe (1-31)', null=True, blank=True)
+    scheduled_date = models.DateField(
+        'Date programmée (fêtes variables)',
+        null=True,
+        blank=True,
+        help_text='Ex. début du Ramadan, Aïd el-Fitr, Aïd el-Adha, Pâques...',
+    )
+    category = models.CharField(
+        'Catégorie',
+        max_length=30,
+        choices=EmailCampaign.Category.choices,
+        default=EmailCampaign.Category.EVENT,
+    )
+    audience = models.CharField(
+        'Public cible',
+        max_length=30,
+        choices=EmailCampaign.Audience.choices,
+        default=EmailCampaign.Audience.ALL_ACTIVE,
+    )
+    subject = models.CharField('Objet de l’e-mail', max_length=200)
+    preheader = models.CharField('Texte d’aperçu (preheader)', max_length=200, blank=True)
+    greeting = models.CharField('Salutation', max_length=160, default='Bonjour {prenom},')
+    intro_body = models.TextField('Message principal')
+    highlight_items = models.TextField('Encadré informations clés (optionnel)', blank=True)
+    cta_label = models.CharField('Texte du bouton (optionnel)', max_length=120, blank=True)
+    cta_url = models.CharField('Lien du bouton (URL ou /route)', max_length=500, blank=True)
+    outro_body = models.TextField('Conclusion (optionnel)', blank=True)
+    signature = models.CharField('Signature', max_length=160, default="L'équipe JeMentore (jementore.fr)")
+    last_sent_at = models.DateTimeField('Dernier envoi', null=True, blank=True)
+    last_sent_count = models.PositiveIntegerField('Derniers destinataires notifiés', default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Règle d’e-mail automatique'
+        verbose_name_plural = 'Règles d’e-mails automatiques'
+        ordering = ['trigger_type', 'fixed_month', 'fixed_day', 'scheduled_date', 'name']
+
+    def __str__(self):
+        state = 'ON' if self.is_enabled else 'OFF'
+        return f"[{state}] {self.name}"
+
+
+class AutomatedEmailDispatchLog(models.Model):
+    """Journal d'idempotence empêchant tout double envoi pour une même occasion et un même destinataire."""
+
+    rule = models.ForeignKey(
+        AutomatedEmailRule,
+        on_delete=models.CASCADE,
+        related_name='dispatch_logs',
+    )
+    recipient_email = models.EmailField('Destinataire')
+    occurrence_key = models.CharField('Clé d’occurrence (ex: 2026 ou 2026-12-25)', max_length=32)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Journal d’envoi automatique'
+        verbose_name_plural = 'Journaux d’envois automatiques'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['rule', 'recipient_email', 'occurrence_key'],
+                name='uniq_automated_email_occurrence',
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.rule.code} -> {self.recipient_email} ({self.occurrence_key})"

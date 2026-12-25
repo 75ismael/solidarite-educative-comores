@@ -1,16 +1,28 @@
 from pathlib import Path
 import os
 from datetime import timedelta
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-benevolat-comores-dev-key-$!2026-solidarite-educative')
-
+_DEFAULT_DEV_SECRET_KEY = 'django-insecure-benevolat-comores-dev-key-$!2026-solidarite-educative'
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
 
-ALLOWED_HOSTS = ['*']
+SECRET_KEY = os.environ.get('SECRET_KEY') or _DEFAULT_DEV_SECRET_KEY
+if not DEBUG and (not os.environ.get('SECRET_KEY') or SECRET_KEY.startswith('django-insecure-')):
+    raise ImproperlyConfigured(
+        'Une SECRET_KEY sécurisée distincte de la clé de développement est obligatoire lorsque DEBUG=False.'
+    )
+
+_raw_allowed_hosts = os.environ.get('ALLOWED_HOSTS', '').strip()
+if _raw_allowed_hosts:
+    ALLOWED_HOSTS = [h.strip() for h in _raw_allowed_hosts.split(',') if h.strip()]
+elif DEBUG:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]', 'testserver']
+else:
+    ALLOWED_HOSTS = ['jementore.fr', 'www.jementore.fr', 'solidarite-educative.duckdns.org']
 
 # Application definition
 INSTALLED_APPS = [
@@ -30,6 +42,7 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
 
     # Local apps
+    'apps.core',
     'apps.accounts',
     'apps.cms',
     'apps.pedagogy',
@@ -112,7 +125,7 @@ USE_TZ = True
 # Static & Media
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 MEDIA_URL = '/media/'
@@ -128,6 +141,18 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ),
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': os.environ.get('THROTTLE_ANON_RATE', '120/min'),
+        'user': os.environ.get('THROTTLE_USER_RATE', '300/min'),
+        'auth': os.environ.get('THROTTLE_AUTH_RATE', '15/min'),
+        'otp': os.environ.get('THROTTLE_OTP_RATE', '6/min'),
+        'public_submit': os.environ.get('THROTTLE_PUBLIC_SUBMIT_RATE', '10/min'),
+    },
     'EXCEPTION_HANDLER': 'apps.core.exceptions.custom_exception_handler',
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
@@ -148,9 +173,34 @@ SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
-# CORS configuration
-CORS_ALLOW_ALL_ORIGINS = True
+# Sécurité CSRF & CORS pour le domaine de production (et dev Vite local)
+CSRF_TRUSTED_ORIGINS = [
+    'https://jementore.fr',
+    'https://www.jementore.fr',
+    'https://solidarite-educative.duckdns.org',
+]
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS += [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+    ]
+
+_raw_cors_origins = os.environ.get('CORS_ALLOWED_ORIGINS', '').strip()
+if _raw_cors_origins:
+    CORS_ALLOWED_ORIGINS = [o.strip() for o in _raw_cors_origins.split(',') if o.strip()]
+else:
+    CORS_ALLOWED_ORIGINS = list(CSRF_TRUSTED_ORIGINS)
+
+CORS_ALLOW_ALL_ORIGINS = DEBUG and os.environ.get('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('true', '1', 't')
 CORS_ALLOW_CREDENTIALS = True
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+    X_FRAME_OPTIONS = 'DENY'
 
 # Email Configuration
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
@@ -172,17 +222,22 @@ EMAIL_TO_ADMIN = os.getenv('EMAIL_TO_ADMIN', EMAIL_TO_CONTACT)
 EMAIL_TO_TECH = os.getenv('EMAIL_TO_TECH', EMAIL_TO_ADMIN)
 SAFEGUARDING_OFFICER_EMAIL = os.getenv('SAFEGUARDING_OFFICER_EMAIL', EMAIL_TO_ADMIN)
 
-# Sécurité CSRF pour le domaine de production (et dev Vite local)
-CSRF_TRUSTED_ORIGINS = [
-    'https://jementore.fr',
-    'https://www.jementore.fr',
-    'https://solidarite-educative.duckdns.org',
-]
-if DEBUG:
-    CSRF_TRUSTED_ORIGINS += [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-    ]
+# Oracle Cloud Infrastructure — Notifications Service (ONS) pour alertes internes / topics
+OCI_NOTIFICATIONS_ENABLED = os.getenv('OCI_NOTIFICATIONS_ENABLED', 'False').lower() in ('true', '1', 't')
+OCI_REGION = os.getenv('OCI_REGION', 'eu-paris-1')
+OCI_TENANCY_OCID = os.getenv('OCI_TENANCY_OCID', '')
+OCI_USER_OCID = os.getenv('OCI_USER_OCID', '')
+OCI_FINGERPRINT = os.getenv('OCI_FINGERPRINT', '')
+OCI_PRIVATE_KEY_PATH = os.getenv('OCI_PRIVATE_KEY_PATH', '')
+OCI_PRIVATE_KEY_CONTENT = os.getenv('OCI_PRIVATE_KEY_CONTENT', '')
+OCI_KEY_PASS_PHRASE = os.getenv('OCI_KEY_PASS_PHRASE', '')
+OCI_TOPIC_DEFAULT_OCID = os.getenv('OCI_TOPIC_DEFAULT_OCID', '')
+OCI_TOPIC_TECH_OCID = os.getenv('OCI_TOPIC_TECH_OCID', '')
+OCI_TOPIC_SAFEGUARDING_OCID = os.getenv('OCI_TOPIC_SAFEGUARDING_OCID', '')
+OCI_TOPIC_COORDINATION_OCID = os.getenv('OCI_TOPIC_COORDINATION_OCID', '')
+OCI_TOPIC_ADMIN_OCID = os.getenv('OCI_TOPIC_ADMIN_OCID', '')
+
+# Durcissement prod déjà appliqué avec CSRF_TRUSTED_ORIGINS ci-dessus
 
 SITE_URL = os.getenv('SITE_URL', 'https://jementore.fr').rstrip('/')
 EMAIL_LOGO_URL = os.getenv('EMAIL_LOGO_URL', f'{SITE_URL}/logo.png')

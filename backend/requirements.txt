@@ -5,6 +5,7 @@ django-extensions==4.1
 djangorestframework==3.16.1
 djangorestframework_simplejwt==5.5.1
 gunicorn==23.0.0
+oci>=2.135.0
 packaging==26.3
 pillow==11.3.0
 psutil>=5.9.0

@@ -172,4 +172,76 @@ describe('CmsTab', () => {
     );
     expect(await screen.findByText(/3 destinataire\(s\) ciblé\(s\)/i)).toBeInTheDocument();
   });
+
+  it("permet d'activer un e-mail automatique (Noël / Anniversaire / Ramadan)", async () => {
+    (apiClient.get as any).mockImplementation((url: string) => {
+      if (url === '/cms/automated-emails/') {
+        return Promise.resolve({
+          data: [
+            {
+              id: 7,
+              code: 'christmas',
+              name: 'Noël (25 décembre)',
+              trigger_type: 'FIXED_DATE',
+              is_enabled: false,
+              fixed_month: 12,
+              fixed_day: 25,
+              scheduled_date: null,
+              category: 'EVENT',
+              audience: 'ALL_ACTIVE',
+              audience_display: 'Tous les utilisateurs actifs',
+              subject: 'Joyeux Noël !',
+              preheader: '',
+              greeting: 'Bonjour {prenom},',
+              intro_body: 'Belles fêtes.',
+              highlight_items: '',
+              cta_label: '',
+              cta_url: '',
+              outro_body: '',
+              signature: "L'équipe JeMentore",
+              last_sent_at: null,
+              last_sent_count: 0,
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ data: [] });
+    });
+    (apiClient.patch as any).mockResolvedValue({
+      data: {
+        id: 7,
+        code: 'christmas',
+        name: 'Noël (25 décembre)',
+        trigger_type: 'FIXED_DATE',
+        is_enabled: true,
+        fixed_month: 12,
+        fixed_day: 25,
+        scheduled_date: null,
+        category: 'EVENT',
+        audience: 'ALL_ACTIVE',
+        audience_display: 'Tous les utilisateurs actifs',
+        subject: 'Joyeux Noël !',
+        preheader: '',
+        greeting: 'Bonjour {prenom},',
+        intro_body: 'Belles fêtes.',
+        highlight_items: '',
+        cta_label: '',
+        cta_url: '',
+        outro_body: '',
+        signature: "L'équipe JeMentore",
+        last_sent_at: null,
+        last_sent_count: 0,
+      },
+    });
+
+    render(<CmsTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: /E-mails & Campagnes/i }));
+    expect(await screen.findByText('Noël (25 décembre)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Activer$/i }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith('/cms/automated-emails/7/', { is_enabled: true })
+    );
+  });
 });

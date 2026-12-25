@@ -7,7 +7,7 @@ import { apiClient } from '../../api/client';
 
 const mockUpdateUser = vi.fn();
 
-const mockUser = {
+const baseMockUser = {
   id: 5,
   username: 'aminata',
   email: 'aminata@old.km',
@@ -32,9 +32,11 @@ const mockUser = {
   bio: '',
 };
 
+let currentMockUser: any = { ...baseMockUser };
+
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({
-    user: mockUser,
+    user: currentMockUser,
     isAuthenticated: true,
     isLoading: false,
     updateUser: mockUpdateUser,
@@ -44,6 +46,7 @@ vi.mock('../../context/AuthContext', () => ({
 describe('ProfilePage - Vérification modification e-mail et téléphone', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    currentMockUser = { ...baseMockUser };
   });
 
   it("exige un code de vérification avant d'appliquer un nouveau numéro de téléphone ou e-mail", async () => {
@@ -51,7 +54,7 @@ describe('ProfilePage - Vérification modification e-mail et téléphone', () =>
 
     vi.spyOn(apiClient, 'get').mockImplementation((url: string) => {
       if (url === '/auth/me/') {
-        return Promise.resolve({ data: mockUser } as any);
+        return Promise.resolve({ data: currentMockUser } as any);
       }
       if (url === '/auth/contact-change/') {
         return Promise.resolve({ data: [] } as any);
@@ -78,7 +81,7 @@ describe('ProfilePage - Vérification modification e-mail et téléphone', () =>
         return Promise.resolve({
           data: {
             detail: 'Votre numéro de téléphone a été vérifié et mis à jour (+269 339 99 88).',
-            user: { ...mockUser, phone: '+269 339 99 88' },
+            user: { ...currentMockUser, phone: '+269 339 99 88' },
           },
         } as any);
       }
@@ -128,5 +131,96 @@ describe('ProfilePage - Vérification modification e-mail et téléphone', () =>
     expect(mockUpdateUser).toHaveBeenCalledWith(
       expect.objectContaining({ phone: '+269 339 99 88' })
     );
+  });
+
+  it("propose uniquement Femme et Homme sans upload ni URL externe, et attribue automatiquement l'avatar", async () => {
+    const user = userEvent.setup();
+
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) => {
+      if (url === '/auth/me/') {
+        return Promise.resolve({ data: currentMockUser } as any);
+      }
+      if (url === '/auth/contact-change/') {
+        return Promise.resolve({ data: [] } as any);
+      }
+      return Promise.resolve({ data: {} } as any);
+    });
+
+    const patchSpy = vi.spyOn(apiClient, 'patch').mockResolvedValue({
+      data: {
+        ...currentMockUser,
+        gender: 'MALE',
+        gender_display: 'Homme',
+        avatar_display: '/images/avatar-male.svg',
+      },
+    } as any);
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Avatar du profil/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Choisir une photo/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/URL d'image externe/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Non précisé/i })).not.toBeInTheDocument();
+
+    const maleBtn = screen.getByRole('button', { name: /Homme/i });
+    await user.click(maleBtn);
+
+    const previewImg = screen.getByAltText('Aminata Said') as HTMLImageElement;
+    expect(previewImg.getAttribute('src')).toBe('/images/avatar-male.svg');
+
+    await user.click(screen.getByRole('button', { name: /Enregistrer mon profil/i }));
+
+    await waitFor(() => {
+      expect(patchSpy).toHaveBeenCalledWith('/auth/me/', expect.objectContaining({
+        gender: 'MALE',
+        remove_avatar: true,
+        avatar_url: '',
+      }));
+    });
+
+    expect(mockUpdateUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gender: 'MALE',
+        avatar_display: '/images/avatar-male.svg',
+      })
+    );
+  });
+
+  it("exige le choix Femme ou Homme si le compte existant a un genre non précisé", async () => {
+    const user = userEvent.setup();
+    currentMockUser = {
+      ...baseMockUser,
+      gender: 'UNSPECIFIED',
+      gender_display: 'Non précisé',
+      avatar_display: '/images/avatar-neutral.svg',
+    };
+
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) => {
+      if (url === '/auth/me/') {
+        return Promise.resolve({ data: currentMockUser } as any);
+      }
+      if (url === '/auth/contact-change/') {
+        return Promise.resolve({ data: [] } as any);
+      }
+      return Promise.resolve({ data: {} } as any);
+    });
+
+    const patchSpy = vi.spyOn(apiClient, 'patch');
+
+    render(
+      <MemoryRouter>
+        <ProfilePage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Sélectionnez Femme ou Homme ci-dessous/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Enregistrer mon profil/i }));
+
+    expect(await screen.findByText(/Veuillez choisir votre sexe \(Femme ou Homme\)/i)).toBeInTheDocument();
+    expect(patchSpy).not.toHaveBeenCalled();
   });
 });

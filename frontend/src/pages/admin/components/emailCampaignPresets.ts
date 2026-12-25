@@ -98,9 +98,9 @@ export const EMAIL_PRESET_TEMPLATES: EmailPresetTemplate[] = [
     intro_body:
       "Un immense merci pour votre générosité et votre soutien auprès de JeMentore.\n\nChaque contribution permet d’assurer la continuité pédagogique, l’équipement numérique et la coordination gratuite des séances pour les élèves accompagnés.",
     highlight_items:
-      'Affectation : Soutien scolaire 100 % gratuit\nTransparence : Comptes audités accessibles à tous',
-    cta_label: 'Consulter la transparence financière',
-    cta_url: '/transparence',
+      'Affectation : Soutien scolaire 100 % gratuit\nImpact : Kits pédagogiques et accès aux séances pour les élèves',
+    cta_label: 'Découvrir nos actions éducatives',
+    cta_url: '/rapport-impact',
     outro_body: 'Nous restons à votre entière disposition pour échanger sur nos actions.',
     signature: 'Avec toute notre gratitude, l’équipe JeMentore',
   },

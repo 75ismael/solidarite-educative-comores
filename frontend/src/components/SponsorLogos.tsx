@@ -17,6 +17,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { apiClient, extractResults, formatApiError } from '../api/client';
+import { notifyError } from '../utils/errorBus';
 import { Partner } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -191,7 +192,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
       // Ajouter à la liste active affichée
       setPartners((prev) => [approved, ...prev.filter((p) => p.id !== partnerId)]);
     } catch (err: any) {
-      alert("Erreur lors de la validation de l'entreprise par l'administrateur.");
+      notifyError(err, "Erreur lors de la validation de l'entreprise par l'administrateur.");
     } finally {
       setProcessingId(null);
     }
@@ -205,7 +206,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
       await apiClient.delete(`/cms/partners/${partnerId}/`);
       setPendingPartners((prev) => prev.filter((p) => p.id !== partnerId));
     } catch (err: any) {
-      alert("Erreur lors de la suppression de la demande.");
+      notifyError(err, "Erreur lors de la suppression de la demande.");
     } finally {
       setProcessingId(null);
     }

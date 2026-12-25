@@ -38,7 +38,7 @@ class PublicMissionSerializer(serializers.ModelSerializer):
     publisher_type_display = serializers.CharField(source='get_publisher_type_display', read_only=True)
     organization_type_display = serializers.CharField(source='get_organization_type_display', read_only=True)
     individual_role_display = serializers.CharField(source='get_individual_role_display', read_only=True)
-    applications_count = serializers.IntegerField(source='applications.count', read_only=True)
+    applications_count = serializers.SerializerMethodField()
 
     class Meta:
         model = PublicMission
@@ -56,7 +56,19 @@ class PublicMissionSerializer(serializers.ModelSerializer):
             'created_at', 'applications_count'
         ]
 
+    def get_applications_count(self, obj):
+        annotated = getattr(obj, 'applications_count_annotated', None)
+        if annotated is not None:
+            return annotated
+        return obj.applications.count()
+
 class MissionApplicationSerializer(serializers.ModelSerializer):
+    mission = serializers.PrimaryKeyRelatedField(
+        queryset=PublicMission.objects.all(),
+        error_messages={
+            'does_not_exist': "Cette mission n'existe plus ou n'est plus disponible.",
+        },
+    )
     volunteer_name = serializers.CharField(source='volunteer.get_full_name', read_only=True)
     volunteer_email = serializers.EmailField(source='volunteer.email', read_only=True)
     volunteer_first_name = serializers.CharField(source='volunteer.first_name', read_only=True)
@@ -78,6 +90,10 @@ class MissionApplicationSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         request = self.context.get('request')
         mission = attrs.get('mission')
+        if mission and mission.status != PublicMission.Status.OPEN:
+            raise serializers.ValidationError({
+                'mission': "Cette mission n'est plus ouverte aux candidatures."
+            })
         if request and request.user and request.user.is_authenticated and mission:
             if MissionApplication.objects.filter(mission=mission, volunteer=request.user).exists():
                 raise serializers.ValidationError({

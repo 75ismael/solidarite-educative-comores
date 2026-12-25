@@ -9,10 +9,10 @@ services:
     volumes:
       - ./backend/db.sqlite3:/app/db.sqlite3
       - ./backend/media:/app/media
+    env_file:
+      - ./backend/.env
     environment:
       - DEBUG=False
-      - SECRET_KEY=django-prod-secret-solidarite-comores-2026
-      - ALLOWED_HOSTS=*
     expose:
       - "8000"
 

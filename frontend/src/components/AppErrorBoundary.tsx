@@ -9,6 +9,7 @@ interface AppErrorBoundaryProps {
 interface AppErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  referenceId: string;
 }
 
 /**
@@ -18,18 +19,20 @@ interface AppErrorBoundaryState {
 export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundaryState> {
   constructor(props: AppErrorBoundaryProps) {
     super(props);
-    this.state = { hasError: false, errorMessage: '' };
+    this.state = { hasError: false, errorMessage: '', referenceId: '' };
   }
 
   static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
+    const referenceId = `UI-${Date.now().toString(36).toUpperCase().slice(-6)}`;
     return {
       hasError: true,
       errorMessage: error?.message || '',
+      referenceId,
     };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Erreur applicative interceptée :', error, errorInfo);
+    console.error(`Erreur applicative interceptée [${this.state.referenceId}] :`, error, errorInfo);
   }
 
   render() {
@@ -51,6 +54,7 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
               <div className="space-y-2">
                 <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#FFF4F1] border border-[#F26B4F]/40 text-[#D95338] text-xs font-bold">
                   Erreur 500 &bull; Incident applicatif
+                  {this.state.referenceId ? ` • Réf. ${this.state.referenceId}` : ''}
                 </span>
                 <h1 className="font-display text-2xl font-bold text-[#12355B]">
                   Une erreur inattendue est survenue
@@ -61,16 +65,21 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
               </div>
 
               {this.state.errorMessage && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-mono text-slate-600 break-words">
-                  {this.state.errorMessage}
-                </div>
+                <details className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-left text-xs text-slate-600">
+                  <summary className="cursor-pointer font-semibold text-[#12355B]">
+                    Détails techniques pour le support
+                  </summary>
+                  <div className="mt-2 font-mono text-slate-600 break-words">
+                    {this.state.errorMessage}
+                  </div>
+                </details>
               )}
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => {
-                    this.setState({ hasError: false, errorMessage: '' });
+                    this.setState({ hasError: false, errorMessage: '', referenceId: '' });
                     window.location.reload();
                   }}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-sm shadow-sm transition-colors cursor-pointer"

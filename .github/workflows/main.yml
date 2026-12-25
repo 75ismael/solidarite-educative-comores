@@ -67,6 +67,7 @@ jobs:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
           if [ -z "$SSH_HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$SSH_USER" ]; then
             echo "Erreur : vérifie que SSH_HOST, SSH_KEY et SSH_USER sont bien renseignés."
@@ -77,7 +78,17 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
 
-          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${SSH_USER}@${SSH_HOST}" '
+          if [ -n "${SSH_KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+            SSH_STRICT_OPT="StrictHostKeyChecking=yes"
+          else
+            ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+            chmod 600 ~/.ssh/known_hosts
+            SSH_STRICT_OPT="StrictHostKeyChecking=accept-new"
+          fi
+
+          ssh -i ~/.ssh/id_rsa -o "$SSH_STRICT_OPT" -o UserKnownHostsFile=~/.ssh/known_hosts "${SSH_USER}@${SSH_HOST}" '
             set -e
             cd /home/ubuntu/solidarite-educative-comores
             git fetch origin main

@@ -1,15 +1,16 @@
+from datetime import date
 from io import BytesIO
 import tempfile
 from PIL import Image
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.cms.models import BoardMember, EmailCampaign, HeroSlide, KeyMetric, Partner, SiteSettings
-from django.core import mail
-from django.test import override_settings
 
 User = get_user_model()
 
@@ -262,3 +263,60 @@ class SiteSettingsCmsTests(TestCase):
         self.assertEqual(send_res.data['sent_count'], 2)
         self.assertEqual(len(mail.outbox), 3)
         self.assertIn('cid:jementore-logo@jementore.fr', mail.outbox[-1].alternatives[0][0])
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_automated_birthday_and_holiday_emails_are_opt_in_and_idempotent(self):
+        from .automation import ensure_default_automated_rules, run_automated_emails_for_date
+
+        ensure_default_automated_rules()
+        self.volunteer.first_name = 'Amina'
+        self.volunteer.birth_date = date(2000, 12, 25)
+        self.volunteer.save(update_fields=['first_name', 'birth_date'])
+
+        # 1. Par défaut toutes les règles sont désactivées -> aucun envoi même le 25 décembre
+        res_off = run_automated_emails_for_date(target_date=date(2026, 12, 25))
+        self.assertEqual(res_off['total_sent'], 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+        # 2. Activation via API admin : Anniversaire + Noël + Ramadan (date variable)
+        self.client.force_authenticate(user=self.admin)
+        list_res = self.client.get('/api/cms/automated-emails/')
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        rules_by_code = {r['code']: r for r in list_res.data}
+
+        self.client.patch(
+            f"/api/cms/automated-emails/{rules_by_code['birthday']['id']}/",
+            {'is_enabled': True, 'audience': EmailCampaign.Audience.VOLUNTEERS},
+            format='json',
+        )
+        self.client.patch(
+            f"/api/cms/automated-emails/{rules_by_code['christmas']['id']}/",
+            {'is_enabled': True, 'audience': EmailCampaign.Audience.VOLUNTEERS},
+            format='json',
+        )
+        self.client.patch(
+            f"/api/cms/automated-emails/{rules_by_code['ramadan']['id']}/",
+            {'is_enabled': True, 'scheduled_date': '2026-02-18', 'audience': EmailCampaign.Audience.VOLUNTEERS},
+            format='json',
+        )
+
+        # 3. Exécution pour le 25/12/2026 : 1 anniversaire (Amina) + 1 Noël (Amina)
+        run_res = self.client.post(
+            '/api/cms/automated-emails/run/',
+            {'date': '2026-12-25'},
+            format='json',
+        )
+        self.assertEqual(run_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(run_res.data['total_sent'], 2)
+        self.assertEqual(len(mail.outbox), 2)
+
+        # 4. Idempotence : relancer le même jour ne renvoie pas de doublon
+        run_again = run_automated_emails_for_date(target_date=date(2026, 12, 25))
+        self.assertEqual(run_again['total_sent'], 0)
+        self.assertEqual(len(mail.outbox), 2)
+
+        # 5. Fête à date variable (Ramadan) via la commande cron Django
+        mail.outbox.clear()
+        call_command('send_scheduled_celebration_emails', '--date', '2026-02-18')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Ramadan Mubarak Amina', mail.outbox[0].subject)

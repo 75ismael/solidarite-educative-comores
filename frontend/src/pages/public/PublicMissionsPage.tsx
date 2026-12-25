@@ -192,6 +192,7 @@ export const PublicMissionsPage: React.FC = () => {
   const [missions, setMissions] = useState<PublicMission[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [appliedMissions, setAppliedMissions] = useState<Record<number, string>>({});
   const [confirmMission, setConfirmMission] = useState<PublicMission | null>(null);
 
@@ -219,25 +220,21 @@ export const PublicMissionsPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    setLoadError(false);
     Promise.all([
       apiClient.get('/pedagogy/subjects/').catch(() => ({ data: [] })),
-      apiClient.get('/volunteering/missions/').catch(() => ({ data: [] })),
+      apiClient.get('/volunteering/missions/'),
     ])
       .then(([subRes, misRes]) => {
         const apiSubjects = extractResults<Subject>(subRes.data);
         if (apiSubjects.length) setSubjects(apiSubjects);
 
         const apiMissions = extractResults<PublicMission>(misRes.data);
-        if (apiMissions.length > 0) {
-          const ids = new Set(apiMissions.map((m) => m.id));
-          const complementary = INITIAL_DEMO_MISSIONS.filter((dm) => !ids.has(dm.id));
-          setMissions([...apiMissions, ...complementary]);
-        } else {
-          setMissions(INITIAL_DEMO_MISSIONS);
-        }
+        setMissions(apiMissions);
       })
       .catch(() => {
-        setMissions(INITIAL_DEMO_MISSIONS);
+        setLoadError(true);
+        setMissions([]);
       })
       .finally(() => setLoading(false));
   }, []);
@@ -865,10 +862,14 @@ export const PublicMissionsPage: React.FC = () => {
                 <BookOpen className="w-7 h-7" />
               </div>
               <h3 className="font-display font-bold text-[#12355B] text-lg">
-                Aucune mission ne correspond exactement à ces critères
+                {loadError
+                  ? 'Impossible de charger les missions pour le moment'
+                  : 'Aucune mission ne correspond exactement à ces critères'}
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Modifiez vos filtres de ville, matière ou île, ou déposez une candidature spontanée pour être sollicité dès qu'une demande correspondante est enregistrée.
+                {loadError
+                  ? 'Veuillez vérifier votre connexion ou réessayer dans un instant.'
+                  : "Modifiez vos filtres de ville, matière ou île, ou déposez une candidature spontanée pour être sollicité dès qu'une demande correspondante est enregistrée."}
               </p>
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button

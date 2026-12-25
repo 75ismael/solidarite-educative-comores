@@ -241,6 +241,35 @@ export interface CmsEmailCampaign {
   estimated_recipients_count?: number;
 }
 
+export type AutomatedEmailTriggerType = 'BIRTHDAY' | 'FIXED_DATE' | 'CUSTOM_DATE';
+
+export interface AutomatedEmailRule {
+  id: number;
+  code: string;
+  name: string;
+  trigger_type: AutomatedEmailTriggerType;
+  trigger_type_display?: string;
+  is_enabled: boolean;
+  fixed_month: number | null;
+  fixed_day: number | null;
+  scheduled_date: string | null;
+  category: EmailCampaignCategory;
+  category_display?: string;
+  audience: EmailCampaignAudience;
+  audience_display?: string;
+  subject: string;
+  preheader: string;
+  greeting: string;
+  intro_body: string;
+  highlight_items: string;
+  cta_label: string;
+  cta_url: string;
+  outro_body: string;
+  signature: string;
+  last_sent_at: string | null;
+  last_sent_count: number;
+}
+
 export interface CmsTestimonial {
   id: number;
   name: string;

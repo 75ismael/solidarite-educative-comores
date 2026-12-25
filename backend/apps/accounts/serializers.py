@@ -11,6 +11,7 @@ from rest_framework_simplejwt.serializers import (
 )
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
+from apps.core.validators import validate_safe_raster_image
 from .models import ContactChangeRequest
 
 User = get_user_model()
@@ -119,7 +120,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
-            'role', 'role_display', 'gender', 'gender_display',
+            'role', 'role_display', 'gender', 'gender_display', 'birth_date',
             'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_association_member',
             'safeguarding_signed', 'mentor_profile_completed',
@@ -151,9 +152,7 @@ class UserSerializer(serializers.ModelSerializer):
         )
 
     def validate_avatar(self, value):
-        if value and getattr(value, 'size', 0) > 5 * 1024 * 1024:
-            raise serializers.ValidationError('La photo ne doit pas dépasser 5 Mo.')
-        return value
+        return validate_safe_raster_image(value, max_size_mb=5, field_label='La photo')
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -200,7 +199,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
-            'role', 'role_display', 'gender', 'gender_display',
+            'role', 'role_display', 'gender', 'gender_display', 'birth_date',
             'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_active',
             'is_association_member', 'safeguarding_signed', 'avatar_display',

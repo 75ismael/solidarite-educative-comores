@@ -57,6 +57,7 @@ class PublicMission(models.Model):
         EITHER = 'EITHER', 'Au choix'
 
     class Status(models.TextChoices):
+        PENDING = 'PENDING', 'En attente de validation'
         OPEN = 'OPEN', 'Appel ouvert aux candidatures'
         FILLED = 'FILLED', 'Pourvue'
         CLOSED = 'CLOSED', 'Clôturée'

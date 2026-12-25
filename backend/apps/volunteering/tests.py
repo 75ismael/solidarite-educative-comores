@@ -186,11 +186,35 @@ class MentorOnboardingAndMissionApplicationTests(TestCase):
         create_res = self.client.post('/api/volunteering/missions/', payload, format='json')
         self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
         mission_id = create_res.data['id']
+        # F-02 : une soumission anonyme est forcée en PENDING jusqu'à modération
+        self.assertEqual(create_res.data['status'], PublicMission.Status.PENDING)
 
         list_res = self.client.get('/api/volunteering/missions/')
         self.assertEqual(list_res.status_code, status.HTTP_200_OK)
         items = list_res.data.get('results', list_res.data)
-        self.assertTrue(any(m['id'] == mission_id for m in items))
+        self.assertFalse(any(m['id'] == mission_id for m in items))
+
+        # Validation par un coordinateur -> devient visible publiquement
+        coordinator = User.objects.create_user(
+            username='mission_coord',
+            email='mission_coord@test.km',
+            password='password123',
+            role=User.Role.COORDINATOR,
+            email_verified=True,
+        )
+        self.client.force_authenticate(user=coordinator)
+        approve_res = self.client.patch(
+            f'/api/volunteering/missions/{mission_id}/',
+            {'status': 'OPEN'},
+            format='json',
+        )
+        self.assertEqual(approve_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(approve_res.data['status'], PublicMission.Status.OPEN)
+
+        self.client.force_authenticate(user=None)
+        list_after = self.client.get('/api/volunteering/missions/')
+        items_after = list_after.data.get('results', list_after.data)
+        self.assertTrue(any(m['id'] == mission_id for m in items_after))
 
     def test_volunteer_certificate_pdf_requires_auth_and_returns_valid_pdf(self):
         unauth = self.client.get('/api/volunteering/certificate/pdf/')
@@ -214,3 +238,37 @@ class MentorOnboardingAndMissionApplicationTests(TestCase):
         self.assertIn(b'%%EOF', res.content[-32:])
         self.assertIn(b'ATTESTATION D\'ENGAGEMENT CITOYEN', res.content)
         self.assertIn(b'Youssouf Mchangama', res.content)
+
+    def test_application_rejects_missing_or_closed_mission_with_clear_french_message(self):
+        volunteer = User.objects.create_user(
+            username='app_err_vol',
+            email='app_err_vol@test.km',
+            password='password123',
+            role=User.Role.VOLUNTEER,
+            email_verified=True,
+        )
+        self.client.force_authenticate(user=volunteer)
+
+        missing_res = self.client.post(
+            '/api/volunteering/applications/',
+            {'mission': 999999},
+            format='json',
+        )
+        self.assertEqual(missing_res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("n'existe plus", str(missing_res.data))
+
+        closed_mission = PublicMission.objects.create(
+            title='Mission clôturée',
+            subject=self.subject,
+            school_level='Lycée',
+            island='Anjouan (Ndzuwani)',
+            description='Mission déjà clôturée.',
+            status=PublicMission.Status.CLOSED,
+        )
+        closed_res = self.client.post(
+            '/api/volunteering/applications/',
+            {'mission': closed_mission.id},
+            format='json',
+        )
+        self.assertEqual(closed_res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("n'est plus ouverte", str(closed_res.data))

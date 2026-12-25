@@ -58,6 +58,7 @@ class User(AbstractUser):
         choices=Gender.choices,
         default=Gender.UNSPECIFIED,
     )
+    birth_date = models.DateField('Date de naissance', null=True, blank=True)
     bio = models.TextField('Biographie / Présentation', blank=True)
 
     @property

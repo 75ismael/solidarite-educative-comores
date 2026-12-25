@@ -7,6 +7,8 @@ import { InfraTab } from './components/InfraTab';
 import { LogsAuditTab } from './components/LogsAuditTab';
 import { UsersTab } from './components/UsersTab';
 import { CmsTab } from './components/CmsTab';
+import { DonationsTab } from './components/DonationsTab';
+import { SessionFeedbackTab } from './components/SessionFeedbackTab';
 import {
   DashboardSidebarLayout,
   DashboardNavItem,
@@ -18,9 +20,11 @@ import {
   BookOpen,
   Briefcase,
   CheckCircle2,
+  ClipboardCheck,
   ExternalLink,
   FileText,
   GraduationCap,
+  Heart,
   HeartHandshake,
   LayoutDashboard,
   RefreshCw,
@@ -30,7 +34,7 @@ import {
   Wallet,
 } from 'lucide-react';
 
-type AdminTab = 'overview' | 'infra' | 'logs' | 'users' | 'cms';
+type AdminTab = 'overview' | 'infra' | 'logs' | 'users' | 'cms' | 'donations' | 'session_feedback';
 
 export const AdminControlDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -114,6 +118,18 @@ export const AdminControlDashboard: React.FC = () => {
       label: 'CMS & Contenu',
       description: 'Slides, Bureau, actualités & FAQ',
       icon: <BookOpen className="w-4 h-4" />,
+    },
+    {
+      id: 'donations',
+      label: 'Dons & Soutiens',
+      description: 'Promesses reçues & encaissements',
+      icon: <Heart className="w-4 h-4" />,
+    },
+    {
+      id: 'session_feedback',
+      label: 'Retours & Mentorat',
+      description: 'Problèmes signalés & notes admin',
+      icon: <ClipboardCheck className="w-4 h-4" />,
     },
   ];
 
@@ -403,6 +419,10 @@ export const AdminControlDashboard: React.FC = () => {
         {activeTab === 'users' && <UsersTab />}
 
         {activeTab === 'cms' && <CmsTab />}
+
+        {activeTab === 'donations' && <DonationsTab />}
+
+        {activeTab === 'session_feedback' && <SessionFeedbackTab />}
         </DashboardSidebarLayout>
       </div>
     </div>

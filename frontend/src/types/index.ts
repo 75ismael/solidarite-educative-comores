@@ -23,6 +23,7 @@ export interface User {
   role_display: string;
   gender?: UserGender;
   gender_display?: string;
+  birth_date?: string | null;
   phone?: string;
   island: Island;
   island_display: string;
@@ -236,6 +237,17 @@ export interface SessionReport {
   understanding_level_display: string;
   remaining_difficulties?: string;
   next_steps?: string;
+  encountered_issues?: string[];
+  encountered_issues_labels?: string[];
+  mentoring_positives?: string[];
+  mentoring_positives_labels?: string[];
+  improvement_suggestions?: string;
+  liaison_note_updated?: boolean;
+  admin_follow_up_status?: 'NONE' | 'IN_REVIEW' | 'RESOLVED';
+  admin_follow_up_status_display?: string;
+  admin_notes?: string;
+  admin_reviewed_by_name?: string;
+  admin_reviewed_at?: string | null;
   submitted_at: string;
 }
 
@@ -315,44 +327,6 @@ export interface FAQItem {
   question: string;
   answer: string;
   category: string;
-}
-
-export interface TransparencyData {
-  total_donations_received_eur: number;
-  total_expenses_eur: number;
-  balance_eur: number;
-  categories_breakdown: Array<{
-    category: string;
-    label: string;
-    amount_eur: number;
-    percentage: number;
-  }>;
-  active_campaign?: {
-    title: string;
-    description: string;
-    target_amount_eur: number;
-    current_amount_eur: number;
-    progress_percentage: number;
-  };
-  recent_donations: Array<{
-    id: number;
-    donor_name: string;
-    amount: string;
-    currency: string;
-    amount_eur: string;
-    allocation: string;
-    received_at: string;
-  }>;
-  recent_expenses: Array<{
-    id: number;
-    title: string;
-    category_display: string;
-    amount: string;
-    currency: string;
-    amount_eur: string;
-    spent_at: string;
-    receipt_reference: string;
-  }>;
 }
 
 export interface Alert {

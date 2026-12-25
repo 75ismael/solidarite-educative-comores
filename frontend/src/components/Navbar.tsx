@@ -98,7 +98,6 @@ const MISSION_LINKS = [
 
 const DIRECT_NAV_ITEMS = [
   { to: '/actualites', label: 'Actualités', mobileLabel: 'Actualités & Bilans', Icon: FileText, iconCls: 'text-slate-600' },
-  { to: '/transparence', label: 'Transparence', mobileLabel: 'Transparence & Dons', Icon: TrendingUp, iconCls: 'text-[#0A6B74]' },
   { to: '/contact', label: 'Contact', mobileLabel: 'Contact & Relais locaux', Icon: PhoneCall, iconCls: 'text-slate-600' },
 ];
 
@@ -211,7 +210,7 @@ export const Navbar: React.FC = () => {
     isCurrent('/') ||
     isCurrent('/a-propos') ||
     isCurrent('/programmes') ||
-    isCurrent('/transparence') ||
+    isCurrent('/faire-un-don') ||
     isCurrent('/devenir-benevole') ||
     isCurrent('/configurer-profil') ||
     isCurrent('/publier-mission') ||
@@ -430,7 +429,7 @@ export const Navbar: React.FC = () => {
             {/* 3. Actions Desktop (Droite) : Don, Mon compte */}
             <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 whitespace-nowrap">
               <Link
-                to="/transparence#faire-un-don"
+                to="/faire-un-don"
                 className={`group inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-full border-2 font-semibold text-xs transition-all active:scale-[0.98] ${
                   isTransparent
                     ? 'border-white/40 bg-white/10 backdrop-blur-md hover:bg-white/20 hover:border-[#FFB627] text-white'
@@ -508,7 +507,7 @@ export const Navbar: React.FC = () => {
             {/* 4. Actions Mobile & Tablette (< 1024px) */}
             <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
               <Link
-                to="/transparence#faire-un-don"
+                to="/faire-un-don"
                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border-2 text-xs font-bold transition-colors ${
                   isTransparent
                     ? 'border-white/40 bg-white/10 backdrop-blur-md text-white hover:border-[#FFB627]'
@@ -754,7 +753,7 @@ export const Navbar: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/transparence#faire-un-don"
+                  to="/faire-un-don"
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-full border-2 border-[#12355B]/15 hover:border-[#F26B4F] text-[#12355B] font-semibold text-xs transition-colors"
                 >

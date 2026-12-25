@@ -14,6 +14,8 @@ from .models import (
     BoardMember,
     HeroSlide,
     EmailCampaign,
+    AutomatedEmailRule,
+    AutomatedEmailDispatchLog,
 )
 
 @admin.register(PageContent)
@@ -186,3 +188,20 @@ class EmailCampaignAdmin(admin.ModelAdmin):
     list_filter = ('category', 'audience', 'status')
     search_fields = ('subject', 'intro_body', 'custom_emails')
     readonly_fields = ('status', 'sent_at', 'sent_count', 'last_sent_by', 'created_at', 'updated_at')
+
+
+@admin.register(AutomatedEmailRule)
+class AutomatedEmailRuleAdmin(admin.ModelAdmin):
+    list_display = ('name', 'code', 'trigger_type', 'is_enabled', 'fixed_month', 'fixed_day', 'scheduled_date', 'last_sent_count', 'last_sent_at')
+    list_editable = ('is_enabled', 'scheduled_date')
+    list_filter = ('is_enabled', 'trigger_type', 'audience')
+    search_fields = ('name', 'code', 'subject', 'intro_body')
+    readonly_fields = ('last_sent_at', 'last_sent_count', 'created_at', 'updated_at')
+
+
+@admin.register(AutomatedEmailDispatchLog)
+class AutomatedEmailDispatchLogAdmin(admin.ModelAdmin):
+    list_display = ('rule', 'recipient_email', 'occurrence_key', 'sent_at')
+    list_filter = ('rule', 'occurrence_key')
+    search_fields = ('recipient_email', 'occurrence_key')
+    readonly_fields = ('rule', 'recipient_email', 'occurrence_key', 'sent_at')

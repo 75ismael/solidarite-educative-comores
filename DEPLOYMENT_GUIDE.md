@@ -112,7 +112,55 @@ Le workflow [`.github/workflows/main.yml`](.github/workflows/main.yml) automatis
 
 ---
 
-## 5. Cas particulier : versionnement de l'API
+## 5. Tâches planifiées (`cron`) — E-mails & Rappels automatiques
+
+Le projet inclut **deux commandes Django** qui doivent tourner automatiquement en arrière-plan sur le VPS via `cron` (Django ne contient pas de scheduler intégré) :
+
+| Commande | Rôle | Fréquence conseillée | Sécurité anti-doublon (idempotence) |
+| :--- | :--- | :--- | :--- |
+| `send_scheduled_celebration_emails` | Envoie les e-mails CMS activés (`is_enabled=True`) pour les anniversaires et fêtes (Noël, Ramadan, Pâques, Aïd…). | **1× / jour** (ex. 08h00 heure Comores) | Table `AutomatedEmailDispatchLog` (`rule`, `recipient_email`, `occurrence_key`). |
+| `send_session_reminders` | Envoie le rappel « vous avez cours aujourd'hui » (jour J) puis le rappel « évaluation + carnet de liaison » une fois le cours terminé sans bilan. | **Toutes les 15 min** (`*/15 * * * *`) | Champs `day_reminder_sent_at` et `post_session_reminder_sent_at` sur `TutoringSession`. |
+
+### Étape 1 — Tester en simulation (`--dry-run`) en SSH
+Avant d'activer le `cron`, vérifiez le chemin exact du `venv` sur le VPS puis lancez les commandes en mode simulation (aucun e-mail envoyé) :
+```bash
+cd /home/ubuntu/solidarite-educative-comores
+ls -d venv/bin/python backend/venv/bin/python 2>/dev/null
+
+# Remplacer ./venv/bin/python par ./backend/venv/bin/python si besoin
+./venv/bin/python backend/manage.py send_scheduled_celebration_emails --dry-run
+./venv/bin/python backend/manage.py send_session_reminders --dry-run
+```
+
+### Étape 2 — Configurer la `crontab` sur le VPS
+Créer le dossier de logs puis ouvrir la `crontab` de l'utilisateur applicatif (`ubuntu`) :
+```bash
+mkdir -p /home/ubuntu/logs
+crontab -e
+```
+
+Ajouter les lignes suivantes (adapter `venv/bin/python` si votre environnement est dans `backend/venv/bin/python`) :
+```cron
+# Fuseau : si le VPS est en UTC (voir `timedatectl`), 05h00 UTC = 08h00 heure Comores (Indian/Comoro, UTC+3)
+0 5 * * * /usr/bin/flock -n /tmp/jementore_celebrations.lock /home/ubuntu/solidarite-educative-comores/venv/bin/python /home/ubuntu/solidarite-educative-comores/backend/manage.py send_scheduled_celebration_emails >> /home/ubuntu/logs/cron_emails.log 2>&1
+
+# Rappels séances (jour J + post-séance évaluation/carnet) toutes les 15 minutes
+*/15 * * * * /usr/bin/flock -n /tmp/jementore_reminders.lock /home/ubuntu/solidarite-educative-comores/venv/bin/python /home/ubuntu/solidarite-educative-comores/backend/manage.py send_session_reminders >> /home/ubuntu/logs/cron_reminders.log 2>&1
+```
+
+> **Pourquoi `flock -n` ?** Si le serveur SMTP met du temps à répondre, `flock` empêche une deuxième exécution de démarrer en parallèle et garantit qu'un e-mail ne sera jamais envoyé en double.  
+> **Note fuseau horaire :** Django utilise `TIME_ZONE = 'Indian/Comoro'` (UTC+3), donc les dates d'anniversaire/séance sont toujours comparées en heure comorienne, même si l'horloge système Linux du VPS OCI est en UTC.
+
+### Étape 3 — Vérifier le bon fonctionnement (reprise / maintenance)
+```bash
+crontab -l                                      # Vérifier que les 2 lignes sont enregistrées
+tail -n 50 /home/ubuntu/logs/cron_emails.log    # Voir le compte-rendu des anniversaires / fêtes
+tail -n 50 /home/ubuntu/logs/cron_reminders.log # Voir le compte-rendu des rappels de séances
+```
+
+---
+
+## 6. Cas particulier : versionnement de l'API
 
 Les routes actuelles utilisent le préfixe `/api/...` (`accounts`, `cms`, `pedagogy`, `volunteering`, `matching`, `sessions`, `safeguarding`, `finance`, `admin-dashboard`). Tant que seul le frontend JeMentore consomme cette API, ce format unique suffit. Si des clients externes (application mobile ou partenaires tiers) venaient à l'utiliser, il faudra introduire un préfixe explicite `/api/v1/...` avant toute évolution incompatible (`/api/v2/...`).
 

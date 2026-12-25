@@ -30,8 +30,8 @@ def calculate_match_suggestions(support_request_id):
         score = 0
         reasons = []
 
-        # 1. Matières
-        vol_subjects = set(vol.subjects.values_list('id', flat=True))
+        # 1. Matières (exploite le prefetch_related('subjects') sans requête N+1)
+        vol_subjects = {s.id for s in vol.subjects.all()}
         common_subjects = req_subjects.intersection(vol_subjects)
         if common_subjects:
             score += 40

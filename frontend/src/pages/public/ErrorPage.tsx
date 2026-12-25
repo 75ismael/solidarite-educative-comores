@@ -7,16 +7,19 @@ import {
   Home,
   Mail,
   RefreshCw,
+  ServerCrash,
   ShieldAlert,
+  WifiOff,
 } from 'lucide-react';
 
-export type ErrorCode = '404' | '403' | '500';
+export type ErrorCode = '400' | '403' | '404' | '500' | '502' | '503';
 
 interface ErrorPageProps {
   code?: ErrorCode;
   title?: string;
   message?: string;
   technicalDetail?: string;
+  referenceId?: string;
   onRetry?: () => void;
 }
 
@@ -32,6 +35,16 @@ const ERROR_PRESETS: Record<
     accentText: string;
   }
 > = {
+  '400': {
+    badge: 'Erreur 400 • Requête invalide',
+    heading: 'Les informations transmises sont incomplètes ou invalides',
+    description:
+      'La demande n’a pas pu être traitée telle quelle. Vérifiez les données saisies ou revenez à la page précédente.',
+    hint: 'Actualisez la page puis réessayez votre action.',
+    Icon: AlertTriangle,
+    accentBg: 'bg-[#FFF9EB] border-[#FFB627]/45',
+    accentText: 'text-[#B45309]',
+  },
   '404': {
     badge: 'Erreur 404 • Page introuvable',
     heading: "Cette page n'existe pas ou a été déplacée",
@@ -62,23 +75,46 @@ const ERROR_PRESETS: Record<
     accentBg: 'bg-[#FFF4F1] border-[#F26B4F]/45',
     accentText: 'text-[#D95338]',
   },
+  '502': {
+    badge: 'Erreur 502 • Serveur momentanément indisponible',
+    heading: 'Le service met plus de temps que prévu à répondre',
+    description:
+      'Une opération de redémarrage ou une surcharge passagère empêche temporairement la réponse du serveur.',
+    hint: 'Patientez quelques secondes puis cliquez sur Réessayer.',
+    Icon: ServerCrash,
+    accentBg: 'bg-[#FFF4F1] border-[#F26B4F]/45',
+    accentText: 'text-[#D95338]',
+  },
+  '503': {
+    badge: 'Erreur 503 • Service en maintenance',
+    heading: 'La plateforme est momentanément indisponible',
+    description:
+      'Une intervention technique est en cours pour améliorer le service. Toutes vos données restent protégées.',
+    hint: 'Revenez dans quelques minutes.',
+    Icon: WifiOff,
+    accentBg: 'bg-[#EAF7F8] border-[#0E7C86]/25',
+    accentText: 'text-[#0A6B74]',
+  },
 };
+
+const VALID_CODES = new Set<ErrorCode>(['400', '403', '404', '500', '502', '503']);
 
 export const ErrorPage: React.FC<ErrorPageProps> = ({
   code,
   title,
   message,
   technicalDetail,
+  referenceId,
   onRetry,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const paramCode = searchParams.get('code');
+  const paramCode = searchParams.get('code') as ErrorCode | null;
   const resolvedCode: ErrorCode =
-    code ||
-    (paramCode === '403' || paramCode === '500' || paramCode === '404' ? paramCode : '404');
+    code || (paramCode && VALID_CODES.has(paramCode) ? paramCode : '404');
+  const resolvedRef = referenceId || searchParams.get('ref') || '';
   const preset = ERROR_PRESETS[resolvedCode];
   const Icon = preset.Icon;
 
@@ -107,6 +143,7 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({
               className={`inline-flex items-center px-3.5 py-1 rounded-full border text-xs font-bold ${preset.accentBg} ${preset.accentText}`}
             >
               {preset.badge}
+              {resolvedRef ? ` • Réf. ${resolvedRef}` : ''}
             </span>
           </div>
 
@@ -130,9 +167,14 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({
           )}
 
           {technicalDetail && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-mono text-slate-600 break-words">
-              {technicalDetail}
-            </div>
+            <details className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-left text-xs text-slate-600">
+              <summary className="cursor-pointer font-semibold text-[#12355B]">
+                Détails techniques pour le support
+              </summary>
+              <div className="mt-2 font-mono text-slate-600 break-words">
+                {technicalDetail}
+              </div>
+            </details>
           )}
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">

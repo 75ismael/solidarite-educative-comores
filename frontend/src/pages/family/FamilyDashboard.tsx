@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
+import { notifyError } from '../../utils/errorBus';
 import { Student, Pairing, TutoringSession } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
@@ -74,7 +75,7 @@ export const FamilyDashboard: React.FC = () => {
         fetchFamilyData();
       }, 1500);
     } catch (err) {
-      alert("Erreur lors de la transmission de la demande de changement.");
+      notifyError(err, "Erreur lors de la transmission de la demande de changement.");
     } finally {
       setSubmittingChange(false);
     }

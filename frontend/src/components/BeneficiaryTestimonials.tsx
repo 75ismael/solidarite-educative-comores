@@ -369,26 +369,26 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
       const res = await apiClient.post('/cms/testimonials/', payload);
       const created = res.data;
 
-      const newItem: BeneficiaryTestimonialItem = {
-        id: created.id || Date.now(),
-        name: created.name || payload.name,
-        role: created.role || payload.role,
-        role_type: created.role_type || payload.role_type,
-        quote: created.quote || payload.quote,
-        photo: created.photo_display || created.avatar_url || payload.avatar_url,
-        location: created.location || payload.location,
-        rating: created.rating || payload.rating,
-        impact_badge:
-          payload.role_type === 'VOLUNTEER'
-            ? 'Nouveau retour de mentor • Vérifié'
-            : 'Nouvel avis partagé',
-        subjects: reviewForm.subjects || 'Accompagnement scolaire',
-      };
-
-      // Ajouter en tête de liste
-      setItems((prev) => [newItem, ...prev]);
-      setSelectedFilter('ALL');
-      setCurrentIndex(0);
+      if (created?.is_published) {
+        const newItem: BeneficiaryTestimonialItem = {
+          id: created.id || Date.now(),
+          name: created.name || payload.name,
+          role: created.role || payload.role,
+          role_type: created.role_type || payload.role_type,
+          quote: created.quote || payload.quote,
+          photo: created.photo_display || created.avatar_url || payload.avatar_url,
+          location: created.location || payload.location,
+          rating: created.rating || payload.rating,
+          impact_badge:
+            payload.role_type === 'VOLUNTEER'
+              ? 'Nouveau retour de mentor • Vérifié'
+              : 'Nouvel avis partagé',
+          subjects: reviewForm.subjects || 'Accompagnement scolaire',
+        };
+        setItems((prev) => [newItem, ...prev]);
+        setSelectedFilter('ALL');
+        setCurrentIndex(0);
+      }
       setReviewSuccess(true);
 
       setTimeout(() => {
@@ -405,7 +405,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
           impact_badge: '',
           avatar_url: '',
         });
-      }, 1500);
+      }, 2000);
     } catch (err: any) {
       setReviewError(formatApiError(err, "Une erreur est survenue lors de l'envoi de votre avis."));
     } finally {
@@ -790,7 +790,7 @@ export const BeneficiaryTestimonials: React.FC<BeneficiaryTestimonialsProps> = (
               {reviewSuccess && (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                  <span>Merci pour votre avis ! Votre témoignage est désormais visible.</span>
+                  <span>Merci pour votre avis ! Il a bien été transmis et sera publié après validation par notre équipe.</span>
                 </div>
               )}
 

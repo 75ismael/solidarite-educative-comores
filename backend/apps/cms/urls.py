@@ -40,6 +40,9 @@ from .views import (
     ManageEmailCampaignDetailView,
     ManageEmailCampaignPreviewView,
     ManageEmailCampaignSendView,
+    ManageAutomatedEmailRuleListCreateView,
+    ManageAutomatedEmailRuleDetailView,
+    ManageAutomatedEmailRunView,
 )
 
 urlpatterns = [
@@ -83,4 +86,7 @@ urlpatterns = [
     path('emails/manage/<int:pk>/', ManageEmailCampaignDetailView.as_view(), name='email_campaign_manage_detail'),
     path('emails/manage/<int:pk>/send/', ManageEmailCampaignSendView.as_view(), name='email_campaign_send'),
     path('emails/preview/', ManageEmailCampaignPreviewView.as_view(), name='email_campaign_preview'),
+    path('automated-emails/', ManageAutomatedEmailRuleListCreateView.as_view(), name='automated_email_list'),
+    path('automated-emails/run/', ManageAutomatedEmailRunView.as_view(), name='automated_email_run'),
+    path('automated-emails/<int:pk>/', ManageAutomatedEmailRuleDetailView.as_view(), name='automated_email_detail'),
 ]

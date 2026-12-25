@@ -159,4 +159,50 @@ describe('PublishMissionPage', () => {
       await screen.findByText(/La date de fin ne peut pas précéder la date de début/i)
     ).toBeInTheDocument();
   }, 15000);
+
+  it("affiche le message de modération lorsqu'une mission publique est enregistrée au statut PENDING", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: [{ id: 1, name: 'Mathématiques', category: 'Sciences', is_active: true }],
+    } as any);
+    vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      data: { id: 88, status: 'PENDING' },
+    } as any);
+
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/publier-mission']}>
+          <Routes>
+            <Route path="/publier-mission" element={<PublishMissionPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    await user.type(
+      screen.getByLabelText(/Nom de l’organisation \/ établissement \*/i),
+      'Association Espoir'
+    );
+    await user.type(
+      screen.getByLabelText(/Adresse e-mail de contact \*/i),
+      'contact@espoir.km'
+    );
+    await user.type(
+      screen.getByLabelText(/Titre de la mission \*/i),
+      'Aide aux devoirs Fomboni'
+    );
+    await user.type(screen.getByLabelText(/Ville \/ Localité \*/i), 'Fomboni');
+    await user.type(
+      screen.getByLabelText(/Résumé de la mission \*/i),
+      'Accompagnement hebdomadaire pour collégiens de Mohéli.'
+    );
+    await user.click(
+      screen.getByLabelText(/J’accepte la charte de publication et de protection des mineurs/i)
+    );
+    await user.click(screen.getByRole('button', { name: /Publier la mission gratuitement/i }));
+
+    expect(await screen.findByText(/Mission enregistrée !/i)).toBeInTheDocument();
+    expect(screen.getByText(/validation \(sous 24h\)/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Voir la fiche/i })).not.toBeInTheDocument();
+  }, 15000);
 });

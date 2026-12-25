@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from apps.core.validators import validate_safe_raster_image
 from .models import (
     PageContent,
     Article,
@@ -13,6 +14,7 @@ from .models import (
     BoardMember,
     HeroSlide,
     EmailCampaign,
+    AutomatedEmailRule,
 )
 
 class PageContentSerializer(serializers.ModelSerializer):
@@ -51,6 +53,9 @@ class TestimonialSerializer(serializers.ModelSerializer):
             except Exception:
                 pass
         return obj.avatar_url or ''
+
+    def validate_photo(self, value):
+        return validate_safe_raster_image(value, max_size_mb=5, field_label='La photo')
 
 class FAQItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -91,9 +96,7 @@ class PartnerSerializer(serializers.ModelSerializer):
         return (obj.logo_url or '').strip()
 
     def validate_logo(self, value):
-        if value and getattr(value, 'size', 0) > 5 * 1024 * 1024:
-            raise serializers.ValidationError('Le logo ne doit pas dépasser 5 Mo.')
-        return value
+        return validate_safe_raster_image(value, max_size_mb=5, field_label='Le logo')
 
     def create(self, validated_data):
         validated_data.pop('remove_logo', False)
@@ -203,4 +206,26 @@ class EmailCampaignSerializer(serializers.ModelSerializer):
 
     def get_estimated_recipients_count(self, obj):
         return len(EmailCampaign.resolve_recipients(obj.audience, obj.custom_emails))
+
+
+class AutomatedEmailRuleSerializer(serializers.ModelSerializer):
+    trigger_type_display = serializers.CharField(source='get_trigger_type_display', read_only=True)
+    category_display = serializers.CharField(source='get_category_display', read_only=True)
+    audience_display = serializers.CharField(source='get_audience_display', read_only=True)
+
+    class Meta:
+        model = AutomatedEmailRule
+        fields = '__all__'
+        read_only_fields = ['id', 'last_sent_at', 'last_sent_count', 'created_at', 'updated_at']
+
+    def validate(self, attrs):
+        trigger_type = attrs.get('trigger_type', getattr(self.instance, 'trigger_type', AutomatedEmailRule.TriggerType.CUSTOM_DATE))
+        fixed_month = attrs.get('fixed_month', getattr(self.instance, 'fixed_month', None))
+        fixed_day = attrs.get('fixed_day', getattr(self.instance, 'fixed_day', None))
+        if trigger_type == AutomatedEmailRule.TriggerType.FIXED_DATE:
+            if fixed_month is not None and not (1 <= int(fixed_month) <= 12):
+                raise serializers.ValidationError({'fixed_month': 'Le mois doit être compris entre 1 et 12.'})
+            if fixed_day is not None and not (1 <= int(fixed_day) <= 31):
+                raise serializers.ValidationError({'fixed_day': 'Le jour doit être compris entre 1 et 31.'})
+        return attrs
 

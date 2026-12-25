@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults } from '../../api/client';
+import { notifyError, notifySuccess } from '../../utils/errorBus';
 import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { Reveal } from '../../components/Reveal';
 import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
+import { SessionFeedbackTab } from '../admin/components/SessionFeedbackTab';
 import {
   Users,
   HeartHandshake,
   BookOpen,
   AlertTriangle,
   CheckCircle2,
+  ClipboardCheck,
   Sparkles,
   ShieldCheck,
   PlusCircle,
@@ -35,7 +38,7 @@ interface Suggestion {
 }
 
 export const CoordinatorDashboard: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'requests' | 'volunteers' | 'pairings' | 'alerts'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'volunteers' | 'pairings' | 'alerts' | 'feedback'>('requests');
   const [requests, setRequests] = useState<SupportRequest[]>([]);
   const [pairings, setPairings] = useState<Pairing[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -152,7 +155,7 @@ export const CoordinatorDashboard: React.FC = () => {
       setMatchingSuccess(true);
       fetchData();
     } catch (err) {
-      alert("Erreur lors de la création du binôme.");
+      notifyError(err, "Erreur lors de la création du binôme.");
     }
   };
 
@@ -165,7 +168,7 @@ export const CoordinatorDashboard: React.FC = () => {
         prev.map((p) => (p.id === profileId ? res.data : p))
       );
     } catch (err) {
-      alert("Erreur lors de la mise à jour du profil bénévole.");
+      notifyError(err, "Erreur lors de la mise à jour du profil bénévole.");
     }
   };
 
@@ -191,9 +194,9 @@ export const CoordinatorDashboard: React.FC = () => {
         expected_commitment: '1h30 par semaine',
         deadline: '',
       });
-      alert("Mission d'appel au bénévolat publiée avec succès sur le site public !");
+      notifySuccess("Mission d'appel au bénévolat publiée avec succès sur le site public !");
     } catch (err) {
-      alert("Erreur lors de la publication de la mission.");
+      notifyError(err, "Erreur lors de la publication de la mission.");
     } finally {
       setSubmittingMission(false);
     }
@@ -207,7 +210,7 @@ export const CoordinatorDashboard: React.FC = () => {
       });
       fetchData();
     } catch (err) {
-      alert("Erreur lors de la résolution de l'alerte.");
+      notifyError(err, "Erreur lors de la résolution de l'alerte.");
     }
   };
 
@@ -494,7 +497,7 @@ export const CoordinatorDashboard: React.FC = () => {
           subtitle="Pilotage des accompagnements"
           navAriaLabel="Menu de la coordination"
           activeId={activeTab}
-          onSelect={(id) => setActiveTab(id as 'requests' | 'volunteers' | 'pairings' | 'alerts')}
+          onSelect={(id) => setActiveTab(id as 'requests' | 'volunteers' | 'pairings' | 'alerts' | 'feedback')}
           items={[
             {
               id: 'requests',
@@ -528,6 +531,12 @@ export const CoordinatorDashboard: React.FC = () => {
               icon: <AlertTriangle className="w-4 h-4" />,
               count: activeAlerts.length,
               badgeTone: 'coral',
+            },
+            {
+              id: 'feedback',
+              label: 'Retours Séances',
+              description: 'Problèmes & notes mentorat',
+              icon: <ClipboardCheck className="w-4 h-4" />,
             },
           ]}
         >
@@ -1496,6 +1505,8 @@ export const CoordinatorDashboard: React.FC = () => {
             </div>
           </div>
         )}
+        {/* TAB 5: Retours de séances & prise de notes */}
+        {activeTab === 'feedback' && <SessionFeedbackTab />}
         </DashboardSidebarLayout>
       </div>
 

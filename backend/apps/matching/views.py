@@ -1,24 +1,47 @@
 from rest_framework import generics, permissions, status
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from apps.accounts.permissions import IsAdminOrCoordinator
 from .models import Pairing, PairingHistory, LiaisonNote
 from .serializers import PairingSerializer, PairingHistorySerializer, LiaisonNoteSerializer
 from .services import calculate_match_suggestions
 from apps.pedagogy.models import SupportRequest
 from apps.core.emails import send_pairing_welcome_notification, send_liaison_note_notification
 
+
+def _is_coordinator_or_admin(user) -> bool:
+    return bool(
+        user
+        and user.is_authenticated
+        and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
+    )
+
+
 class PairingListCreateView(generics.ListCreateAPIView):
     serializer_class = PairingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method == 'POST':
+            return [IsAdminOrCoordinator()]
+        return [permissions.IsAuthenticated()]
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
-            return Pairing.objects.all()
+        qs = Pairing.objects.select_related(
+            'student',
+            'volunteer',
+            'coordinator',
+            'subject',
+            'support_request',
+        ).prefetch_related('notes__author')
+        if _is_coordinator_or_admin(user):
+            return qs
         elif user.role == 'VOLUNTEER':
-            return Pairing.objects.filter(volunteer=user)
+            return qs.filter(volunteer=user)
         elif user.role in ['PARENT', 'TEACHER']:
-            return Pairing.objects.filter(student__parent=user)
+            return qs.filter(student__parent=user)
         return Pairing.objects.none()
 
     def perform_create(self, serializer):
@@ -40,19 +63,32 @@ class PairingListCreateView(generics.ListCreateAPIView):
         # Notification e-mail au bénévole et à la famille
         send_pairing_welcome_notification(pairing)
 
+
 class PairingDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = PairingSerializer
-    permission_classes = [permissions.IsAuthenticated]
+
+    def get_permissions(self):
+        if self.request.method in permissions.SAFE_METHODS:
+            return [permissions.IsAuthenticated()]
+        return [IsAdminOrCoordinator()]
 
     def get_queryset(self):
         user = self.request.user
-        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
-            return Pairing.objects.all()
+        qs = Pairing.objects.select_related(
+            'student',
+            'volunteer',
+            'coordinator',
+            'subject',
+            'support_request',
+        ).prefetch_related('notes__author')
+        if _is_coordinator_or_admin(user):
+            return qs
         elif user.role == 'VOLUNTEER':
-            return Pairing.objects.filter(volunteer=user)
+            return qs.filter(volunteer=user)
         elif user.role in ['PARENT', 'TEACHER']:
-            return Pairing.objects.filter(student__parent=user)
+            return qs.filter(student__parent=user)
         return Pairing.objects.none()
+
 
 class LiaisonNoteListCreateView(generics.ListCreateAPIView):
     serializer_class = LiaisonNoteSerializer
@@ -62,8 +98,8 @@ class LiaisonNoteListCreateView(generics.ListCreateAPIView):
     def get_queryset(self):
         pairing_id = self.kwargs.get('pairing_id')
         user = self.request.user
-        qs = LiaisonNote.objects.filter(pairing_id=pairing_id)
-        if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff:
+        qs = LiaisonNote.objects.select_related('author', 'pairing__student').filter(pairing_id=pairing_id)
+        if _is_coordinator_or_admin(user):
             return qs
         elif user.role == 'VOLUNTEER':
             return qs.filter(pairing__volunteer=user)
@@ -73,7 +109,16 @@ class LiaisonNoteListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         pairing_id = self.kwargs.get('pairing_id')
-        note = serializer.save(pairing_id=pairing_id, author=self.request.user)
+        pairing = get_object_or_404(Pairing.objects.select_related('student'), pk=pairing_id)
+        user = self.request.user
+        is_member = (
+            _is_coordinator_or_admin(user)
+            or pairing.volunteer_id == user.id
+            or pairing.student.parent_id == user.id
+        )
+        if not is_member:
+            raise PermissionDenied("Vous n'êtes pas autorisé à écrire dans le carnet de liaison de ce binôme.")
+        note = serializer.save(pairing=pairing, author=user)
         send_liaison_note_notification(note)
 
 class MatchingSuggestionsView(APIView):

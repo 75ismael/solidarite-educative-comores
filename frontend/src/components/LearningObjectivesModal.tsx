@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiClient, extractResults } from '../api/client';
+import { notifyError } from '../utils/errorBus';
 import { LearningObjective } from '../types';
 import { Target, CheckCircle2, Clock, AlertCircle, PlusCircle, X } from 'lucide-react';
 
@@ -64,7 +65,7 @@ export const LearningObjectivesModal: React.FC<Props> = ({
         prev.map((o) => (o.id === objId ? { ...o, status: newStatus } : o))
       );
     } catch (err) {
-      alert("Erreur lors de la mise à jour de l'objectif.");
+      notifyError(err, "Erreur lors de la mise à jour de l'objectif.");
     }
   };
 
@@ -84,7 +85,7 @@ export const LearningObjectivesModal: React.FC<Props> = ({
       setNewDesc('');
       setShowAddForm(false);
     } catch (err) {
-      alert("Erreur lors de la création de l'objectif pédagogique.");
+      notifyError(err, "Erreur lors de la création de l'objectif pédagogique.");
     } finally {
       setSaving(false);
     }

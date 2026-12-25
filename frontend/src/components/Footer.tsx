@@ -45,7 +45,7 @@ const ACTION_LINKS = [
 
 const TRUST_LINKS = [
   { to: '/charte-ethique', label: 'Charte éthique & mineurs' },
-  { to: '/transparence', label: 'Comptes publics & dons' },
+  { to: '/faire-un-don', label: 'Soutenir les élèves (Don)' },
   { to: '/rapport-impact', label: "Rapport d'impact consolidé" },
 ];
 
@@ -106,7 +106,7 @@ export const Footer: React.FC = () => {
               <span>Devenir mentor</span>
             </Link>
             <Link
-              to="/transparence#faire-un-don"
+              to="/faire-un-don"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-full border border-white/25 hover:border-white hover:bg-white/10 text-white font-semibold text-xs sm:text-sm transition-colors"
             >
               <Heart className="w-3.5 h-3.5 text-[#F26B4F] fill-[#F26B4F]" />
@@ -227,10 +227,10 @@ export const Footer: React.FC = () => {
             </ul>
           </nav>
 
-          {/* Colonne 4 : Éthique, Transparence & Protection */}
-          <nav aria-label="Éthique et transparence" className="lg:col-span-3 space-y-3.5">
+          {/* Colonne 4 : Éthique & Protection */}
+          <nav aria-label="Éthique et protection" className="lg:col-span-3 space-y-3.5">
             <h3 className="font-display text-xs font-bold text-white uppercase tracking-[0.14em]">
-              Éthique &amp; Transparence
+              Éthique &amp; Protection
             </h3>
             <ul className="space-y-2.5 text-sm">
               {TRUST_LINKS.map((item) => (
@@ -273,8 +273,8 @@ export const Footer: React.FC = () => {
             <Link to="/charte-ethique" className="hover:text-white transition-colors">
               Charte éthique
             </Link>
-            <Link to="/transparence" className="hover:text-white transition-colors">
-              Transparence
+            <Link to="/faire-un-don" className="hover:text-white transition-colors">
+              Soutenir l&apos;action
             </Link>
             <Link to="/contact" className="hover:text-white transition-colors">
               Contact

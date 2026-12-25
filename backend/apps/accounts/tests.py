@@ -90,11 +90,47 @@ class EducationalPlatformTests(TestCase):
         self.assertEqual(top['volunteer_id'], self.volunteer.id)
         self.assertGreaterEqual(top['score'], 60)
 
-    def test_transparency_api_public_access(self):
-        response = self.client.get('/api/finance/transparency/')
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('total_donations_received_eur', response.data)
-        self.assertIn('categories_breakdown', response.data)
+    def test_donations_receive_and_manage_flow(self):
+        # La page publique de transparence budgétaire n'est plus exposée
+        transp_res = self.client.get('/api/finance/transparency/')
+        self.assertEqual(transp_res.status_code, status.HTTP_404_NOT_FOUND)
+
+        # Un visiteur peut soumettre une promesse de don (toujours forcée à PLEDGED)
+        pledge_res = self.client.post(
+            '/api/finance/donations/',
+            {
+                'donor_name': 'Amina Solidaire',
+                'donor_email': 'amina.don@test.km',
+                'amount': '50.00',
+                'currency': 'EUR',
+                'allocation': 'Kits scolaires',
+                'status': 'RECEIVED',
+                'received_at': '2026-12-25',
+            },
+            format='json',
+        )
+        self.assertEqual(pledge_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(pledge_res.data['status'], 'PLEDGED')
+        donation_id = pledge_res.data['id']
+
+        # Un utilisateur non finance/admin ne peut pas lister les dons
+        self.client.force_authenticate(user=self.parent)
+        self.assertEqual(self.client.get('/api/finance/donations/').status_code, status.HTTP_403_FORBIDDEN)
+
+        # Un admin ou responsable financier peut consulter et encaisser le don
+        self.client.force_authenticate(user=self.admin)
+        list_res = self.client.get('/api/finance/donations/')
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        self.assertTrue(any(d['id'] == donation_id and d['donor_email'] == 'amina.don@test.km' for d in list_res.data))
+
+        patch_res = self.client.patch(
+            f'/api/finance/donations/{donation_id}/',
+            {'status': 'RECEIVED', 'notes': 'Virement vérifié'},
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(patch_res.data['status'], 'RECEIVED')
+        self.assertEqual(patch_res.data['notes'], 'Virement vérifié')
 
     def test_cms_articles_public_access(self):
         response = self.client.get('/api/cms/articles/')

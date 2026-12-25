@@ -1,12 +1,26 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import React, { Component, ErrorInfo, ReactNode, Suspense, lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { VolunteerDashboard } from '../volunteer/VolunteerDashboard';
-import { FamilyDashboard } from '../family/FamilyDashboard';
-import { CoordinatorDashboard } from '../coordinator/CoordinatorDashboard';
-import { SafeguardingDashboard } from '../safeguarding/SafeguardingDashboard';
-import { AdminControlDashboard } from '../admin/AdminControlDashboard';
 import { AlertCircle, RefreshCw } from 'lucide-react';
+
+const VolunteerDashboard = lazy(() =>
+  import('../volunteer/VolunteerDashboard').then((m) => ({ default: m.VolunteerDashboard }))
+);
+const FamilyDashboard = lazy(() =>
+  import('../family/FamilyDashboard').then((m) => ({ default: m.FamilyDashboard }))
+);
+const CoordinatorDashboard = lazy(() =>
+  import('../coordinator/CoordinatorDashboard').then((m) => ({ default: m.CoordinatorDashboard }))
+);
+const SafeguardingDashboard = lazy(() =>
+  import('../safeguarding/SafeguardingDashboard').then((m) => ({ default: m.SafeguardingDashboard }))
+);
+const AdminControlDashboard = lazy(() =>
+  import('../admin/AdminControlDashboard').then((m) => ({ default: m.AdminControlDashboard }))
+);
+const FinancialOfficerDashboard = lazy(() =>
+  import('../admin/FinancialOfficerDashboard').then((m) => ({ default: m.FinancialOfficerDashboard }))
+);
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -67,6 +81,13 @@ class DashboardErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundary
   }
 }
 
+const DashboardLoadingFallback: React.FC = () => (
+  <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 bg-[#F7FAFC] text-slate-600 text-sm">
+    <div className="w-8 h-8 border-[3px] border-[#0E7C86]/25 border-t-[#0E7C86] rounded-full animate-spin" />
+    <span className="font-medium">Chargement de votre espace...</span>
+  </div>
+);
+
 export const DashboardRouter: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
@@ -101,7 +122,7 @@ export const DashboardRouter: React.FC = () => {
       case 'SAFEGUARDING_OFFICER':
         return <SafeguardingDashboard />;
       case 'FINANCIAL_OFFICER':
-        return <Navigate to="/transparence" replace />;
+        return <FinancialOfficerDashboard />;
       default:
         return <FamilyDashboard />;
     }
@@ -109,7 +130,9 @@ export const DashboardRouter: React.FC = () => {
 
   return (
     <DashboardErrorBoundary>
-      {renderDashboardByRole()}
+      <Suspense fallback={<DashboardLoadingFallback />}>
+        {renderDashboardByRole()}
+      </Suspense>
     </DashboardErrorBoundary>
   );
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/Layout';
@@ -7,7 +7,7 @@ import { HomePage } from './pages/public/HomePage';
 import { PublicMissionsPage } from './pages/public/PublicMissionsPage';
 import { MissionDetailPage } from './pages/public/MissionDetailPage';
 import { ArticlesPage } from './pages/public/ArticlesPage';
-import { TransparencyPage } from './pages/public/TransparencyPage';
+import { DonatePage } from './pages/public/DonatePage';
 import { ApplyVolunteerPage } from './pages/public/ApplyVolunteerPage';
 import { RequestSupportPage } from './pages/public/RequestSupportPage';
 import { ConfidentialReportPage } from './pages/public/ConfidentialReportPage';
@@ -22,14 +22,28 @@ import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
 import { ProfilePage } from './pages/auth/ProfilePage';
 import { DashboardRouter } from './pages/dashboard/DashboardRouter';
-import { AdminControlDashboard } from './pages/admin/AdminControlDashboard';
-import { CoordinatorDashboard } from './pages/coordinator/CoordinatorDashboard';
 import { useAuth } from './context/AuthContext';
 import { MaintenancePage } from './pages/public/MaintenancePage';
 import { PublishMissionPage } from './pages/public/PublishMissionPage';
 import { MentorProfileSetupPage } from './pages/volunteer/MentorProfileSetupPage';
 import { ErrorPage } from './pages/public/ErrorPage';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
+import { ErrorToaster } from './components/ErrorToaster';
+import { notifyError } from './utils/errorBus';
+
+const AdminControlDashboard = lazy(() =>
+  import('./pages/admin/AdminControlDashboard').then((m) => ({ default: m.AdminControlDashboard }))
+);
+const CoordinatorDashboard = lazy(() =>
+  import('./pages/coordinator/CoordinatorDashboard').then((m) => ({ default: m.CoordinatorDashboard }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 text-slate-600 text-sm">
+    <div className="w-8 h-8 border-[3px] border-[#0E7C86]/25 border-t-[#0E7C86] rounded-full animate-spin" />
+    <span className="font-medium">Chargement...</span>
+  </div>
+);
 
 const RoleGuard: React.FC<{ allowedRoles: string[]; children: React.ReactNode }> = ({
   allowedRoles,
@@ -44,8 +58,23 @@ const RoleGuard: React.FC<{ allowedRoles: string[]; children: React.ReactNode }>
 };
 
 export const App: React.FC = () => {
+  useEffect(() => {
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event?.reason;
+      if (reason?.isAxiosError || reason?.response || reason?.config) {
+        return;
+      }
+      if (reason instanceof Error) {
+        notifyError(reason.message || 'Une erreur inattendue est survenue.');
+      }
+    };
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+    return () => window.removeEventListener('unhandledrejection', onUnhandledRejection);
+  }, []);
+
   return (
     <AppErrorBoundary>
+      <ErrorToaster />
       <AuthProvider>
         <BrowserRouter>
           <ScrollManager />
@@ -60,7 +89,7 @@ export const App: React.FC = () => {
             <Route path="missions/:id" element={<MissionDetailPage />} />
             <Route path="publier-mission" element={<PublishMissionPage />} />
             <Route path="actualites" element={<ArticlesPage />} />
-            <Route path="transparence" element={<TransparencyPage />} />
+            <Route path="faire-un-don" element={<DonatePage />} />
             <Route path="rapport-impact" element={<ImpactReportPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="devenir-benevole" element={<ApplyVolunteerPage />} />
@@ -77,7 +106,9 @@ export const App: React.FC = () => {
               path="admin-control"
               element={
                 <RoleGuard allowedRoles={['ADMIN', 'TECH']}>
-                  <AdminControlDashboard />
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <AdminControlDashboard />
+                  </Suspense>
                 </RoleGuard>
               }
             />
@@ -85,14 +116,18 @@ export const App: React.FC = () => {
               path="coordination"
               element={
                 <RoleGuard allowedRoles={['ADMIN', 'TECH', 'COORDINATOR']}>
-                  <CoordinatorDashboard />
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <CoordinatorDashboard />
+                  </Suspense>
                 </RoleGuard>
               }
             />
             <Route path="erreur" element={<ErrorPage />} />
+            <Route path="400" element={<ErrorPage code="400" />} />
             <Route path="403" element={<ErrorPage code="403" />} />
             <Route path="404" element={<ErrorPage code="404" />} />
             <Route path="500" element={<ErrorPage code="500" />} />
+            <Route path="502" element={<ErrorPage code="502" />} />
             <Route path="*" element={<ErrorPage code="404" />} />
           </Route>
         </Routes>

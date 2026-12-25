@@ -149,17 +149,17 @@ export const SafeguardingCharterPage: React.FC = () => {
                 Pour aller plus loin
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Consultez nos comptes transparents ou écrivez à la coordination pour toute question.
+                Consultez notre rapport d&apos;impact ou écrivez à la coordination pour toute question.
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link
-              to="/transparence"
+              to="/rapport-impact"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-slate-200 text-[#12355B] hover:bg-slate-50 text-xs font-bold transition-colors"
             >
-              <span>Transparence &amp; dons</span>
+              <span>Rapport d&apos;impact</span>
             </Link>
             <Link
               to="/contact"

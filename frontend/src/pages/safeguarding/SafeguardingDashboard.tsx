@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults } from '../../api/client';
+import { notifyError } from '../../utils/errorBus';
 import { Reveal } from '../../components/Reveal';
 import { ShieldAlert, Lock, CheckCircle2, FileText, Clock } from 'lucide-react';
 
@@ -57,7 +58,7 @@ export const SafeguardingDashboard: React.FC = () => {
       setLogInput('');
       fetchReports();
     } catch (err) {
-      alert("Erreur lors de la mise à jour du dossier de signalement.");
+      notifyError(err, "Erreur lors de la mise à jour du dossier de signalement.");
     }
   };
 

@@ -1,16 +1,24 @@
 import axios from 'axios';
+import { notifyError, parseApiError } from '../utils/errorBus';
+import {
+  clearAuthSession,
+  getAccessToken,
+  getRefreshToken,
+  updateTokens,
+} from '../utils/authStorage';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
+  const token = getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -21,22 +29,20 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refresh_token');
+      const refreshToken = getRefreshToken();
       if (refreshToken) {
         try {
           const res = await axios.post(`${API_BASE_URL}/auth/refresh/`, {
             refresh: refreshToken,
           });
           const newAccess = res.data.access;
-          localStorage.setItem('access_token', newAccess);
+          updateTokens(newAccess, res.data.refresh, res.data.session_expires_at);
           originalRequest.headers.Authorization = `Bearer ${newAccess}`;
           return apiClient(originalRequest);
-        } catch (refreshErr) {
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('refresh_token');
-          localStorage.removeItem('user_data');
+        } catch {
+          clearAuthSession();
           window.location.href = '/login';
         }
       }
@@ -50,6 +56,14 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Remonter proprement les pannes serveur (>=500) ou réseau inattendues
+    const status = error.response?.status;
+    const isCanceled = axios.isCancel?.(error) || error.code === 'ERR_CANCELED';
+    const isSilent = Boolean(originalRequest?.headers?.['X-Silent-Error']);
+    if (!isCanceled && !isSilent && (!error.response || (status && status >= 500))) {
+      notifyError(error, 'Une erreur technique temporaire est survenue.');
+    }
+
     return Promise.reject(error);
   }
 );
@@ -61,32 +75,8 @@ export const extractResults = <T>(data: any): T[] => {
 };
 
 export const formatApiError = (err: any, fallbackMessage: string): string => {
-  const data = err?.response?.data;
-  if (!data) return fallbackMessage;
-
-  if (typeof data === 'string') return data;
-  if (data.detail && typeof data.detail === 'string') return data.detail;
-
-  if (typeof data === 'object') {
-    const messages: string[] = [];
-    for (const [key, val] of Object.entries(data)) {
-      if (Array.isArray(val)) {
-        const fieldName =
-          key === 'email' ? 'Adresse e-mail' :
-          key === 'password' ? 'Mot de passe' :
-          key === 'first_name' ? 'Prénom' :
-          key === 'last_name' ? 'Nom' :
-          key === 'non_field_errors' ? 'Erreur' : key;
-        messages.push(`${fieldName} : ${val.join(' ')}`);
-      } else if (typeof val === 'string') {
-        messages.push(val);
-      }
-    }
-    if (messages.length > 0) {
-      return messages.join(' — ');
-    }
-  }
-
-  return fallbackMessage;
+  const parsed = parseApiError(err, fallbackMessage);
+  return parsed.referenceId
+    ? `${parsed.message} (Réf. ${parsed.referenceId})`
+    : parsed.message;
 };
-

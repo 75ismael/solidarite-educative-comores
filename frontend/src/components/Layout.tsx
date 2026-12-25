@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { ScrollProgressBar, ScrollLogoSpinner } from './Reveal';
+import { AnnouncementPopup } from './AnnouncementPopup';
 import { apiClient } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -22,7 +23,7 @@ const FULL_BLEED_HERO_ROUTES = [
   '/',
   '/a-propos',
   '/programmes',
-  '/transparence',
+  '/faire-un-don',
   '/devenir-benevole',
   '/configurer-profil',
   '/publier-mission',
@@ -91,6 +92,7 @@ export const Layout: React.FC = () => {
         Aller au contenu principal
       </a>
       <Navbar />
+      <AnnouncementPopup />
       <main
         id="contenu-principal"
         className={`flex-1 w-full min-w-0 max-w-full relative z-10 ${hasFullBleedHero ? '' : 'pt-[74px]'}`}

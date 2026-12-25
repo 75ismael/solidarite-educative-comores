@@ -100,7 +100,10 @@ cd frontend && npm test && npm run build
 Benevolat/
 ├── .github/workflows/main.yml     # CI/CD : tests Django + Vitest/build, puis déploiement SSH sur VPS
 ├── CHANGELOG.md                   # Historique des versions (SemVer)
-├── DEPLOYMENT_GUIDE.md            # Stratégie Git, tags, environnements, VPS & rollback
+├── DEPLOYMENT_GUIDE.md            # Stratégie Git, tags, environnements, VPS, cron & rollback
+├── GUIDE_ARCHITECTURE_ET_AUDIT_SECURITE.md  # Audit de sécurité orienté preuves & reprise en main
+├── docs/
+│   └── architecture.md            # Diagrammes UML Mermaid (Use Case, Classes, Séquence, Déploiement)
 ├── docker-compose.yml             # Déploiement conteneurisé alternatif (backend + frontend)
 ├── maintenance.sh                 # Activation / désactivation maintenance en CLI sur VPS
 ├── start_dev.sh                   # Lancement local unifié (backend :8000 + frontend :5173)
@@ -138,7 +141,25 @@ Benevolat/
 
 ---
 
-## Versions, Releases et Déploiement
+## Tâches planifiées (`cron`) en production
+
+Deux commandes Django assurent les envois automatiques en arrière-plan (idempotentes via base de données) :
+
+- `send_scheduled_celebration_emails` : envoie les e-mails CMS activés (`AutomatedEmailRule`) pour les anniversaires et fêtes (1× / jour, ex. `0 5 * * *` en UTC = `08h00` heure Comores).
+- `send_session_reminders` : envoie le rappel du jour J (*« vous avez cours aujourd'hui »*) et le rappel post-séance (*évaluation + carnet de liaison*) toutes les 15 minutes (`*/15 * * * *`).
+
+Tester sans rien envoyer avant d'activer sur le VPS :
+```bash
+./backend/venv/bin/python backend/manage.py send_scheduled_celebration_emails --dry-run
+./backend/venv/bin/python backend/manage.py send_session_reminders --dry-run
+```
+La configuration complète de la `crontab` (avec `flock` anti-chevauchement et rotation des journaux) est détaillée dans [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md#5-tâches-planifiées-cron--e-mails--rappels-automatiques).
+
+---
+
+## Versions, Releases, Architecture et Déploiement
 
 - Consulte [`CHANGELOG.md`](CHANGELOG.md) pour le détail des versions (`MAJEUR.MINEUR.CORRECTIF`).
-- Consulte [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) pour le flux Git (`main` + branches `feature/*`), la création des tags (`git tag -a vX.Y.Z`), la gestion des environnements (`local`, `staging`, `production`) et le déploiement CI/CD sur le VPS.
+- Consulte [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) pour le flux Git (`main` + branches `feature/*`), la création des tags (`git tag -a vX.Y.Z`), le déploiement CI/CD et les tâches `cron`.
+- Consulte [`docs/architecture.md`](docs/architecture.md) pour les diagrammes UML Mermaid complets (Cas d'utilisation, Classes, Séquence, Déploiement, Composants).
+- Consulte [`GUIDE_ARCHITECTURE_ET_AUDIT_SECURITE.md`](GUIDE_ARCHITECTURE_ET_AUDIT_SECURITE.md) pour l'audit de sécurité et le manuel de diagnostic.

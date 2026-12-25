@@ -278,10 +278,10 @@ export const HomePage: React.FC = () => {
           },
           {
             id: -3,
-            badge: 'Sécurité, Méthode & Transparence',
+            badge: 'Sécurité, Méthode & Éthique',
             title: 'Un suivi pédagogique documenté et encadré pour chaque famille.',
             subtitle:
-              "Dossiers anonymisés, charte éthique de protection des mineurs et transparence financière totale sur l'ensemble des dons.",
+              "Dossiers anonymisés, charte éthique de protection des mineurs et accompagnement scolaire entièrement gratuit.",
             image_url: siteSettings.families_image || '/images/online-tutoring.jpg',
             tag_left: 'Dossiers élèves protégés',
             tag_right: 'Suivi hebdomadaire des progrès',
@@ -463,7 +463,7 @@ export const HomePage: React.FC = () => {
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
-                to="/transparence#faire-un-don"
+                to="/faire-un-don"
                 className="inline-flex items-center justify-center sm:justify-start gap-1.5 px-3 py-2 text-sm font-semibold text-white hover:text-[#FFB627] underline underline-offset-4 transition-colors"
               >
                 <Heart className="w-4 h-4 fill-[#F26B4F] text-[#F26B4F]" />
@@ -574,7 +574,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <div className="border-l-2 border-[#FFB627] pl-3.5 py-0.5">
                   <div className="text-xs font-bold text-[#12355B]">100 % Solidaire</div>
-                  <div className="text-xs text-slate-600 mt-0.5">Transparence totale des dons</div>
+                  <div className="text-xs text-slate-600 mt-0.5">Accompagnement gratuit pour les familles</div>
                 </div>
               </div>
 
@@ -984,7 +984,7 @@ export const HomePage: React.FC = () => {
                 <span>Publier une mission</span>
               </Link>
               <Link
-                to="/transparence#faire-un-don"
+                to="/faire-un-don"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-white/35 hover:border-white hover:bg-white/10 text-white font-semibold text-sm transition-colors"
               >
                 <Heart className="w-4 h-4 fill-[#F26B4F] text-[#F26B4F]" />

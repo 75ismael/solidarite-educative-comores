@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiClient, extractResults } from '../api/client';
+import { notifyError } from '../utils/errorBus';
 import { Pairing, LiaisonNote } from '../types';
 import { MessageSquare, Send, User, Clock, ShieldCheck, X } from 'lucide-react';
 
@@ -47,7 +48,7 @@ export const LiaisonNotebookModal: React.FC<Props> = ({ isOpen, onClose, pairing
       setNotes((prev) => [...prev, res.data]);
       setNewMessage('');
     } catch (err) {
-      alert("Erreur lors de l'envoi de la note dans le carnet de liaison.");
+      notifyError(err, "Erreur lors de l'envoi de la note dans le carnet de liaison.");
     } finally {
       setSending(false);
     }

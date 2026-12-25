@@ -244,5 +244,6 @@ describe('Parcours Mentor : inscription simplifiée, vérification e-mail et can
       '/volunteering/applications/',
       expect.objectContaining({ mission: 42 })
     );
+    expect(screen.queryByText(/Je suis étudiant et je réalise du tutorat en collège/i)).not.toBeInTheDocument();
   });
 });
