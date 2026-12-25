@@ -44,15 +44,12 @@ class TestimonialSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_photo_display(self, obj):
-        request = self.context.get('request')
         if obj.photo:
             try:
-                if request:
-                    return request.build_absolute_uri(obj.photo.url)
                 return obj.photo.url
             except Exception:
                 pass
-        return obj.avatar_url or ''
+        return (obj.avatar_url or '').strip()
 
     def validate_photo(self, value):
         return validate_safe_raster_image(value, max_size_mb=5, field_label='La photo')
@@ -85,11 +82,8 @@ class PartnerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_logo_display(self, obj):
-        request = self.context.get('request')
         if obj.logo:
             try:
-                if request:
-                    return request.build_absolute_uri(obj.logo.url)
                 return obj.logo.url
             except Exception:
                 pass

@@ -207,7 +207,7 @@ class SiteSettingsCmsTests(TestCase):
                 )
                 self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
                 partner_id = create_res.data['id']
-                self.assertIn('/media/partners/', create_res.data['logo_display'])
+                self.assertTrue(create_res.data['logo_display'].startswith('/media/partners/'))
 
                 remove_res = self.client.patch(
                     f'/api/cms/partners/{partner_id}/',

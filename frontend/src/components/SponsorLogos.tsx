@@ -403,7 +403,8 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
       <Reveal variant="scale">
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         {partners.map((partner) => {
-          const hasImage = partner.logo_url && !imgErrors[partner.id];
+          const logoSrc = (partner.logo_display || partner.logo_url || '').trim();
+          const hasImage = Boolean(logoSrc) && !imgErrors[partner.id];
           return (
             <div
               key={partner.id}
@@ -413,7 +414,7 @@ export const SponsorLogos: React.FC<SponsorLogosProps> = ({
               <div className="w-16 h-16 rounded-xl bg-[#1D173C] border border-[#281F4B] flex items-center justify-center p-2 overflow-hidden group-hover:scale-105 transition-transform">
                 {hasImage ? (
                   <img
-                    src={partner.logo_url}
+                    src={logoSrc}
                     alt={partner.name}
                     onError={() => setImgErrors((prev) => ({ ...prev, [partner.id]: true }))}
                     className="w-full h-full object-contain"
