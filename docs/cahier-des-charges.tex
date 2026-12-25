@@ -1,0 +1,487 @@
+\documentclass[12pt,a4paper]{report}
+
+% Encodage et langue
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+
+% Mise en page
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{lastpage}
+
+% Couleurs (charte JeMentore)
+\definecolor{bleu}{HTML}{12355B}
+\definecolor{turquoise}{HTML}{0E7C86}
+\definecolor{grisclair}{HTML}{F7FAFC}
+
+% Liens et métadonnées
+\hypersetup{
+  colorlinks=true,
+  linkcolor=bleu,
+  urlcolor=turquoise,
+  pdftitle={Cahier des charges - JeMentore (Solidarite Educative Comores)},
+  pdfauthor={Association JeMentore - Solidarite Educative Comores}
+}
+
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Cahier des charges v2.0 — JeMentore}
+\rhead{\small Solidarité Éducative Comores}
+\cfoot{\thepage\ / \pageref{LastPage}}
+\setlength{\headheight}{14.5pt}
+
+% Style des titres
+\titleformat{\chapter}
+  {\normalfont\huge\bfseries\color{bleu}}
+  {\thechapter}{1em}{}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{turquoise}}
+  {\thesection}{1em}{}
+
+\begin{document}
+
+% ==================================================
+% PAGE DE GARDE
+% ==================================================
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+
+{\Huge\bfseries\color{bleu} CAHIER DES CHARGES\par}
+
+\vspace{0.5cm}
+
+{\LARGE JeMentore — Plateforme de solidarité et
+d'accompagnement scolaire\par}
+
+\vspace{1.2cm}
+
+{\large
+Mise en relation encadrée entre élèves, familles,
+enseignants et mentors bénévoles\par}
+
+\vspace{1.8cm}
+
+\colorbox{grisclair}{
+\begin{minipage}{0.86\textwidth}
+\vspace{0.5cm}
+
+\textbf{Plateforme \& Domaine :} JeMentore (\url{https://jementore.fr})\\[0.3cm]
+\textbf{Association :} Solidarité Éducative Comores\\[0.3cm]
+\textbf{Zone de lancement :} Union des Comores (Ngazidja, Ndzuwani, Mwali) \& Diaspora\\[0.3cm]
+\textbf{Coordination du projet :} assurée par les membres du Bureau de l'association (Comores \& Diaspora, sans restriction géographique)\\[0.3cm]
+\textbf{Publics concernés :} élèves du primaire, du collège et du lycée\\[0.3cm]
+\textbf{Hébergement :} Oracle Cloud Infrastructure (OCI), région \texttt{eu-paris-1}\\[0.3cm]
+\textbf{Version du document :} 2.0 (Validé et aligné avec la livraison v0.3.0)\\[0.3cm]
+\textbf{Date de validation :} 25 décembre 2026
+
+\vspace{0.5cm}
+\end{minipage}
+}
+
+\vfill
+
+{\large
+Document de cadrage fonctionnel,
+technique, sécurité et organisationnel\par}
+
+\vspace{1cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ==================================================
+\chapter{Présentation générale}
+% ==================================================
+
+\section{Contexte}
+
+Le projet \textbf{JeMentore} (\textit{Solidarité Éducative Comores}) vise à exploiter une
+plateforme numérique permettant d'organiser un accompagnement scolaire bénévole pour les
+élèves en difficulté aux Comores.
+
+Les parents et les enseignants signalent les besoins d'un élève.
+Le Bureau et l'équipe de coordination analysent les demandes,
+publieront et modèrent des appels à bénévoles anonymisés, sélectionnent les candidatures
+et attribuent un mentor bénévole à chaque élève selon ses besoins
+pédagogiques et ses disponibilités.
+
+La plateforme assure un suivi documenté de bout en bout : planification des séances,
+rappels automatiques par e-mail (le jour J et après séance), bilans pédagogiques avec
+checklist structurée des difficultés ou facteurs de réussite, carnet de liaison sécurisé,
+notes de suivi administratif et gestion des alertes de protection des mineurs.
+
+\section{Vision}
+
+Faire en sorte que chaque élève qui a besoin d'aide puisse
+être orienté vers un accompagnement adapté, suivi et sécurisé,
+indépendamment de sa situation familiale ou de ses moyens
+financiers.
+
+\section{Mission}
+
+\begin{itemize}[leftmargin=*]
+  \item Identifier les élèves ayant besoin d'un soutien scolaire.
+  \item Mobiliser, vérifier et encadrer des bénévoles compétents (charte éthique obligatoire).
+  \item Attribuer les élèves aux bénévoles selon des critères explicites et validés humainement.
+  \item Assurer un suivi régulier des séances, objectifs et carnets de liaison.
+  \item Mesurer les retours de terrain pour améliorer continuellement le mentorat.
+  \item Recevoir des promesses de dons et gérer les ressources financières en interne de manière rigoureuse, sans exposer publiquement de pages centrées sur le budget.
+\end{itemize}
+
+\section{Périmètre géographique et gouvernance}
+
+La coordination du projet n'est rattachée à aucun pays unique : seuls les membres nommés
+au \textbf{Bureau de l'association} (et l'équipe de coordination habilitée) pilotent
+le dispositif, quel que soit leur lieu de résidence (Comores ou diaspora).
+
+Le programme s'adresse aux élèves des îles de Grande Comore (Ngazidja),
+Anjouan (Ndzuwani) et Mohéli (Mwali), avec l'appui de mentors présents sur place ou dans la diaspora.
+
+L'accompagnement peut être réalisé en présentiel ou à distance (téléphone, WhatsApp, visio)
+selon les conditions de sécurité, les équipements et la qualité de connexion mobile.
+
+\section{Publics cibles}
+
+\begin{itemize}[leftmargin=*]
+  \item Élèves du primaire, du collège et du lycée (représentés par leurs parents ou référents).
+  \item Parents ou représentants légaux (\texttt{PARENT}).
+  \item Enseignants et référents scolaires (\texttt{TEACHER}).
+  \item Bénévoles / Mentors : étudiants, enseignants, professionnels ou personnes qualifiées (\texttt{VOLUNTEER}).
+  \item Membres du Bureau, coordinateurs, référents techniques, financiers et protection des mineurs.
+  \item Donateurs et partenaires institutionnels ou entreprises mécènes.
+\end{itemize}
+
+% ==================================================
+\chapter{Objectifs et indicateurs}
+% ==================================================
+
+\section{Objectifs généraux}
+
+\begin{enumerate}[leftmargin=*]
+  \item Faciliter l'accès à un soutien scolaire 100\,\% gratuit et encadré.
+  \item Améliorer la compréhension des matières et les méthodes de travail.
+  \item Organiser des missions de bénévolat adaptées aux besoins réels, après modération.
+  \item Garantir un suivi régulier par rappels automatiques, évaluations et notes administratives.
+  \item Fournir aux bénévoles et partenaires des documents officiels (attestation d'engagement PDF, rapport d'impact PDF).
+\end{enumerate}
+
+\section{Indicateurs de réussite}
+
+Les indicateurs suivis dans les tableaux de bord et rapports comprennent :
+
+\begin{itemize}[leftmargin=*]
+  \item Nombre de demandes reçues, validées, appariées et en attente.
+  \item Nombre de bénévoles vérifiés, profils complétés et candidatures aux missions.
+  \item Nombre de binômes actifs, en pause, clôturés ou en demande de réattribution.
+  \item Nombre de séances planifiées, réalisées, annulées et comptes rendus soumis.
+  \item Problèmes de terrain remontés via les bilans de séance et statut de suivi administratif.
+  \item Évolution des objectifs pédagogiques par élève et par matière.
+  \item Alertes opérationnelles et dossiers confidentiels de protection des mineurs traités.
+  \item Promesses de dons reçues, dons encaissés et dépenses suivies en interne.
+\end{itemize}
+
+% ==================================================
+\chapter{Rôles et droits d'accès}
+% ==================================================
+
+Le contrôle d'accès côté serveur (DRF RBAC + contrôle d'appartenance objet anti-IDOR) distingue les profils suivants :
+
+\section{Visiteur (\texttt{VISITOR} / anonyme)}
+
+Le visiteur peut consulter le site vitrine CMS (accueil, à propos, Bureau, programmes,
+charte éthique, actualités, partenaires validés, témoignages publiés), les appels à bénévoles
+ouverts (\texttt{OPEN}), soumettre une proposition de mission ou de partenariat (placée en file
+de modération avant affichage public), envoyer un message de contact et enregistrer une
+promesse de don (\texttt{PLEDGED}). Il ne peut accéder à aucun dossier élève ni aux signalements.
+
+\section{Parent ou représentant légal (\texttt{PARENT})}
+
+Le parent peut :
+\begin{itemize}[leftmargin=*]
+  \item Inscrire son enfant (\texttt{ELV-XXXXXX}) en donnant son consentement parental explicite.
+  \item Créer et suivre une demande d'accompagnement.
+  \item Consulter le calendrier des séances, les objectifs pédagogiques et le carnet de liaison de son enfant.
+  \item Demander un changement de bénévole avec motif explicite.
+  \item Déposer un signalement confidentiel en cas de difficulté grave.
+\end{itemize}
+
+\section{Enseignant ou référent scolaire (\texttt{TEACHER})}
+
+L'enseignant authentifié peut soumettre une demande de soutien, consulter les objectifs
+et suivre l'avancement des dossiers qui lui sont rattachés, dans le respect du rôle du représentant légal.
+
+\section{Bénévole / Mentor (\texttt{VOLUNTEER})}
+
+Le bénévole peut :
+\begin{itemize}[leftmargin=*]
+  \item Configurer son profil mentor, ses matières, niveaux, disponibilités et signer la charte éthique.
+  \item Postuler directement aux missions ouvertes.
+  \item Consulter uniquement les élèves qui lui sont attribués via un binôme actif.
+  \item Planifier ou annuler ses séances, rédiger des comptes rendus post-séance (avec checklist problèmes/points positifs) et écrire dans le carnet de liaison.
+  \item Télécharger son attestation officielle d'engagement bénévole au format PDF.
+\end{itemize}
+
+Il ne peut ni consulter les autres dossiers élèves ni créer ou réattribuer lui-même un binôme.
+
+\section{Coordinateur (\texttt{COORDINATOR})}
+
+Le coordinateur examine les demandes, utilise le moteur de suggestions de matching,
+crée et réattribue les binômes, valide les profils bénévoles, modère les missions
+publiques, suit les alertes et prend note des retours de séances (\texttt{SessionFeedbackTab}).
+
+\section{Administrateur (\texttt{ADMIN}) et Équipe Technique (\texttt{TECH})}
+
+L'administrateur et l'équipe technique accèdent au \textbf{Centre de Contrôle 360°}
+(\texttt{/admin-control}) et à Django Admin (\texttt{/admin/}) :
+\begin{itemize}[leftmargin=*]
+  \item Gestion des utilisateurs, rôles, civilité et statut de membre adhérent (\texttt{is\_association\_member}).
+  \item Administration complète du CMS (contenus d'accueil, Bureau, partenaires, témoignages, articles, FAQ, pop-ups \texttt{AnnouncementPopup}, Studio E-mails et règles automatiques).
+  \item Supervision serveur (\texttt{psutil}), contrôle sécurisé de services \texttt{systemd} sur liste blanche, consultation des journaux système, audit persistant (\texttt{AdminAuditLog}) et mode maintenance (\texttt{HTTP 503}).
+\end{itemize}
+
+\section{Responsable de la protection des mineurs (\texttt{SAFEGUARDING\_OFFICER})}
+
+Cette fonction accède exclusivement à l'espace restreint de protection des mineurs :
+elle reçoit les alertes confidentielles (e-mail + topic OCI ONS \texttt{safeguarding}),
+instruit les dossiers (\texttt{SIG-XXXXXX}) et consigne les mesures prises.
+
+\section{Responsable financier (\texttt{FINANCIAL\_OFFICER})}
+
+Il suit en interne les promesses de dons, valide les encaissements, enregistre les dépenses
+et pilote les campagnes financières via un espace dédié. Les données financières ne donnent pas
+accès aux dossiers pédagogiques détaillés.
+
+% ==================================================
+\chapter{Parcours fonctionnels}
+% ==================================================
+
+\section{Authentification, vérification et sécurité du compte}
+
+\begin{enumerate}[leftmargin=*]
+  \item Inscription avec confirmation obligatoire de l'adresse e-mail par lien sécurisé.
+  \item Connexion JWT (jeton d'accès 15\,min, rotation et liste noire des jetons de rafraîchissement, option «\,Se souvenir de moi\,»).
+  \item Détection des nouveaux appareils (\texttt{TrustedDevice}) avec envoi d'un code OTP à 6 chiffres par e-mail (limité en fréquence et tentatives).
+  \item Modification de profil (\texttt{/profil}), civilité avec attribution automatique d'avatar ou téléversement d'image validé, et modification de l'e-mail ou du téléphone protégée par code de vérification à 6 chiffres.
+\end{enumerate}
+
+\section{Inscription d'un élève et création d'une demande}
+
+\begin{enumerate}[leftmargin=*]
+  \item Le parent ou référent crée son compte et déclare l'élève (attribution automatique d'un code anonymisé \texttt{ELV-XXXXXX} et enregistrement du consentement parental).
+  \item Le formulaire recueille la classe, le niveau, les matières, les difficultés observées, les objectifs, le format souhaité et les disponibilités.
+  \item Un e-mail de confirmation est envoyé à la famille et une alerte interne (e-mail + OCI ONS \texttt{coordination}) est transmise à l'équipe.
+\end{enumerate}
+
+\section{Appels à bénévoles et modération}
+
+Les appels à bénévoles publics (\texttt{PublicMission}) masquent toute identité nominative d'élève.
+Toute mission soumise sans compte coordinateur/admin passe automatiquement par le statut
+\texttt{PENDING} (attente de modération) avant d'être publiée au statut \texttt{OPEN}.
+Le même principe s'applique aux témoignages (\texttt{is\_published=False}) et aux partenaires (\texttt{is\_active=False}).
+
+\section{Attribution et réattribution d'un binôme}
+
+Le moteur de correspondance calcule un score d'adéquation sur 100 points
+(matières communes, niveau scolaire, localisation/distance et disponibilité horaire).
+La création du binôme par le coordinateur met à jour la demande (\texttt{MATCHED}),
+enregistre une entrée d'historique (\texttt{PairingHistory}) et notifie le bénévole et la famille.
+En cas de demande de changement (\texttt{REASSIGNMENT\_REQUESTED}), la réattribution
+clôture proprement l'ancien binôme tout en conservant l'historique des séances et notes,
+et ouvre le nouveau binôme.
+
+\section{Séances, rappels automatiques et retour mentorat}
+
+\begin{enumerate}[leftmargin=*]
+  \item Le bénévole (ou la coordination) planifie la séance (\texttt{TutoringSession}).
+  \item Une commande planifiée (\texttt{send\_session\_reminders}) envoie automatiquement un rappel le jour J («\,vous avez cours aujourd'hui\,»), puis un rappel post-séance une fois le cours terminé sans évaluation.
+  \item Lors de la soumission du compte rendu (\texttt{SessionReport}), le bénévole renseigne : présence, durée, compréhension (1 à 4), notions travaillées, \textbf{checklist des problèmes rencontrés}, \textbf{points positifs du mentorat}, suggestions et message optionnel publié directement dans le \textbf{carnet de liaison}.
+  \item Si des difficultés ou suggestions sont cochées, une alerte est envoyée à la coordination et le dossier apparaît dans l'onglet \textbf{Retours \& Mentorat} où admins et coordinateurs peuvent consigner leurs notes de suivi.
+\end{enumerate}
+
+\section{Signalement confidentiel et alertes}
+
+Tout membre authentifié peut déposer un signalement confidentiel (\texttt{/signalement-protection}).
+Le système génère un numéro de dossier \texttt{SIG-XXXXXX} et déclenche une alerte immédiate
+au Référent Protection des Mineurs via e-mail et topic OCI ONS dédié.
+
+% ==================================================
+\chapter{Fonctionnalités livrées (Validation v2.0)}
+% ==================================================
+
+\begin{longtable}{p{0.08\textwidth}p{0.23\textwidth}p{0.47\textwidth}p{0.14\textwidth}}
+\toprule
+\textbf{ID} & \textbf{Fonctionnalité} & \textbf{Implémentation vérifiée} & \textbf{Statut}\\
+\midrule
+F01 & Comptes, JWT, OTP \& Profil &
+Inscription, confirmation e-mail, OTP nouvel appareil, JWT rotation/blacklist, changement e-mail/tél par code, avatars auto/upload & \textbf{Livré}\\
+
+F02 & Dossier élève &
+Création avec consentement parental, code \texttt{ELV-XXXXXX}, masquage identité pour non-ayants droit & \textbf{Livré}\\
+
+F03 & Demandes de soutien &
+Formulaire multi-matières, urgence, format, notes internes de coordination & \textbf{Livré}\\
+
+F04 & Appels au bénévolat &
+Missions anonymisées, candidatures directes sans doublon, file de modération \texttt{PENDING} & \textbf{Livré}\\
+
+F05 & Profils bénévoles &
+Onboarding mentor, matières/niveaux, validation coordinateur, attestation PDF & \textbf{Livré}\\
+
+F06 & Attribution &
+Moteur de scoring, validation coordinateur, historique \texttt{PairingHistory} et réattribution & \textbf{Livré}\\
+
+F07 & Calendrier \& Rappels &
+Planification/annulation séances + commande \texttt{cron} \texttt{send\_session\_reminders} (jour J \& post-séance) & \textbf{Livré}\\
+
+F08 & Comptes rendus \& Suivi &
+Bilan pédagogique + checklist problèmes/positifs + carnet intégré + notes admin (\texttt{SessionFeedbackTab}) & \textbf{Livré}\\
+
+F09 & Objectifs pédagogiques &
+Création/suivi par élève avec contrôle d'appartenance strict & \textbf{Livré}\\
+
+F10 & Alertes opérationnelles &
+Alertes automatiques/manuelles, sévérité et résolution par coordination/protection & \textbf{Livré}\\
+
+F11 & Carnet de liaison &
+Messagerie encadrée par binôme, sans exposition du contenu texte dans les e-mails & \textbf{Livré}\\
+
+F12 & Tableaux de bord &
+Portails dédiés par rôle + tableaux structurés Admin (\texttt{UsersTab}, \texttt{DonationsTab}) & \textbf{Livré}\\
+
+F13 & Dons \& Financement &
+Promesses publiques (\texttt{PLEDGED}) + gestion interne des dons, dépenses et campagnes (page transparence publique retirée) & \textbf{Adapté \& Livré}\\
+
+F14 & Charte \& PDF officiels &
+Signature numérique charte éthique, attestation PDF bénévole et rapport d'impact PDF & \textbf{Livré}\\
+
+F15 & Signalement confidentiel &
+Canal authentifié (\texttt{SIG-XXXXXX}) réservé au Référent Protection + alerte OCI ONS & \textbf{Livré}\\
+
+F16 & Rapports d'impact &
+Endpoint et vue dédiée avec export PDF (\textit{NB : seuils planchers à retirer selon besoin prod}) & \textbf{Livré}\\
+
+F17 & Administration \& Supervision &
+Centre de Contrôle 360° (\texttt{psutil}, \texttt{systemd}, logs, \texttt{AdminAuditLog}, maintenance 503) & \textbf{Livré}\\
+
+F18 & Accessibilité mobile &
+Design responsive mobile-first, bundle découpé (\texttt{React.lazy}) et gestion d'erreurs \texttt{ERR-XXXX} & \textbf{Livré}\\
+
+F19 & CMS, Pop-ups \& Studio E-mail &
+Contenu 100\,\% DB, Bureau, Pop-ups \texttt{AnnouncementPopup}, campagnes \& e-mails auto (anniversaires, fêtes, 6 juillet) & \textbf{Livré}\\
+
+F20 & Notifications multi-canaux &
+Architecture découplée \texttt{core/notifications/} : SMTP (OCI Email Delivery) + OCI ONS tolérant aux pannes & \textbf{Livré}\\
+\bottomrule
+\end{longtable}
+
+% ==================================================
+\chapter{Données et sécurité}
+% ==================================================
+
+\section{Entités principales en base de données}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Comptes (\texttt{accounts}) :} \texttt{User}, \texttt{EmailConfirmationToken}, \texttt{TrustedDevice}, \texttt{LoginOTP}, \texttt{PasswordResetToken}, \texttt{ContactChangeRequest}.
+  \item \textbf{Pédagogie (\texttt{pedagogy}) :} \texttt{Subject}, \texttt{Student}, \texttt{SupportRequest}, \texttt{LearningObjective}.
+  \item \textbf{Bénévolat (\texttt{volunteering}) :} \texttt{VolunteerProfile}, \texttt{PublicMission}, \texttt{MissionApplication}.
+  \item \textbf{Binômes \& Séances (\texttt{matching}, \texttt{sessions\_track}) :} \texttt{Pairing}, \texttt{PairingHistory}, \texttt{LiaisonNote}, \texttt{TutoringSession}, \texttt{SessionReport}.
+  \item \textbf{Protection (\texttt{safeguarding}) :} \texttt{Alert}, \texttt{ConfidentialReport}.
+  \item \textbf{Finances (\texttt{finance}) :} \texttt{Donation}, \texttt{Expense}, \texttt{FinancialCampaign}.
+  \item \textbf{CMS, Pop-ups \& Ops (\texttt{cms}, \texttt{core}, \texttt{admin\_dashboard}) :} \texttt{SiteSettings}, \texttt{SiteStatus}, \texttt{HeroSlide}, \texttt{BoardMember}, \texttt{Partner}, \texttt{Article}, \texttt{PageContent}, \texttt{KeyMetric}, \texttt{Testimonial}, \texttt{FAQItem}, \texttt{Milestone}, \texttt{ContactMessage}, \texttt{EmailCampaign}, \texttt{AutomatedEmailRule}, \texttt{AutomatedEmailDispatchLog}, \texttt{AnnouncementPopup}, \texttt{AdminAuditLog}.
+\end{itemize}
+
+\section{Exigences de sécurité vérifiées dans le code}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Contrôle d'accès et anti-IDOR :} vérification d'appartenance au binôme/élève sur \texttt{Pairing}, \texttt{LiaisonNote}, \texttt{TutoringSession}, \texttt{SessionReport}, \texttt{LearningObjective} et \texttt{Student}.
+  \item \textbf{Configuration production stricte :} démarrage bloqué si \texttt{DEBUG=False} sans \texttt{SECRET\_KEY} dédiée ; \texttt{ALLOWED\_HOSTS} et \texttt{CORS\_ALLOWED\_ORIGINS} restreints ; directives \texttt{SECURE\_*} activées.
+  \item \textbf{Protection anti-abus :} throttling DRF sur \texttt{auth}, \texttt{otp} et \texttt{public\_submit}, cooldown 30\,s et plafond 5 OTP/15\,min, directives Nginx \texttt{limit\_req}, \texttt{client\_max\_body\_size 10M}, \texttt{CSP}, \texttt{X-Frame-Options: DENY} et \texttt{nosniff}.
+  \item \textbf{Validation des médias :} contrôle réel par \texttt{Pillow} (\texttt{PNG}, \texttt{JPG}, \texttt{WebP} $\le 5$\,Mo) et rejet des fichiers \texttt{SVG}.
+  \item \textbf{Confidentialité des journaux :} masquage partiel des adresses e-mail (\texttt{mask\_email}) dans les logs applicatifs.
+\end{itemize}
+
+% ==================================================
+\chapter{Dons et gestion financière interne}
+% ==================================================
+
+Conformément à l'orientation retenue par l'association pour garder la communication publique
+centrée sur la solidarité éducative et non sur l'aspect financier, les pages publiques de
+transparence budgétaire ont été retirées de l'application.
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Réception des dons (\texttt{/faire-un-don}) :} tout visiteur peut enregistrer une promesse de don (\texttt{POST /api/finance/donations/}), systématiquement forcée au statut \texttt{PLEDGED}. Aucun numéro de carte bancaire n'est collecté ni stocké par la plateforme.
+  \item \textbf{Gestion interne (\texttt{DonationsTab}) :} seuls les rôles \texttt{FINANCIAL\_OFFICER} et \texttt{ADMIN} consultent la liste des dons, valident les encaissements (\texttt{RECEIVED}), gèrent les dépenses, suivent les campagnes et tiennent les notes comptables.
+\end{itemize}
+
+% ==================================================
+\chapter{Architecture technique déployée}
+% ==================================================
+
+L'architecture retenue et mise en œuvre repose sur les composants suivants (détaillés en UML dans \texttt{docs/architecture.md}) :
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Frontend SPA :} React 18, TypeScript, Vite, Tailwind CSS, client Axios avec interception JWT, gestion d'erreurs centralisée (\texttt{ErrorToaster}, \texttt{AppErrorBoundary}) et découpage paresseux des portails.
+  \item \textbf{Backend API :} Python 3.12, Django 4.2 LTS, Django REST Framework, SimpleJWT (rotation + blacklist).
+  \item \textbf{Base de données :} PostgreSQL 16 en production (écoute locale \texttt{127.0.0.1:5432} uniquement) et SQLite en développement local.
+  \item \textbf{Serveur \& Reverse Proxy :} VPS Ubuntu sur OCI (\texttt{eu-paris-1}), Nginx (HTTPS Certbot, service des assets \texttt{dist/} et \texttt{/media/}, en-têtes sécurité), Gunicorn piloté par \texttt{systemd}, UFW et Fail2ban.
+  \item \textbf{Notifications \& Automatisation :} SMTP via OCI Email Delivery pour les utilisateurs, OCI Notifications (ONS) pour les alertes internes critiques (\texttt{tech}, \texttt{safeguarding}, \texttt{coordination}, \texttt{admin}), et tâches \texttt{cron} sécurisées par \texttt{flock}.
+  \item \textbf{CI/CD :} pipeline GitHub Actions exécutant les tests Django (\texttt{41 tests}) et Vitest + build Vite (\texttt{39 tests}) avant déploiement SSH sur le VPS.
+\end{itemize}
+
+% ==================================================
+\chapter{Évolutions futures et points à confirmer en production}
+% ==================================================
+
+\section{Fonctionnalités déjà avancées par rapport au cahier des charges initial}
+
+\begin{itemize}[leftmargin=*]
+  \item Attestations officielles de bénévolat en PDF (prévues initialement en v2).
+  \item Rapports d'impact synthétiques en PDF (prévus initialement en v2).
+  \item Système de pop-ups CMS administrables (\texttt{AnnouncementPopup}) et campagnes/règles automatiques d'e-mails (anniversaires et fêtes dont le 6 juillet).
+  \item Centre de Contrôle système complet avec audit, journaux et mode maintenance.
+\end{itemize}
+
+\section{Évolutions futures (hors périmètre actuel)}
+
+\begin{itemize}[leftmargin=*]
+  \item Interface multilingue (français, shicomori, arabe).
+  \item Ressources pédagogiques consultables hors ligne.
+  \item Notifications SMS complémentaires et visioconférence intégrée.
+  \item Paiement en ligne via prestataire tiers (Stripe/HelloAsso) si activé ultérieurement.
+  \item File de tâches asynchrone (\texttt{Celery} / \texttt{RQ}) pour découpler l'envoi des e-mails volumineux du cycle HTTP.
+\end{itemize}
+
+\section{Contrôles finaux et validations juridiques}
+
+Avant l'ouverture large au public, il reste à finaliser :
+\begin{enumerate}[leftmargin=*]
+  \item Le Procès-Verbal de Recette en production (\texttt{docs/pv-recette.md}).
+  \item Les vérifications serveur sur le VPS OCI (\texttt{.env} prod, \texttt{nginx -T}, \texttt{check --deploy}, activation des deux tâches \texttt{cron}).
+  \item La validation juridique définitive (statuts associatifs, RGPD/protection des données et conformité protection des mineurs aux Comores et à l'international).
+\end{enumerate}
+
+\vfill
+\begin{center}
+\color{bleu}\rule{0.7\textwidth}{0.5pt}\\[0.4cm]
+\textbf{Fin du cahier des charges — Version 2.0 validée}\\
+\small JeMentore — Solidarité Éducative Comores (\url{https://jementore.fr})
+\end{center}
+
+\end{document}

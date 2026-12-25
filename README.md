@@ -1,10 +1,33 @@
 # JeMentore — Solidarité Éducative Comores
 
-Plateforme associative solidaire d'accompagnement scolaire pour les élèves des Comores (coordination assurée par le Bureau, aux Comores et dans la diaspora), composée d'un **Backend REST Django + Centre de Contrôle système** et d'un **Frontend React optimisé pour connexions faibles**.
+Plateforme associative solidaire de mentorat et d'accompagnement scolaire pour les élèves des Comores (coordination assurée par le Bureau, aux Comores et dans la diaspora), composée d'un **Backend REST Django + Centre de Contrôle système** et d'un **Frontend React optimisé pour connexions faibles**.
+
+* **Production** : [https://jementore.fr](https://jementore.fr)
+* **Hébergement** : Oracle Cloud Infrastructure (OCI), région `eu-paris-1`
+* **Dépôt** : `solidarite-educative-comores`
+
+---
+
+## Stack technique
+
+| Couche | Technologies |
+| :--- | :--- |
+| **Backend** | Python 3.12, Django 4.2 LTS, Django REST Framework (DRF), SimpleJWT |
+| **Base de données** | PostgreSQL 16 (production, écoute locale uniquement) / SQLite (développement local) |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS |
+| **Serveur / Proxy** | Ubuntu Linux, Nginx (HTTPS / Certbot, CSP, `limit_req`), Gunicorn (`systemd`), WhiteNoise |
+| **Sécurité** | UFW, Fail2ban (`sshd`), JWT + OTP nouvel appareil, throttling DRF, contrôle d'accès RBAC, validation images Pillow |
+| **Notifications** | SMTP / OCI Email Delivery (utilisateurs) + OCI Notifications / ONS (alertes internes par topic) |
+| **Automatisation** | `cron` + `flock` (rappels de séances et célébrations/anniversaires opt-in) |
 
 ---
 
 ## Démarrage Rapide (Environnement local)
+
+### Prérequis
+* Python 3.12+
+* Node.js 18+ (20 recommandé) et `npm`
+* PostgreSQL 16 (ou SQLite par défaut en local lorsque `DB_PASSWORD` est vide)
 
 Tu peux lancer les deux serveurs en une commande via `./start_dev.sh` (crée `backend/venv` si absent, applique les migrations, charge les données de démo et démarre Django + Vite), ou manuellement dans deux terminaux :
 
@@ -12,9 +35,15 @@ Tu peux lancer les deux serveurs en une commande via `./start_dev.sh` (crée `ba
 
 ```bash
 cd backend
+python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+
+cp .env.example .env
+# Renseigner les variables locales si besoin (SECRET_KEY, DB, SMTP, OCI...)
+
 python manage.py migrate
+python manage.py check
 python manage.py runserver 8000
 ```
 - **API REST** : `http://127.0.0.1:8000/api/`
@@ -53,7 +82,7 @@ cd frontend && npm test && npm run build
 | **Bénévole** | `VOLUNTEER` | Portail Bénévole : binômes, calendrier des séances, comptes rendus |
 | **Parent / Enseignant** | `PARENT` / `TEACHER` | Espace Famille : suivi des élèves, séances et objectifs pédagogiques |
 | **Protection Mineurs** | `SAFEGUARDING_OFFICER` | Espace Protection (`/dashboard`) : traitement confidentiel des signalements (`SIG-XXXXXX`) |
-| **Responsable Financier** | `FINANCIAL_OFFICER` | Portail Transparence (`/transparence`) : dons, dépenses et justificatifs |
+| **Responsable Financier** | `FINANCIAL_OFFICER` | Espace Finances (`/dashboard`) : gestion interne des dons (`/faire-un-don` public en promesse), dépenses et campagnes |
 
 ---
 
@@ -71,7 +100,7 @@ cd frontend && npm test && npm run build
   - **Gouvernance & Bureau de l'association** : gestion du statut de membre adhérent (`User.is_association_member`) et nomination des fonctions statutaires (*Président(e)*, *Secrétaire général(e)*, *Trésorier(ère)*… via `BoardMember`), affichées dynamiquement sur `/a-propos`.
   - **Profil, Photo & Coordonnées vérifiées (`/profil`)** : chaque utilisateur connecté peut modifier son profil, choisir ou téléverser sa photo (`User.avatar` / `avatar_url`, sinon avatar standard Femme/Homme/Neutre), et modifier son **adresse e-mail** ou son **numéro de téléphone** après validation par **code à 6 chiffres**.
   - **Version applicative** affichée automatiquement dans le pied de page et le Centre de Contrôle (`frontend/src/version.ts`).
-- **Suivi pédagogique & Protection** : dossiers élèves (`ELV-XXXXXX`), matching intelligent avec score d'adéquation, carnet de liaison, objectifs pédagogiques et canal confidentiel de signalement (`/signalement-protection`).
+- **Suivi pédagogique, Notifications & Protection** : dossiers élèves (`ELV-XXXXXX`), matching intelligent avec score d'adéquation, carnet de liaison, rappels automatiques de séances (jour J + post-séance avec checklist et notes admin), objectifs pédagogiques, pop-ups CMS (`AnnouncementPopup`), alertes internes OCI ONS et canal confidentiel de signalement (`/signalement-protection`).
 
 ---
 
@@ -103,7 +132,9 @@ Benevolat/
 ├── DEPLOYMENT_GUIDE.md            # Stratégie Git, tags, environnements, VPS, cron & rollback
 ├── GUIDE_ARCHITECTURE_ET_AUDIT_SECURITE.md  # Audit de sécurité orienté preuves & reprise en main
 ├── docs/
-│   └── architecture.md            # Diagrammes UML Mermaid (Use Case, Classes, Séquence, Déploiement)
+│   ├── architecture.md            # Diagrammes UML Mermaid (Use Case, Classes, Séquence, Déploiement)
+│   ├── cahier-des-charges.tex     # Cahier des charges v2.0 validé et aligné avec la livraison
+│   └── pv-recette.md              # Procès-Verbal de Recette (tests de livraison production)
 ├── docker-compose.yml             # Déploiement conteneurisé alternatif (backend + frontend)
 ├── maintenance.sh                 # Activation / désactivation maintenance en CLI sur VPS
 ├── start_dev.sh                   # Lancement local unifié (backend :8000 + frontend :5173)
@@ -113,8 +144,8 @@ Benevolat/
 │       ├── accounts/              # Utilisateurs, RBAC, membres adhérents, avatars, OTP, changement e-mail/téléphone vérifié
 │       ├── admin_dashboard/       # API monitoring serveur, systemd, logs, activité, audit
 │       ├── cms/                   # SiteSettings, HeroSlide, BoardMember (Bureau), Partner (logos), EmailCampaign, pages, articles, métriques, FAQ, témoignages, SiteStatus
-│       ├── core/                  # Middleware maintenance, e-mails, gestion d'erreurs
-│       ├── finance/               # Dons, dépenses, campagnes et transparence publique
+│       ├── core/                  # Middleware maintenance, pop-ups CMS (AnnouncementPopup), notifications (SMTP & OCI ONS), gestion d'erreurs ERR-XXXX, validateurs & throttling
+│       ├── finance/               # Promesses de dons publiques et gestion interne (dons, dépenses, campagnes)
 │       ├── matching/              # Binômes et moteur de correspondance
 │       ├── pedagogy/              # Matières, élèves, demandes, objectifs pédagogiques
 │       ├── safeguarding/          # Alertes et signalements confidentiels
@@ -141,19 +172,55 @@ Benevolat/
 
 ---
 
+## Déploiement & mise à jour (VPS OCI `eu-paris-1`)
+
+Chaque push sur `main` déclenche automatiquement les tests et le déploiement via [`.github/workflows/main.yml`](.github/workflows/main.yml). Pour une mise à jour ou vérification manuelle en SSH sur le VPS :
+
+```bash
+cd ~/solidarite-educative-comores
+git pull origin main
+
+# Backend (adapter ./venv/bin/... ou ./backend/venv/bin/... selon le serveur)
+./venv/bin/pip install -r backend/requirements.txt
+./venv/bin/python backend/manage.py migrate --noinput
+./venv/bin/python backend/manage.py collectstatic --noinput
+./venv/bin/python backend/manage.py check --deploy
+sudo systemctl restart gunicorn
+
+# Frontend
+cd ~/solidarite-educative-comores/frontend
+npm ci && npm run build
+sudo systemctl reload nginx
+```
+
+---
+
 ## Tâches planifiées (`cron`) en production
 
 Deux commandes Django assurent les envois automatiques en arrière-plan (idempotentes via base de données) :
 
-- `send_scheduled_celebration_emails` : envoie les e-mails CMS activés (`AutomatedEmailRule`) pour les anniversaires et fêtes (1× / jour, ex. `0 5 * * *` en UTC = `08h00` heure Comores).
-- `send_session_reminders` : envoie le rappel du jour J (*« vous avez cours aujourd'hui »*) et le rappel post-séance (*évaluation + carnet de liaison*) toutes les 15 minutes (`*/15 * * * *`).
+- `send_scheduled_celebration_emails` : envoie les e-mails CMS activés (`AutomatedEmailRule`) pour les anniversaires et fêtes (Noël, Ramadan, Pâques, 6 juillet, etc.) — 1× / jour (`0 5 * * *` UTC = `08h00` heure Comores).
+- `send_session_reminders` : envoie le rappel du jour J (*« vous avez cours aujourd'hui »*) et le rappel post-séance (*évaluation + carnet de liaison*) — toutes les 15 minutes (`*/15 * * * *`).
 
 Tester sans rien envoyer avant d'activer sur le VPS :
 ```bash
 ./backend/venv/bin/python backend/manage.py send_scheduled_celebration_emails --dry-run
 ./backend/venv/bin/python backend/manage.py send_session_reminders --dry-run
 ```
-La configuration complète de la `crontab` (avec `flock` anti-chevauchement et rotation des journaux) est détaillée dans [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md#5-tâches-planifiées-cron--e-mails--rappels-automatiques).
+Vérifier la `crontab` active sur le serveur (`crontab -l`). La configuration complète (avec verrou `flock -n` et journaux) est détaillée dans [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md#5-tâches-planifiées-cron--e-mails--rappels-automatiques).
+
+---
+
+## 6. Diagnostic rapide & Logs (Production)
+
+| Symptôme / Besoin | Commande |
+| :--- | :--- |
+| État des services système | `systemctl is-active postgresql gunicorn nginx fail2ban` |
+| Erreurs Backend (`500` / `502` / `ERR-...`) | `sudo journalctl -u gunicorn -n 50 --no-pager` |
+| Configuration & logs d'erreur Nginx | `sudo nginx -t && sudo tail -n 50 /var/log/nginx/error.log` |
+| Sécurité SSH (Fail2ban) | `sudo fail2ban-client status sshd` |
+| Ports d'écoute locaux (`5432`, `8000`, `80`, `443`) | `sudo ss -tlnp` |
+| Contrôle sécurité Django prod | `./venv/bin/python backend/manage.py check --deploy` |
 
 ---
 
@@ -162,4 +229,6 @@ La configuration complète de la `crontab` (avec `flock` anti-chevauchement et r
 - Consulte [`CHANGELOG.md`](CHANGELOG.md) pour le détail des versions (`MAJEUR.MINEUR.CORRECTIF`).
 - Consulte [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) pour le flux Git (`main` + branches `feature/*`), la création des tags (`git tag -a vX.Y.Z`), le déploiement CI/CD et les tâches `cron`.
 - Consulte [`docs/architecture.md`](docs/architecture.md) pour les diagrammes UML Mermaid complets (Cas d'utilisation, Classes, Séquence, Déploiement, Composants).
+- Consulte [`docs/cahier-des-charges.tex`](docs/cahier-des-charges.tex) pour le cahier des charges LaTeX v2.0 validé et mis à jour.
+- Consulte [`docs/pv-recette.md`](docs/pv-recette.md) pour le Procès-Verbal de Recette de mise en production.
 - Consulte [`GUIDE_ARCHITECTURE_ET_AUDIT_SECURITE.md`](GUIDE_ARCHITECTURE_ET_AUDIT_SECURITE.md) pour l'audit de sécurité et le manuel de diagnostic.
