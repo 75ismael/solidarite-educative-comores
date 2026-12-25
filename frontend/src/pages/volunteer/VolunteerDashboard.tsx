@@ -404,10 +404,17 @@ export const VolunteerDashboard: React.FC = () => {
                       Vérification en cours
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0E7C86]/35 text-cyan-100 border border-cyan-300/30">
-                    <ShieldCheck className="w-3 h-3" />
-                    Charte F14 signée
-                  </span>
+                  {user?.safeguarding_signed ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0E7C86]/35 text-cyan-100 border border-cyan-300/30">
+                      <ShieldCheck className="w-3 h-3" />
+                      Charte éthique signée
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-100 border border-rose-300/30">
+                      <ShieldCheck className="w-3 h-3" />
+                      Charte éthique à signer
+                    </span>
+                  )}
                 </div>
 
                 <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
@@ -819,7 +826,7 @@ export const VolunteerDashboard: React.FC = () => {
                           className="py-2 px-3 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Carnet (F11)</span>
+                          <span>Carnet de liaison</span>
                         </button>
                         <button
                           type="button"
@@ -827,7 +834,7 @@ export const VolunteerDashboard: React.FC = () => {
                           className="py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-[#12355B] font-bold text-xs border border-slate-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Target className="w-3.5 h-3.5 text-[#0E7C86]" />
-                          <span>Objectifs (F09)</span>
+                          <span>Objectifs</span>
                         </button>
                       </div>
                     </div>
@@ -1002,7 +1009,7 @@ export const VolunteerDashboard: React.FC = () => {
                           className="py-2.5 px-3 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Carnet de liaison (F11)</span>
+                          <span>Carnet de liaison</span>
                         </button>
                         <button
                           type="button"
@@ -1010,7 +1017,7 @@ export const VolunteerDashboard: React.FC = () => {
                           className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-[#12355B] font-bold text-xs border border-slate-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Target className="w-3.5 h-3.5 text-[#0E7C86]" />
-                          <span>Objectifs (F09)</span>
+                          <span>Objectifs</span>
                         </button>
                       </div>
                     </div>
@@ -1266,7 +1273,7 @@ export const VolunteerDashboard: React.FC = () => {
             <div className="bg-[#EAF7F8] rounded-3xl p-6 border border-[#0E7C86]/25 space-y-3">
               <div className="flex items-center gap-2 text-[#12355B] font-bold text-sm">
                 <ShieldCheck className="w-5 h-5 text-[#0E7C86]" />
-                <span>Rappel de déontologie &amp; Protection des mineurs (F14)</span>
+                <span>Rappel de déontologie &amp; Protection des mineurs</span>
               </div>
               <ul className="text-xs sm:text-sm text-slate-700 space-y-2 list-disc list-inside leading-relaxed">
                 <li>
@@ -1449,7 +1456,7 @@ export const VolunteerDashboard: React.FC = () => {
               <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
                 <div>
                   <span className="text-[10px] font-bold text-[#0A6B74] uppercase tracking-wider">
-                    Compte rendu post-séance (F08)
+                    Compte rendu post-séance
                   </span>
                   <h3 className="font-display text-base font-bold text-[#12355B]">
                     {reportingSession.title}
@@ -1817,7 +1824,7 @@ export const VolunteerDashboard: React.FC = () => {
               <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
                 <div>
                   <span className="text-[10px] font-bold text-[#0A6B74] uppercase tracking-wider">
-                    Planification de cours (F07)
+                    Planification de cours
                   </span>
                   <h3 className="font-display text-base font-bold text-[#12355B]">
                     Programmer une séance de tutorat

@@ -83,7 +83,7 @@ export const SafeguardingDashboard: React.FC = () => {
           <div className="jm-hero-enter space-y-2">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-xs font-bold">
               <Lock className="w-3.5 h-3.5 text-[#F26B4F]" />
-              <span>Espace Restreint — Référent Protection des Mineurs (F15)</span>
+              <span>Espace Restreint — Référent Protection des Mineurs</span>
             </div>
             <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
               Signalements Confidentiels &amp; Protocoles d&apos;Urgence

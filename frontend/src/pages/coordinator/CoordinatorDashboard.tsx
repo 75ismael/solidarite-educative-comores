@@ -1519,7 +1519,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
                   <span className="text-xs font-bold text-[#0A6B74] uppercase tracking-wide flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-[#0E7C86]" /> Moteur de correspondance intelligente (F06)
+                    <Sparkles className="w-4 h-4 text-[#0E7C86]" /> Moteur de correspondance intelligente
                   </span>
                   <h3 className="font-display text-lg sm:text-xl font-bold text-[#12355B] mt-1">
                     Attribuer un bénévole à {activeRequest.student_details?.first_name} {activeRequest.student_details?.last_name} (
@@ -1641,7 +1641,7 @@ export const CoordinatorDashboard: React.FC = () => {
               <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
                   <span className="text-xs font-bold text-[#0A6B74] uppercase tracking-wide">
-                    Diffusion Publique (F04)
+                    Diffusion publique
                   </span>
                   <h3 className="font-display text-lg sm:text-xl font-bold text-[#12355B]">
                     Publier une nouvelle mission bénévole

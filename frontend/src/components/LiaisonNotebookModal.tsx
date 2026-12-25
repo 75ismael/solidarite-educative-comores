@@ -67,7 +67,7 @@ export const LiaisonNotebookModal: React.FC<Props> = ({ isOpen, onClose, pairing
               </span>
               <div className="min-w-0">
                 <span className="text-[11px] font-bold text-[#0A6B74] uppercase tracking-wider block">
-                  Carnet de liaison encadré (F11)
+                  Carnet de liaison encadré
                 </span>
                 <h3 className="font-display text-base sm:text-lg font-bold text-[#12355B] leading-snug">
                   Binôme : {pairing.student_details?.first_name} {pairing.student_details?.last_name} ({pairing.student_details?.anonymous_code}) &amp; {pairing.volunteer_details?.first_name}

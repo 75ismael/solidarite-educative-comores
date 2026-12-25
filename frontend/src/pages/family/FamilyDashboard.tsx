@@ -276,7 +276,7 @@ export const FamilyDashboard: React.FC = () => {
                                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold transition-colors cursor-pointer"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" />
-                                <span>Carnet de liaison (F11)</span>
+                                <span>Carnet de liaison</span>
                               </button>
                               <button
                                 type="button"
@@ -284,7 +284,7 @@ export const FamilyDashboard: React.FC = () => {
                                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#12355B] text-xs font-bold border border-slate-300 transition-colors cursor-pointer"
                               >
                                 <Target className="w-3.5 h-3.5 text-[#0E7C86]" />
-                                <span>Objectifs (F09)</span>
+                                <span>Objectifs</span>
                               </button>
                             </div>
 

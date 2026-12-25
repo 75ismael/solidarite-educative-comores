@@ -70,7 +70,7 @@ export const ImpactReportPage: React.FC = () => {
       <div className="flex items-center justify-between border-b border-slate-200 pb-4 print:hidden">
         <div>
           <span className="text-xs font-bold text-brand-teal uppercase tracking-wide">
-            Rapports d'impact publics (F16, F21)
+            Rapports d&apos;impact publics
           </span>
           <h1 className="text-2xl font-extrabold text-brand-blue">
             Rapport Synthétique d'Impact & d'Activité
@@ -201,7 +201,7 @@ export const ImpactReportPage: React.FC = () => {
 
         {/* Bas de page officiel */}
         <div className="pt-8 border-t border-slate-200 text-center text-xs text-slate-400">
-          Document généré électroniquement par la Plateforme de Solidarité Éducative Comores. Conforme aux articles F16 et F21 du cahier des charges associatif.
+          Document généré électroniquement par la Plateforme JeMentore — Solidarité Éducative Comores, conformément à notre charte associative et de transparence.
         </div>
       </div>
       </Reveal>

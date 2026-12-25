@@ -107,7 +107,7 @@ export const LearningObjectivesModal: React.FC<Props> = ({
               </span>
               <div className="min-w-0">
                 <span className="text-[11px] font-bold text-[#0A6B74] uppercase tracking-wider block">
-                  Livret Pédagogique (F09)
+                  Livret pédagogique
                 </span>
                 <h3 className="font-display text-base sm:text-lg font-bold text-[#12355B] leading-snug">
                   Objectifs d'apprentissage : {studentName} ({studentCode})
