@@ -210,3 +210,160 @@ class AdminDashboardAPITests(TestCase):
         self.assertEqual(res_off.data['notified_users_count'], 4)
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn('Maintenance achevée', mail.outbox[1].subject)
+
+
+class PlatformAuditMiddlewareTests(TestCase):
+    """Vérifie la traçabilité multi-rôles globale via PlatformAuditMiddleware et /audit/."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            email='admin_audit@test.km',
+            username='admin_audit',
+            password='Password123!',
+            first_name='Admin',
+            last_name='Audit',
+            role=User.Role.ADMIN,
+            is_staff=True,
+            email_verified=True,
+        )
+        self.volunteer = User.objects.create_user(
+            email='benevole_audit@test.km',
+            username='benevole_audit',
+            password='Password123!',
+            first_name='Salma',
+            last_name='Bénévole',
+            role=User.Role.VOLUNTEER,
+            email_verified=True,
+        )
+        self.finance = User.objects.create_user(
+            email='finance_audit@test.km',
+            username='finance_audit',
+            password='Password123!',
+            first_name='Karim',
+            last_name='Finance',
+            role=User.Role.FINANCIAL_OFFICER,
+            email_verified=True,
+        )
+        self.safeguarding = User.objects.create_user(
+            email='safe_audit@test.km',
+            username='safe_audit',
+            password='Password123!',
+            first_name='Nadia',
+            last_name='Protection',
+            role=User.Role.SAFEGUARDING_OFFICER,
+            email_verified=True,
+        )
+
+    def test_volunteer_and_finance_writes_are_audited(self):
+        self.client.force_authenticate(user=self.volunteer)
+        vol_res = self.client.put(
+            '/api/volunteering/profile/me/',
+            {'bio': 'Mentor maths', 'availability_hours_per_week': 5},
+            format='json',
+        )
+        self.assertEqual(vol_res.status_code, status.HTTP_200_OK)
+
+        vol_log = AdminAuditLog.objects.filter(
+            actor=self.volunteer, path='/api/volunteering/profile/me/'
+        ).first()
+        self.assertIsNotNone(vol_log)
+        self.assertEqual(vol_log.actor_role, User.Role.VOLUNTEER)
+        self.assertEqual(vol_log.http_method, 'PUT')
+        self.assertEqual(vol_log.status_code, 200)
+        self.assertEqual(vol_log.status, 'OK')
+
+        self.client.force_authenticate(user=self.finance)
+        fin_res = self.client.post(
+            '/api/finance/donations/',
+            {
+                'donor_name': 'Donateur Audit',
+                'donor_email': 'secret_donor@test.km',
+                'amount': '75.00',
+                'currency': 'EUR',
+                'received_at': '2026-12-20',
+            },
+            format='json',
+        )
+        self.assertEqual(fin_res.status_code, status.HTTP_201_CREATED)
+
+        fin_log = AdminAuditLog.objects.filter(
+            actor=self.finance, path='/api/finance/donations/'
+        ).first()
+        self.assertIsNotNone(fin_log)
+        self.assertEqual(fin_log.actor_role, User.Role.FINANCIAL_OFFICER)
+        self.assertEqual(fin_log.http_method, 'POST')
+        self.assertEqual(fin_log.status_code, 201)
+        self.assertIn('currency=EUR', fin_log.details)
+        self.assertNotIn('secret_donor@test.km', fin_log.details)
+
+    def test_auth_failure_safeguarding_read_and_no_duplicate_service_audit(self):
+        # 1. Échec de connexion -> journalisé sans fuite du mot de passe et avec email masqué
+        fail_res = self.client.post(
+            '/api/auth/login/',
+            {'email': 'benevole_audit@test.km', 'password': 'WrongPassword999!'},
+            format='json',
+        )
+        self.assertIn(fail_res.status_code, (400, 401))
+        fail_log = AdminAuditLog.objects.filter(action='auth.login_failed').first()
+        self.assertIsNotNone(fail_log)
+        self.assertEqual(fail_log.actor_role, 'ANONYMOUS')
+        self.assertEqual(fail_log.status, 'ERROR')
+        self.assertNotIn('benevole_audit@test.km', fail_log.target)
+        self.assertNotIn('WrongPassword999!', fail_log.details)
+
+        # 2. Consultation confidentielle Safeguarding -> tracée même en GET 200
+        self.client.force_authenticate(user=self.safeguarding)
+        safe_res = self.client.get('/api/safeguarding/reports/')
+        self.assertEqual(safe_res.status_code, status.HTTP_200_OK)
+        safe_log = AdminAuditLog.objects.filter(
+            actor=self.safeguarding, path='/api/safeguarding/reports/'
+        ).first()
+        self.assertIsNotNone(safe_log)
+        self.assertEqual(safe_log.actor_role, User.Role.SAFEGUARDING_OFFICER)
+        self.assertEqual(safe_log.http_method, 'GET')
+
+        # 3. Aucun doublon lorsque record_admin_audit a déjà tracé l'action explicite
+        self.client.force_authenticate(user=self.admin)
+        with patch(
+            'apps.admin_dashboard.services.shutil.which',
+            return_value='/bin/systemctl',
+        ), patch(
+            'apps.admin_dashboard.services._run_cmd',
+            return_value=SimpleNamespace(returncode=0, stdout='', stderr=''),
+        ):
+            svc_res = self.client.post(
+                '/api/admin-dashboard/action/',
+                {'service': 'gunicorn', 'action': 'reload'},
+                format='json',
+            )
+        self.assertEqual(svc_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            AdminAuditLog.objects.filter(path='/api/admin-dashboard/action/').count(),
+            1,
+        )
+
+    def test_audit_endpoint_filters_by_role_status_and_query(self):
+        self.client.force_authenticate(user=self.volunteer)
+        self.client.put(
+            '/api/volunteering/profile/me/',
+            {'bio': 'Filtre OK'},
+            format='json',
+        )
+        self.client.force_authenticate(user=None)
+        self.client.post(
+            '/api/auth/login/',
+            {'email': 'intrus@test.km', 'password': 'bad'},
+            format='json',
+        )
+
+        self.client.force_authenticate(user=self.admin)
+        res_vol = self.client.get('/api/admin-dashboard/audit/?role=VOLUNTEER&status=OK')
+        self.assertEqual(res_vol.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res_vol.data['results']), 1)
+        self.assertEqual(res_vol.data['results'][0]['actor_role'], 'VOLUNTEER')
+
+        res_err = self.client.get('/api/admin-dashboard/audit/?status=ERROR&q=login_failed')
+        self.assertEqual(res_err.status_code, status.HTTP_200_OK)
+        self.assertTrue(len(res_err.data['results']) >= 1)
+        self.assertTrue(all(item['status'] == 'ERROR' for item in res_err.data['results']))

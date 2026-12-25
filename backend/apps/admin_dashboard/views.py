@@ -1,3 +1,4 @@
+from django.db.models import Q
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -12,6 +13,7 @@ from .services import (
     list_systemd_services,
     read_logs,
     record_admin_audit,
+    serialize_audit_log,
 )
 
 
@@ -81,26 +83,35 @@ class ServiceActionView(APIView):
 
 
 class AuditLogListView(APIView):
-    """Historique des actions d'administration."""
+    """Historique global des manipulations et actions sur l'ensemble de la plateforme."""
 
     permission_classes = [IsAdminOrTech]
 
     def get(self, request):
         try:
-            limit = min(max(int(request.query_params.get('limit', 50)), 10), 200)
+            limit = min(max(int(request.query_params.get('limit', 100)), 10), 300)
         except ValueError:
-            limit = 50
-        logs = [
-            {
-                'id': log.id,
-                'actor_email': log.actor_email,
-                'action': log.action,
-                'target': log.target,
-                'status': log.status,
-                'details': log.details,
-                'ip_address': log.ip_address,
-                'created_at': log.created_at.isoformat(),
-            }
-            for log in AdminAuditLog.objects.all()[:limit]
-        ]
+            limit = 100
+
+        qs = AdminAuditLog.objects.all()
+        role_param = (request.query_params.get('role') or '').strip().upper()
+        if role_param and role_param != 'ALL':
+            qs = qs.filter(actor_role=role_param)
+
+        status_param = (request.query_params.get('status') or '').strip().upper()
+        if status_param in ('OK', 'ERROR'):
+            qs = qs.filter(status=status_param)
+
+        query = (request.query_params.get('q') or '').strip()
+        if query:
+            qs = qs.filter(
+                Q(actor_email__icontains=query)
+                | Q(action__icontains=query)
+                | Q(target__icontains=query)
+                | Q(details__icontains=query)
+                | Q(path__icontains=query)
+                | Q(ip_address__icontains=query)
+            )
+
+        logs = [serialize_audit_log(log) for log in qs[:limit]]
         return Response({'results': logs})

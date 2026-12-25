@@ -65,6 +65,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.core.middleware.MaintenanceMiddleware',
+    'apps.admin_dashboard.middleware.PlatformAuditMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'

@@ -62,8 +62,12 @@ export interface LogsResponse {
 export interface AuditLogItem {
   id: number;
   actor_email: string;
+  actor_role?: string;
   action: string;
   target: string;
+  http_method?: string;
+  path?: string;
+  status_code?: number | null;
   status: 'OK' | 'ERROR';
   details: string;
   ip_address: string;

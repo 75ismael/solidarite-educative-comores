@@ -43,15 +43,48 @@ def get_client_ip(request) -> str:
     return (request.META.get('REMOTE_ADDR') or '')[:64]
 
 
-def record_admin_audit(request, action: str, target: str, status: str = 'OK', details: str = '') -> None:
-    """Enregistre une action sensible dans la base et dans le logger d'audit."""
-    user = getattr(request, 'user', None)
-    actor = user if (user and getattr(user, 'is_authenticated', False)) else None
-    actor_email = getattr(actor, 'email', '') or (actor.get_username() if actor else '')
-    ip = get_client_ip(request)
+def record_admin_audit(
+    request,
+    action: str,
+    target: str,
+    status: str = 'OK',
+    details: str = '',
+    *,
+    actor_override=None,
+    actor_email_override: str = '',
+    actor_role_override: str = '',
+    status_code: int | None = None,
+) -> None:
+    """Enregistre une action ou manipulation dans la base et dans le logger d'audit."""
+    if request is not None:
+        try:
+            setattr(request, '_audit_recorded', True)
+            raw_request = getattr(request, '_request', None)
+            if raw_request is not None:
+                setattr(raw_request, '_audit_recorded', True)
+        except Exception:
+            pass
+
+    raw_user = actor_override if actor_override is not None else getattr(request, 'user', None)
+    actor = raw_user if (raw_user and getattr(raw_user, 'is_authenticated', False)) else None
+    actor_email = (
+        actor_email_override
+        or getattr(actor, 'email', '')
+        or (actor.get_username() if actor else '')
+    )
+    actor_role = (
+        actor_role_override
+        or (getattr(actor, 'role', '') if actor else '')
+        or ('ANONYMOUS' if not actor_email else '')
+    )
+    http_method = (getattr(request, 'method', '') or '')[:10]
+    path = (getattr(request, 'path_info', '') or getattr(request, 'path', '') or '')[:255]
+    ip = get_client_ip(request) if request is not None else ''
+
     audit_logger.warning(
-        'ADMIN_AUDIT actor=%s action=%s target=%s status=%s ip=%s',
+        'ADMIN_AUDIT actor=%s role=%s action=%s target=%s status=%s ip=%s',
         actor_email or 'anonymous',
+        actor_role or 'NONE',
         action,
         target,
         status,
@@ -61,14 +94,35 @@ def record_admin_audit(request, action: str, target: str, status: str = 'OK', de
         AdminAuditLog.objects.create(
             actor=actor,
             actor_email=actor_email[:254],
+            actor_role=str(actor_role)[:30],
             action=action[:80],
             target=target[:120],
+            http_method=http_method,
+            path=path,
+            status_code=status_code,
             status=status if status in ('OK', 'ERROR') else 'OK',
             details=details[:2000],
             ip_address=ip,
         )
     except Exception:  # noqa: BLE001
-        audit_logger.exception('Impossible de persister le journal d\'audit admin')
+        audit_logger.exception('Impossible de persister le journal d\'audit')
+
+
+def serialize_audit_log(log: AdminAuditLog) -> dict:
+    return {
+        'id': log.id,
+        'actor_email': log.actor_email,
+        'actor_role': log.actor_role,
+        'action': log.action,
+        'target': log.target,
+        'http_method': log.http_method,
+        'path': log.path,
+        'status_code': log.status_code,
+        'status': log.status,
+        'details': log.details,
+        'ip_address': log.ip_address,
+        'created_at': log.created_at.isoformat(),
+    }
 
 
 def get_allowed_services() -> tuple[str, ...]:
@@ -364,19 +418,7 @@ def collect_platform_activity() -> dict:
     )
     expenses_eur = Expense.objects.aggregate(total=Sum('amount_eur'))['total'] or 0
 
-    recent_audits = [
-        {
-            'id': log.id,
-            'actor_email': log.actor_email,
-            'action': log.action,
-            'target': log.target,
-            'status': log.status,
-            'details': log.details,
-            'ip_address': log.ip_address,
-            'created_at': log.created_at.isoformat(),
-        }
-        for log in AdminAuditLog.objects.all()[:25]
-    ]
+    recent_audits = [serialize_audit_log(log) for log in AdminAuditLog.objects.all()[:50]]
 
     return {
         'users': {
