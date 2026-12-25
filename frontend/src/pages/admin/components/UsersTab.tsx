@@ -170,310 +170,240 @@ export const UsersTab: React.FC = () => {
         </div>
       )}
 
-      {/* Vue Mobile Cartes */}
-      <div className="md:hidden space-y-3">
-        {filtered.map((u) => {
-          const isSelf = currentUser?.id === u.id;
-          const lockedSuper = u.is_superuser && !currentUser?.is_superuser;
-          const disabled = busyId === u.id || lockedSuper;
-          const fullName =
-            u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username;
-
-          return (
-            <div
-              key={u.id}
-              className="p-4 rounded-2xl border border-slate-200 bg-[#F7FAFC]/70 space-y-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src={resolveUserAvatar(u)}
-                    alt={fullName}
-                    className="w-10 h-10 rounded-full object-cover object-top border border-[#0E7C86] shrink-0 bg-white"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm text-[#12355B] flex items-center gap-1.5 truncate">
-                      <span className="truncate">{fullName}</span>
-                      {u.is_superuser && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
-                          <Shield className="w-2.5 h-2.5" />
-                          SU
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-slate-500 truncate">{u.email}</div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={disabled || isSelf}
-                  onClick={() => void deleteUser(u)}
-                  title={isSelf ? 'Compte connecté' : 'Supprimer ce compte'}
-                  className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed shrink-0"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  disabled={disabled}
-                  value={u.role}
-                  onChange={(e) => void updateUser(u, { role: e.target.value as UserRole })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50"
-                >
-                  {ROLE_OPTIONS.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  disabled={disabled}
-                  value={u.gender || 'UNSPECIFIED'}
-                  onChange={(e) => void updateUser(u, { gender: e.target.value as UserGender })}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50"
-                >
-                  {GENDER_OPTIONS.map((g) => (
-                    <option key={g.value} value={g.value}>
-                      {g.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 px-0.5">
-                <span>
-                  {u.island_display}
-                  {u.city ? ` • ${u.city}` : ''}
-                </span>
-                <span>
-                  Connexion : {u.last_login ? new Date(u.last_login).toLocaleDateString('fr-FR') : 'Jamais'}
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => void updateUser(u, { is_active: !u.is_active })}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                    u.is_active
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-rose-50 text-rose-700 border-rose-200'
-                  }`}
-                >
-                  {u.is_active ? 'Actif' : 'Suspendu'}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => void updateUser(u, { is_verified: !u.is_verified })}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                    u.is_verified
-                      ? 'bg-sky-50 text-sky-700 border-sky-200'
-                      : 'bg-slate-100 text-slate-500 border-slate-200'
-                  }`}
-                >
-                  {u.is_verified ? 'Profil vérifié' : 'Non vérifié'}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => void updateUser(u, { email_verified: !u.email_verified })}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                    u.email_verified
-                      ? 'bg-teal-50 text-teal-700 border-teal-200'
-                      : 'bg-amber-50 text-amber-700 border-amber-200'
-                  }`}
-                >
-                  {u.email_verified ? (
-                    <CheckCircle2 className="w-3 h-3" />
-                  ) : (
-                    <XCircle className="w-3 h-3" />
-                  )}
-                  E-mail
-                </button>
-
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => void updateUser(u, { is_association_member: !u.is_association_member })}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                    u.is_association_member
-                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                      : 'bg-slate-100 text-slate-500 border-slate-200'
-                  }`}
-                >
-                  {u.is_association_member ? 'Membre adhérent' : 'Non membre'}
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Vue Desktop Tableau */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider">
-              <th className="py-2.5 pr-3">Utilisateur</th>
-              <th className="py-2.5 pr-3">Rôle</th>
-              <th className="py-2.5 pr-3">Localisation</th>
-              <th className="py-2.5 pr-3">Validations</th>
-              <th className="py-2.5 pr-3">Dernière connexion</th>
-              <th className="py-2.5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {filtered.map((u) => {
-              const isSelf = currentUser?.id === u.id;
-              const lockedSuper = u.is_superuser && !currentUser?.is_superuser;
-              const disabled = busyId === u.id || lockedSuper;
-
-              return (
-                <tr key={u.id} className="hover:bg-slate-50/70">
-                  <td className="py-3 pr-3">
-                    <div className="flex items-center gap-2.5">
-                      <img
-                        src={resolveUserAvatar(u)}
-                        alt={u.first_name || u.username}
-                        className="w-8 h-8 rounded-full object-cover object-top border border-slate-200 shrink-0 bg-white"
-                      />
-                      <div>
-                        <div className="font-bold text-[#12355B] flex items-center gap-1.5">
-                          <span>
-                            {u.first_name || u.last_name ? `${u.first_name} ${u.last_name}`.trim() : u.username}
-                          </span>
-                          {u.is_superuser && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
-                              <Shield className="w-2.5 h-2.5" />
-                              SU
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-slate-500">{u.email}</div>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="py-3 pr-3 space-y-1.5">
-                    <select
-                      disabled={disabled}
-                      value={u.role}
-                      onChange={(e) => void updateUser(u, { role: e.target.value as UserRole })}
-                      className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50 block"
-                    >
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      disabled={disabled}
-                      aria-label={`Profil standard de ${u.email}`}
-                      value={u.gender || 'UNSPECIFIED'}
-                      onChange={(e) => void updateUser(u, { gender: e.target.value as UserGender })}
-                      className="rounded-lg border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-600 bg-slate-50 disabled:opacity-50 block"
-                    >
-                      {GENDER_OPTIONS.map((g) => (
-                        <option key={g.value} value={g.value}>
-                          {g.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-
-                  <td className="py-3 pr-3 text-slate-600">
-                    <div>{u.island_display}</div>
-                    {u.city && <div className="text-[11px] text-slate-400">{u.city}</div>}
-                  </td>
-
-                  <td className="py-3 pr-3">
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => void updateUser(u, { is_active: !u.is_active })}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          u.is_active
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
-                        }`}
-                      >
-                        {u.is_active ? 'Actif' : 'Suspendu'}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => void updateUser(u, { is_verified: !u.is_verified })}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          u.is_verified
-                            ? 'bg-sky-50 text-sky-700 border-sky-200'
-                            : 'bg-slate-100 text-slate-500 border-slate-200'
-                        }`}
-                      >
-                        {u.is_verified ? 'Profil vérifié' : 'Non vérifié'}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => void updateUser(u, { email_verified: !u.email_verified })}
-                        className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          u.email_verified
-                            ? 'bg-teal-50 text-teal-700 border-teal-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
-                        }`}
-                      >
-                        {u.email_verified ? (
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                        ) : (
-                          <XCircle className="w-2.5 h-2.5" />
-                        )}
-                        E-mail
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        onClick={() => void updateUser(u, { is_association_member: !u.is_association_member })}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          u.is_association_member
-                            ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                            : 'bg-slate-100 text-slate-500 border-slate-200'
-                        }`}
-                      >
-                        {u.is_association_member ? 'Membre adhérent' : 'Non membre'}
-                      </button>
-                    </div>
-                  </td>
-
-                  <td className="py-3 pr-3 text-slate-500 whitespace-nowrap">
-                    {u.last_login ? new Date(u.last_login).toLocaleDateString('fr-FR') : 'Jamais'}
-                  </td>
-
-                  <td className="py-3 text-right">
-                    <button
-                      type="button"
-                      disabled={disabled || isSelf}
-                      onClick={() => void deleteUser(u)}
-                      title={isSelf ? 'Compte connecté' : 'Supprimer ce compte'}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+      {/* Tableau structuré en lignes et colonnes */}
+      <div className="rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="bg-[#12355B] text-white text-[11px] font-bold uppercase tracking-wider">
+                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center w-12">
+                  ID
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                  Utilisateur
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                  Adresse e-mail
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                  Rôle
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                  Civilité
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                  Localisation
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
+                  Compte
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
+                  Profil
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
+                  E-mail vérifié
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
+                  Bureau / Adhérent
+                </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15 whitespace-nowrap">
+                  Dernière connexion
+                </th>
+                <th scope="col" className="px-3 py-3 text-center">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && users.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={12}
+                    className="px-4 py-8 text-center text-slate-500 border-t border-slate-200 bg-white"
+                  >
+                    Chargement des comptes utilisateurs...
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={12}
+                    className="px-4 py-8 text-center text-slate-500 border-t border-slate-200 bg-white"
+                  >
+                    Aucun utilisateur ne correspond aux filtres sélectionnés.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((u) => {
+                  const isSelf = currentUser?.id === u.id;
+                  const lockedSuper = u.is_superuser && !currentUser?.is_superuser;
+                  const disabled = busyId === u.id || lockedSuper;
+                  const fullName =
+                    u.first_name || u.last_name
+                      ? `${u.first_name} ${u.last_name}`.trim()
+                      : u.username;
+
+                  return (
+                    <tr
+                      key={u.id}
+                      className="odd:bg-white even:bg-slate-50/70 hover:bg-[#EAF7F8]/45 transition-colors"
+                    >
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center font-mono text-[11px] font-semibold text-slate-500">
+                        #{u.id}
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200">
+                        <div className="flex items-center gap-2.5 min-w-[160px]">
+                          <img
+                            src={resolveUserAvatar(u)}
+                            alt={fullName}
+                            className="w-8 h-8 rounded-full object-cover object-top border border-slate-200 shrink-0 bg-white"
+                          />
+                          <div className="font-bold text-[#12355B] flex items-center gap-1.5">
+                            <span>{fullName}</span>
+                            {u.is_superuser && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">
+                                <Shield className="w-2.5 h-2.5" />
+                                SU
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-600 whitespace-nowrap">
+                        {u.email}
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200">
+                        <select
+                          disabled={disabled}
+                          aria-label={`Rôle de ${u.email}`}
+                          value={u.role}
+                          onChange={(e) => void updateUser(u, { role: e.target.value as UserRole })}
+                          className="w-full min-w-[155px] rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-semibold text-[#12355B] bg-white disabled:opacity-50"
+                        >
+                          {ROLE_OPTIONS.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200">
+                        <select
+                          disabled={disabled}
+                          aria-label={`Profil standard de ${u.email}`}
+                          value={u.gender || 'UNSPECIFIED'}
+                          onChange={(e) => void updateUser(u, { gender: e.target.value as UserGender })}
+                          className="w-full min-w-[105px] rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-700 bg-white disabled:opacity-50"
+                        >
+                          {GENDER_OPTIONS.map((g) => (
+                            <option key={g.value} value={g.value}>
+                              {g.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-600 whitespace-nowrap">
+                        <div className="font-medium text-[#12355B]">{u.island_display}</div>
+                        {u.city && <div className="text-[11px] text-slate-400">{u.city}</div>}
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => void updateUser(u, { is_active: !u.is_active })}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer disabled:opacity-50 ${
+                            u.is_active
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
+                          }`}
+                        >
+                          {u.is_active ? 'Actif' : 'Suspendu'}
+                        </button>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => void updateUser(u, { is_verified: !u.is_verified })}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer disabled:opacity-50 ${
+                            u.is_verified
+                              ? 'bg-sky-50 text-sky-700 border-sky-200'
+                              : 'bg-slate-100 text-slate-500 border-slate-200'
+                          }`}
+                        >
+                          {u.is_verified ? 'Vérifié' : 'Non vérifié'}
+                        </button>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => void updateUser(u, { email_verified: !u.email_verified })}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer disabled:opacity-50 ${
+                            u.email_verified
+                              ? 'bg-teal-50 text-teal-700 border-teal-200'
+                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}
+                        >
+                          {u.email_verified ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : (
+                            <XCircle className="w-3 h-3" />
+                          )}
+                          {u.email_verified ? 'Oui' : 'Non'}
+                        </button>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={() =>
+                            void updateUser(u, { is_association_member: !u.is_association_member })
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer disabled:opacity-50 ${
+                            u.is_association_member
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              : 'bg-slate-100 text-slate-500 border-slate-200'
+                          }`}
+                        >
+                          {u.is_association_member ? 'Adhérent' : 'Non membre'}
+                        </button>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-500 whitespace-nowrap">
+                        {u.last_login
+                          ? new Date(u.last_login).toLocaleDateString('fr-FR')
+                          : 'Jamais'}
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-slate-200 text-center">
+                        <button
+                          type="button"
+                          disabled={disabled || isSelf}
+                          onClick={() => void deleteUser(u)}
+                          title={isSelf ? 'Compte connecté' : 'Supprimer ce compte'}
+                          aria-label={`Supprimer ${u.email}`}
+                          className="inline-flex items-center justify-center p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

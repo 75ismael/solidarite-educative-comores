@@ -247,8 +247,11 @@ describe('AdminControlDashboard', () => {
     expect(screen.getByText('nginx')).toBeInTheDocument();
     expect(screen.getByText(/Informer les utilisateurs par e-mail/i)).toBeInTheDocument();
 
-    // Onglet Utilisateurs & Rôles
+    // Onglet Utilisateurs & Rôles (tableau structuré avec lignes & colonnes)
     await user.click(screen.getByRole('button', { name: /Utilisateurs & Rôles/i }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /Adresse e-mail/i })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: /E-mail vérifié/i })).toBeInTheDocument();
     const userMatches = await screen.findAllByText('benevole@jementore.fr');
     expect(userMatches.length).toBeGreaterThan(0);
 
