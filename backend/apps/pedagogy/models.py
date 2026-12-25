@@ -1,6 +1,12 @@
 import uuid
 from django.db import models
 from django.conf import settings
+from .normalization import (
+    build_student_dedup_key,
+    default_school_year,
+    normalize_phone,
+    normalize_school_year,
+)
 
 class Subject(models.Model):
     name = models.CharField('Matière', max_length=100, unique=True)
@@ -36,11 +42,37 @@ class Student(models.Model):
     island = models.CharField('Île', max_length=20, choices=Island.choices, default=Island.NGAZIDJA)
     city = models.CharField('Ville / Village', max_length=100)
     school_name = models.CharField('Établissement scolaire', max_length=150, blank=True)
+    school_year = models.CharField(
+        'Année scolaire',
+        max_length=20,
+        default=default_school_year,
+        db_index=True,
+    )
+    contact_phone_normalized = models.CharField(
+        'Téléphone famille normalisé',
+        max_length=32,
+        blank=True,
+        db_index=True,
+    )
+    dedup_key = models.CharField(
+        'Clé de dédoublonnage',
+        max_length=255,
+        blank=True,
+        db_index=True,
+    )
     parent = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='students',
         verbose_name='Parent ou Représentant légal'
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_students',
+        verbose_name='Créé par (opérateur)',
     )
     parental_consent_granted = models.BooleanField('Autorisation parentale accordée', default=False)
     consent_date = models.DateTimeField('Date du consentement', auto_now_add=True)
@@ -56,6 +88,16 @@ class Student(models.Model):
             # Générer un code lisible type ELV-XXXX
             short_id = uuid.uuid4().hex[:6].upper()
             self.anonymous_code = f"ELV-{short_id}"
+        self.school_year = normalize_school_year(self.school_year)
+        if not self.contact_phone_normalized and self.parent_id:
+            self.contact_phone_normalized = normalize_phone(getattr(self.parent, 'phone', ''))
+        if self.contact_phone_normalized:
+            self.dedup_key = build_student_dedup_key(
+                self.contact_phone_normalized,
+                self.first_name,
+                self.last_name,
+                self.school_year,
+            )
         super().save(*args, **kwargs)
 
     @property
@@ -86,12 +128,32 @@ class SupportRequest(models.Model):
         CLOSED = 'CLOSED', 'Clôturée'
         REJECTED = 'REJECTED', 'Rejetée'
 
+    class IntakeChannel(models.TextChoices):
+        ONLINE = 'ONLINE', 'En ligne (parent)'
+        OFFICE = 'OFFICE', 'Bureau / Guichet'
+        PHONE = 'PHONE', 'Téléphone'
+        IMPORT = 'IMPORT', 'Import massif'
+
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='requests', verbose_name='Élève')
     requested_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='submitted_requests',
         verbose_name='Demandeur'
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_support_requests',
+        verbose_name='Saisi par (opérateur)',
+    )
+    intake_channel = models.CharField(
+        'Canal d\'inscription',
+        max_length=20,
+        choices=IntakeChannel.choices,
+        default=IntakeChannel.ONLINE,
     )
     subjects = models.ManyToManyField(Subject, verbose_name='Matières concernées')
     difficulties_description = models.TextField('Difficultés observées')

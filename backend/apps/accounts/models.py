@@ -46,6 +46,18 @@ class User(AbstractUser):
     is_verified = models.BooleanField('Profil vérifié', default=False)
     email_verified = models.BooleanField('E-mail confirmé', default=False)
     is_association_member = models.BooleanField("Membre adhérent de l'association", default=False)
+    can_register_families = models.BooleanField(
+        'Autorisé à inscrire familles & élèves (guichet)',
+        default=False,
+    )
+    created_by = models.ForeignKey(
+        'self',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='created_accounts',
+        verbose_name='Créé par (opérateur)',
+    )
     safeguarding_signed = models.BooleanField(
         'Charte de protection des mineurs signée',
         default=False

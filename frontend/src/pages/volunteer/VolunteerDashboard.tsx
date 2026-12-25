@@ -7,6 +7,7 @@ import { Pairing, TutoringSession, VolunteerProfile } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { LearningObjectivesModal } from '../../components/LearningObjectivesModal';
+import { FamilyStudentIntakeModal } from '../../components/FamilyStudentIntakeModal';
 import { Reveal } from '../../components/Reveal';
 import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
 import { resolveUserAvatar } from '../../utils/avatar';
@@ -78,6 +79,7 @@ export const VolunteerDashboard: React.FC = () => {
   // Modals Carnet de liaison & Objectifs (F11, F09)
   const [selectedPairingForNotes, setSelectedPairingForNotes] = useState<Pairing | null>(null);
   const [selectedPairingForObjectives, setSelectedPairingForObjectives] = useState<Pairing | null>(null);
+  const [showIntakeModal, setShowIntakeModal] = useState(false);
 
   // Modal Saisie Compte Rendu (F08)
   const [reportingSession, setReportingSession] = useState<TutoringSession | null>(null);
@@ -469,6 +471,17 @@ export const VolunteerDashboard: React.FC = () => {
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>Planifier une séance</span>
+                </button>
+              )}
+
+              {user?.can_register_families && (
+                <button
+                  type="button"
+                  onClick={() => setShowIntakeModal(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Nouvelle inscription / Famille &amp; Élève</span>
                 </button>
               )}
 
@@ -2020,6 +2033,14 @@ export const VolunteerDashboard: React.FC = () => {
           canEdit={true}
           defaultSubjectId={selectedPairingForObjectives.subject}
           defaultSubjectName={selectedPairingForObjectives.subject_details?.name}
+        />
+      )}
+
+      {user?.can_register_families && (
+        <FamilyStudentIntakeModal
+          isOpen={showIntakeModal}
+          onClose={() => setShowIntakeModal(false)}
+          onSuccess={() => void fetchData()}
         />
       )}
     </div>

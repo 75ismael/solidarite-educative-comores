@@ -11,8 +11,8 @@ from .models import (
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ('email', 'username', 'first_name', 'last_name', 'role', 'island', 'email_verified', 'is_verified', 'safeguarding_signed', 'is_staff')
-    list_filter = ('role', 'gender', 'island', 'email_verified', 'is_verified', 'safeguarding_signed', 'is_staff', 'is_active')
+    list_display = ('email', 'username', 'first_name', 'last_name', 'role', 'island', 'email_verified', 'is_verified', 'can_register_families', 'safeguarding_signed', 'is_staff')
+    list_filter = ('role', 'gender', 'island', 'email_verified', 'is_verified', 'can_register_families', 'safeguarding_signed', 'is_staff', 'is_active')
     search_fields = ('email', 'username', 'first_name', 'last_name', 'city')
     ordering = ('-date_joined',)
     fieldsets = BaseUserAdmin.fieldsets + (
@@ -26,6 +26,8 @@ class UserAdmin(BaseUserAdmin):
                 'email_verified',
                 'is_verified',
                 'is_association_member',
+                'can_register_families',
+                'created_by',
                 'safeguarding_signed',
                 'avatar',
                 'avatar_url',

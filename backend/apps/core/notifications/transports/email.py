@@ -72,7 +72,11 @@ def send_email_message(
     if not recipient_list:
         return 0
 
-    valid_recipients = [r for r in recipient_list if r and '@' in r]
+    valid_recipients = [
+        r
+        for r in recipient_list
+        if r and '@' in r and not r.strip().lower().endswith('.local')
+    ]
     if not valid_recipients:
         return 0
 

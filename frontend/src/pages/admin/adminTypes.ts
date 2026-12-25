@@ -158,6 +158,7 @@ export interface AdminUser {
   is_verified: boolean;
   is_active: boolean;
   is_association_member?: boolean;
+  can_register_families?: boolean;
   safeguarding_signed: boolean;
   avatar_display?: string;
   is_staff: boolean;

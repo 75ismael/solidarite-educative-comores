@@ -31,6 +31,8 @@ export interface User {
   email_verified?: boolean;
   is_verified: boolean;
   is_association_member?: boolean;
+  can_register_families?: boolean;
+  created_by?: number | null;
   safeguarding_signed: boolean;
   mentor_profile_completed?: boolean;
   avatar?: string | null;
@@ -73,7 +75,10 @@ export interface Student {
   island_display: string;
   city: string;
   school_name?: string;
+  school_year?: string;
   parent: number;
+  created_by?: number | null;
+  created_by_name?: string;
   parental_consent_granted: boolean;
   consent_date: string;
   created_at: string;
@@ -84,6 +89,10 @@ export interface SupportRequest {
   student: number;
   student_details: Student;
   requested_by: number;
+  created_by?: number | null;
+  created_by_name?: string;
+  intake_channel?: 'ONLINE' | 'OFFICE' | 'PHONE' | 'IMPORT';
+  intake_channel_display?: string;
   subjects: number[];
   subjects_details: Subject[];
   difficulties_description: string;

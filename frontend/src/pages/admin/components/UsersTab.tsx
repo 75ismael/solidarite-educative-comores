@@ -206,6 +206,9 @@ export const UsersTab: React.FC = () => {
                 <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
                   Bureau / Adhérent
                 </th>
+                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
+                  Guichet Familles
+                </th>
                 <th scope="col" className="px-3 py-3 border-r border-white/15 whitespace-nowrap">
                   Dernière connexion
                 </th>
@@ -218,7 +221,7 @@ export const UsersTab: React.FC = () => {
               {loading && users.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={12}
+                    colSpan={13}
                     className="px-4 py-8 text-center text-slate-500 border-t border-slate-200 bg-white"
                   >
                     Chargement des comptes utilisateurs...
@@ -227,7 +230,7 @@ export const UsersTab: React.FC = () => {
               ) : filtered.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={12}
+                    colSpan={13}
                     className="px-4 py-8 text-center text-slate-500 border-t border-slate-200 bg-white"
                   >
                     Aucun utilisateur ne correspond aux filtres sélectionnés.
@@ -377,6 +380,29 @@ export const UsersTab: React.FC = () => {
                         >
                           {u.is_association_member ? 'Adhérent' : 'Non membre'}
                         </button>
+                      </td>
+
+                      <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center whitespace-nowrap">
+                        {u.role === 'COORDINATOR' || u.role === 'ADMIN' || u.role === 'TECH' ? (
+                          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                            Inclus (rôle)
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={disabled}
+                            onClick={() =>
+                              void updateUser(u, { can_register_families: !u.can_register_families })
+                            }
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer disabled:opacity-50 ${
+                              u.can_register_families
+                                ? 'bg-teal-50 text-teal-800 border-teal-200'
+                                : 'bg-slate-100 text-slate-500 border-slate-200'
+                            }`}
+                          >
+                            {u.can_register_families ? 'Autorisé' : 'Non autorisé'}
+                          </button>
+                        )}
                       </td>
 
                       <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-500 whitespace-nowrap">

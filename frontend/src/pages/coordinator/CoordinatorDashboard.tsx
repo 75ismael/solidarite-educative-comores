@@ -3,6 +3,7 @@ import { apiClient, extractResults } from '../../api/client';
 import { notifyError, notifySuccess } from '../../utils/errorBus';
 import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
+import { FamilyStudentIntakeModal } from '../../components/FamilyStudentIntakeModal';
 import { Reveal } from '../../components/Reveal';
 import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
 import { SessionFeedbackTab } from '../admin/components/SessionFeedbackTab';
@@ -68,6 +69,8 @@ export const CoordinatorDashboard: React.FC = () => {
 
   // Modal Publier Mission Publique (F04)
   const [showMissionModal, setShowMissionModal] = useState(false);
+  // Modal Nouvelle inscription / Famille & Élève (Guichet bureau / téléphone / import)
+  const [showIntakeModal, setShowIntakeModal] = useState(false);
   const [submittingMission, setSubmittingMission] = useState(false);
   const [missionForm, setMissionForm] = useState({
     title: '',
@@ -544,14 +547,24 @@ export const CoordinatorDashboard: React.FC = () => {
         {/* TAB 1: Demandes d'élèves & Statuts de tutorat */}
         {activeTab === 'requests' && (
           <div className="space-y-5">
-            <div>
-              <h2 className="font-display text-lg font-bold text-[#12355B] flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-[#0E7C86]" />
-                <span>Supervision des élèves &amp; Demandes de tutorat</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                Suivez en temps réel les élèves avec tuteur, les élèves en attente et les demandes de réattribution.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#12355B] flex items-center gap-2">
+                  <BookOpen className="w-5 h-5 text-[#0E7C86]" />
+                  <span>Supervision des élèves &amp; Demandes de tutorat</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                  Suivez en temps réel les élèves avec tuteur, les élèves en attente et les demandes de réattribution.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowIntakeModal(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Nouvelle inscription / Famille &amp; Élève</span>
+              </button>
             </div>
 
             {/* Segmented Status Pills */}
@@ -838,6 +851,11 @@ export const CoordinatorDashboard: React.FC = () => {
                               <div className="font-mono text-xs text-[#0A6B74] font-semibold mt-0.5">
                                 {r.student_details?.anonymous_code}
                               </div>
+                              {r.created_by_name && r.intake_channel && r.intake_channel !== 'ONLINE' && (
+                                <div className="text-[10.5px] text-slate-500 mt-0.5">
+                                  {r.intake_channel_display || r.intake_channel} • par {r.created_by_name}
+                                </div>
+                              )}
                             </td>
 
                             <td className="py-3.5 px-4">
@@ -1924,6 +1942,13 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      <FamilyStudentIntakeModal
+        isOpen={showIntakeModal}
+        onClose={() => setShowIntakeModal(false)}
+        onSuccess={() => void fetchData()}
+        subjectsList={subjects}
+      />
     </div>
   );
 };

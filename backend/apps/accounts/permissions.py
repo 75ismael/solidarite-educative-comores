@@ -18,6 +18,22 @@ class IsAdminOrCoordinator(permissions.BasePermission):
             (request.user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or request.user.is_staff)
         )
 
+
+def is_family_intake_operator(user) -> bool:
+    """Autorise les coordinateurs/admins ou les bénévoles explicitement habilités au guichet."""
+    if not (user and user.is_authenticated):
+        return False
+    if user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser:
+        return True
+    return bool(user.role == 'VOLUNTEER' and getattr(user, 'can_register_families', False))
+
+
+class IsFamilyIntakeOperator(permissions.BasePermission):
+    """Autorise la saisie ou l'import de dossiers Famille & Élève par un opérateur habilité."""
+
+    def has_permission(self, request, view):
+        return is_family_intake_operator(request.user)
+
 class IsSafeguardingOfficer(permissions.BasePermission):
     def has_permission(self, request, view):
         return bool(

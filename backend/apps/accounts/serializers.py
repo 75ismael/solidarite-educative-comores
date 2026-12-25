@@ -123,6 +123,7 @@ class UserSerializer(serializers.ModelSerializer):
             'role', 'role_display', 'gender', 'gender_display', 'birth_date',
             'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_association_member',
+            'can_register_families', 'created_by',
             'safeguarding_signed', 'mentor_profile_completed',
             'avatar', 'avatar_url', 'avatar_display',
             'remove_avatar', 'bio', 'date_joined',
@@ -130,6 +131,7 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             'id', 'email_verified', 'is_verified', 'is_association_member',
+            'can_register_families', 'created_by',
             'mentor_profile_completed', 'date_joined', 'is_staff', 'is_superuser',
         ]
 
@@ -202,11 +204,12 @@ class AdminUserSerializer(serializers.ModelSerializer):
             'role', 'role_display', 'gender', 'gender_display', 'birth_date',
             'phone', 'island', 'island_display',
             'city', 'email_verified', 'is_verified', 'is_active',
-            'is_association_member', 'safeguarding_signed', 'avatar_display',
+            'is_association_member', 'can_register_families', 'created_by',
+            'safeguarding_signed', 'avatar_display',
             'is_staff', 'is_superuser',
             'date_joined', 'last_login', 'trusted_devices_count',
         ]
-        read_only_fields = ['id', 'date_joined', 'last_login', 'is_superuser']
+        read_only_fields = ['id', 'created_by', 'date_joined', 'last_login', 'is_superuser']
 
     def get_avatar_display(self, obj):
         return obj.effective_avatar
