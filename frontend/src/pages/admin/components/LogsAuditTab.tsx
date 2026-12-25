@@ -309,8 +309,8 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
         )}
 
         {/* Tableau complet avec lignes et colonnes */}
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full border-collapse text-left text-xs">
+        <div className="w-full overflow-x-auto rounded-xl border border-slate-200">
+          <table className="w-full table-auto border-collapse text-left text-xs">
             <thead>
               <tr className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px]">
                 <th className="py-2.5 px-3 border-b border-r border-slate-200">Date</th>

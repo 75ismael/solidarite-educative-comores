@@ -146,7 +146,7 @@ export const AdminControlDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F7FAFC] py-4 sm:py-8">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
         {/* En-tête Centre de Contrôle */}
         <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
           <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />

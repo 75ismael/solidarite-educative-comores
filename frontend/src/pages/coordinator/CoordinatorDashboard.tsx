@@ -386,7 +386,7 @@ export const CoordinatorDashboard: React.FC = () => {
       {/* 1. En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
+        <div className="w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
           <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FFB627]">
@@ -413,7 +413,7 @@ export const CoordinatorDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
         {/* 2. Key Metrics Bar (F12) */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -800,8 +800,8 @@ export const CoordinatorDashboard: React.FC = () => {
 
             {/* Vue Desktop Tableau */}
             <div className="hidden md:block bg-white rounded-2xl border border-slate-200 w-full overflow-hidden shadow-2xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs sm:text-sm">
+              <div className="w-full overflow-x-auto">
+                <table className="w-full table-auto text-left text-xs sm:text-sm">
                   <thead className="bg-[#F7FAFC] text-[#12355B] uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
                     <tr>
                       <th className="py-3.5 px-4">Élève &amp; Code</th>
@@ -1344,8 +1344,8 @@ export const CoordinatorDashboard: React.FC = () => {
 
             {/* Vue Desktop Tableau */}
             <div className="hidden md:block bg-white rounded-2xl border border-slate-200 w-full overflow-hidden shadow-2xs">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs sm:text-sm">
+              <div className="w-full overflow-x-auto">
+                <table className="w-full table-auto text-left text-xs sm:text-sm">
                   <thead className="bg-[#F7FAFC] text-[#12355B] uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
                     <tr>
                       <th className="py-3.5 px-4">Élève &amp; Code</th>

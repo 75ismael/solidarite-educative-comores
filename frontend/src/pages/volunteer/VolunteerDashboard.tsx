@@ -366,7 +366,7 @@ export const VolunteerDashboard: React.FC = () => {
       {/* ── BANDEAU HERO DU PORTAIL BÉNÉVOLE ── */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
+        <div className="w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
           <div className="jm-hero-enter flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
             {/* Profil & Badges */}
             <div className="flex items-start gap-3 sm:gap-5">
@@ -487,7 +487,7 @@ export const VolunteerDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
         {/* ── MENU LATÉRAL GAUCHE + CONTENU ── */}
         <DashboardSidebarLayout
           title="Espace Mentor"

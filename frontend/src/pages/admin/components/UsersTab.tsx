@@ -171,9 +171,9 @@ export const UsersTab: React.FC = () => {
       )}
 
       {/* Tableau structuré en lignes et colonnes */}
-      <div className="rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
+      <div className="w-full rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full table-auto min-w-[1120px] border-collapse text-left text-xs">
             <thead>
               <tr className="bg-[#12355B] text-white text-[11px] font-bold uppercase tracking-wider">
                 <th scope="col" className="px-3 py-3 border-r border-white/15 text-center w-12">

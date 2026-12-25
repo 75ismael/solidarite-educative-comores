@@ -30,6 +30,25 @@ describe('DashboardSidebarLayout', () => {
     expect(nav.className).toContain('grid-cols-2');
     expect(nav.className).not.toContain('no-scrollbar');
 
+    const aside = nav.closest('aside');
+    const rootWrapper = aside?.parentElement;
+    const contentZone = screen.getByText('Contenu actif').closest('section');
+
+    expect(rootWrapper?.className).toContain('flex');
+    expect(rootWrapper?.className).toContain('min-h-screen');
+    expect(rootWrapper?.className).toContain('w-full');
+    expect(aside?.className).toContain('shrink-0');
+    expect(aside?.className).toContain('lg:w-64');
+    expect(contentZone?.className).toContain('flex-1');
+    expect(contentZone?.className).toContain('min-w-0');
+
+    // Repli / dépli du menu latéral desktop en mode icônes
+    await user.click(screen.getByRole('button', { name: 'Replier le menu latéral' }));
+    expect(aside?.className).toContain('lg:w-16');
+
+    await user.click(screen.getByRole('button', { name: 'Déplier le menu latéral' }));
+    expect(aside?.className).toContain('lg:w-64');
+
     await user.click(screen.getByRole('button', { name: /Vivier Bénévoles/i }));
     expect(onSelect).toHaveBeenCalledWith('volunteers');
 

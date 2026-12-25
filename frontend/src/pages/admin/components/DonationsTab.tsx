@@ -380,8 +380,8 @@ export const DonationsTab: React.FC = () => {
         </div>
 
         {/* Tableau structuré en lignes et colonnes */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1060px] border-collapse text-left text-xs">
+        <div className="w-full overflow-x-auto">
+          <table className="w-full table-auto min-w-[1060px] border-collapse text-left text-xs">
             <thead>
               <tr className="bg-[#12355B] text-white text-[11px] font-bold uppercase tracking-wider">
                 <th scope="col" className="px-3 py-3 border-r border-white/15 text-center w-12">
