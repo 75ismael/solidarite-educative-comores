@@ -30,7 +30,7 @@ const ISLAND_OPTIONS: { value: Island; label: string }[] = [
   { value: 'NGAZIDJA', label: 'Grande Comore (Ngazidja)' },
   { value: 'NDZUWANI', label: 'Anjouan (Ndzuwani)' },
   { value: 'MWALI', label: 'Mohéli (Mwali)' },
-  { value: 'FRANCE', label: 'France (Coordination / Diaspora)' },
+  { value: 'FRANCE', label: 'France / Diaspora' },
   { value: 'AUTRE', label: 'Autre' },
 ];
 

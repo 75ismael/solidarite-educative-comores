@@ -1,6 +1,6 @@
 # JeMentore — Solidarité Éducative Comores
 
-Plateforme associative solidaire d'accompagnement scolaire pour les élèves des Comores (coordination France / Comores), composée d'un **Backend REST Django + Centre de Contrôle système** et d'un **Frontend React optimisé pour connexions faibles**.
+Plateforme associative solidaire d'accompagnement scolaire pour les élèves des Comores (coordination assurée par le Bureau, aux Comores et dans la diaspora), composée d'un **Backend REST Django + Centre de Contrôle système** et d'un **Frontend React optimisé pour connexions faibles**.
 
 ---
 

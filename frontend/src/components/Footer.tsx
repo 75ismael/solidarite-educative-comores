@@ -90,7 +90,7 @@ export const Footer: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <p className="font-display text-base sm:text-lg font-bold text-white tracking-tight">
-              Agir pour la réussite scolaire entre la France et les Comores
+              Agir pour la réussite scolaire aux Comores et avec la diaspora
             </p>
             <p className="text-xs sm:text-sm text-slate-300">
               Mentorat gratuit pour les familles, encadré par une charte stricte de protection des mineurs.
@@ -135,7 +135,7 @@ export const Footer: React.FC = () => {
             <address className="not-italic space-y-2 text-xs text-slate-300">
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-[#FFB627] shrink-0 mt-0.5" />
-                <span>Moroni, Ngazidja (zone pilote) &bull; Coordination France – Comores</span>
+                <span>Moroni, Ngazidja (zone pilote) &bull; Bureau &amp; coordination (Comores &amp; Diaspora)</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#5EEAD4] shrink-0" />

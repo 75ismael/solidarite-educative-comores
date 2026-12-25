@@ -641,7 +641,7 @@ export const MentorProfileSetupPage: React.FC = () => {
                     <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
                     <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
                     <option value="MWALI">Mohéli (Mwali)</option>
-                    <option value="FRANCE">France (Coordination / Diaspora)</option>
+                    <option value="FRANCE">France / Diaspora</option>
                     <option value="AUTRE">Autre pays</option>
                   </select>
                 </div>

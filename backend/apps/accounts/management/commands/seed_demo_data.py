@@ -442,7 +442,7 @@ Il n'y a pas d'accompagnement les dimanches et jours fériés.""",
             title="Lancement du programme pilote de solidarité scolaire aux Comores",
             defaults={
                 'category': Article.Category.NEWS,
-                'excerpt': 'Coordonné entre la France et les Comores, le projet pilote démarre en Grande Comore pour offrir un soutien scolaire bénévole gratuit aux élèves.',
+                'excerpt': "Piloté par le Bureau de l'association (Comores & Diaspora), le projet pilote démarre en Grande Comore pour offrir un soutien scolaire bénévole gratuit aux élèves.",
                 'content': "Le projet solidaire éducatif déploie ses premières actions pilotes à Moroni. En associant familles, enseignants et bénévoles dévoués, nous voulons donner à chaque enfant comorien toutes les chances de réussir, quel que soit son milieu familial ou ses moyens financiers.\n\nChaque accompagnement fait l'objet d'un suivi documenté, régulier et sécurisé avec l'adhésion à notre charte de protection des mineurs.",
                 'author_name': 'Nassur Ali'
             }
@@ -740,7 +740,7 @@ Il n'y a pas d'accompagnement les dimanches et jours fériés.""",
                     'governance_level': BoardMember.GovernanceLevel.COUNTRY,
                     'position': BoardMember.Position.NATIONAL_COORDINATOR,
                     'country': 'France',
-                    'pole': 'Coordination France & Partenariats diaspora',
+                    'pole': 'Bureau & Partenariats (Diaspora)',
                     'mandate_period': '2026–2028',
                     'bio': 'Mobilise les bénévoles, universités et relais associatifs en France métropolitaine.',
                     'order': 5,
@@ -890,7 +890,7 @@ Il n'y a pas d'accompagnement les dimanches et jours fériés.""",
 
         if not HeroSlide.objects.exists():
             HeroSlide.objects.create(
-                badge='Programme Pilote 2026 • Coordination France – Comores',
+                badge='Programme Pilote 2026 • Bureau & Coordination Comores – Diaspora',
                 title='Offrons un soutien scolaire bienveillant et gratuit.',
                 subtitle="Nous mettons en relation des élèves du primaire, collège et lycée avec des bénévoles engagés (étudiants, enseignants, diaspora) pour un accompagnement méthodique, régulier et sécurisé.",
                 image_url='/images/hero-mentoring.jpg',

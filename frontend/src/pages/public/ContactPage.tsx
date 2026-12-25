@@ -80,7 +80,7 @@ export const ContactPage: React.FC = () => {
           </p>
 
           <p className="jm-hero-enter jm-delay-300 text-xs sm:text-sm text-slate-600 font-medium pt-1">
-            Réponse sous 48h &nbsp;&bull;&nbsp; Coordination France &ndash; Comores
+            Réponse sous 48h &nbsp;&bull;&nbsp; Coordination par le Bureau (Comores &amp; Diaspora)
           </p>
         </div>
       </section>
@@ -315,7 +315,7 @@ export const ContactPage: React.FC = () => {
                     {/* Relais 3 */}
                     <div className="rounded-2xl bg-white/[0.08] border border-white/[0.12] p-4 space-y-1.5 hover:bg-white/[0.12] transition-colors">
                       <span className="font-display font-bold text-[#FFB627] text-xs sm:text-sm block">
-                        Coordination France (Diaspora)
+                        Bureau &amp; Relais Diaspora (à distance)
                       </span>
                       <p className="text-xs text-slate-100 flex items-center gap-1.5">
                         <MapPin className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />

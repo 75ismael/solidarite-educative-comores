@@ -258,7 +258,7 @@ class SiteSettings(models.Model):
     hero_badge = models.CharField(
         'Badge Hero',
         max_length=160,
-        default='Programme Pilote 2026 • Coordination France – Comores',
+        default='Programme Pilote 2026 • Bureau & Coordination Comores – Diaspora',
     )
     hero_title = models.CharField(
         'Titre principal Hero',

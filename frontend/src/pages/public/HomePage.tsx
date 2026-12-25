@@ -43,7 +43,7 @@ const FALLBACK_METRICS: KeyMetric[] = [
     label: 'Territoires couverts',
     value: '4',
     icon: 'Users',
-    description: 'Ngazidja, Ndzuwani, Mwali et coordination France',
+    description: 'Ngazidja, Ndzuwani, Mwali et diaspora',
   },
   {
     id: -2,
@@ -92,7 +92,7 @@ const FALLBACK_TESTIMONIALS: Testimonial[] = [
 ];
 
 const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  hero_badge: 'Programme Pilote 2026 • Coordination France – Comores',
+  hero_badge: 'Programme Pilote 2026 • Bureau & Coordination Comores – Diaspora',
   hero_title: 'Offrons un soutien scolaire bienveillant et gratuit.',
   hero_subtitle:
     'Nous mettons en relation des élèves du primaire, collège et lycée avec des bénévoles engagés (étudiants, enseignants, diaspora) pour un accompagnement méthodique, régulier et sécurisé.',

@@ -112,7 +112,7 @@ export const ImpactReportPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-brand-teal pb-6">
           <div>
             <span className="text-xs font-bold text-brand-teal tracking-wide uppercase">
-              Solidarité Éducative Comores • Coordination France / Comores
+              Solidarité Éducative Comores • Bureau &amp; Coordination (Comores &amp; Diaspora)
             </span>
             <h2 className="text-2xl font-black text-brand-blue mt-1">
               {data?.report_title}

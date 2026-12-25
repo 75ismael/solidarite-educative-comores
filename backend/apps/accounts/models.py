@@ -20,7 +20,7 @@ class User(AbstractUser):
         NGAZIDJA = 'NGAZIDJA', 'Grande Comore (Ngazidja)'
         NDZUWANI = 'NDZUWANI', 'Anjouan (Ndzuwani)'
         MWALI = 'MWALI', 'Mohéli (Mwali)'
-        FRANCE = 'FRANCE', 'France (Coordination/Diaspora)'
+        FRANCE = 'FRANCE', 'France / Diaspora'
         AUTRE = 'AUTRE', 'Autre'
 
     class Gender(models.TextChoices):
