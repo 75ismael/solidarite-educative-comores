@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
+load_dotenv(BASE_DIR.parent / '.env')
 
 _DEFAULT_DEV_SECRET_KEY = 'django-insecure-benevolat-comores-dev-key-$!2026-solidarite-educative'
 DEBUG = os.environ.get('DEBUG', 'True').lower() in ('true', '1', 't')
@@ -43,6 +44,7 @@ INSTALLED_APPS = [
 
     # Local apps
     'apps.core',
+    'apps.territories',
     'apps.accounts',
     'apps.cms',
     'apps.pedagogy',

@@ -344,6 +344,44 @@ def process_family_student_intake(
             student_last_name,
             school_year,
         )
+
+        # Résolution optionnelle des villes (origine / résidence actuelle) sans devinette automatique
+        from apps.territories.models import City
+        from apps.territories.scoping import can_manage_city, get_user_territorial_scope
+
+        origin_city_obj = None
+        origin_city_id = payload.get('origin_city_id') or payload.get('origin_city')
+        if origin_city_id not in (None, ''):
+            if str(origin_city_id).isdigit():
+                origin_city_obj = City.objects.select_related('island').filter(pk=int(origin_city_id), is_active=True).first()
+            else:
+                norm_city_name = City.normalize_city_name(str(origin_city_id))
+                origin_city_obj = City.objects.select_related('island').filter(normalized_name=norm_city_name, is_active=True).first()
+
+        current_city_obj = None
+        current_city_id = payload.get('current_city_id') or payload.get('current_city')
+        if current_city_id not in (None, '') and str(current_city_id).isdigit():
+            current_city_obj = City.objects.filter(pk=int(current_city_id), is_active=True).first()
+
+        op_scope = get_user_territorial_scope(operator)
+        if op_scope.is_manager and not op_scope.is_national:
+            if origin_city_obj is None and op_scope.level == 'MUNICIPAL' and len(op_scope.city_ids) == 1:
+                origin_city_obj = City.objects.filter(pk=next(iter(op_scope.city_ids))).first()
+            if origin_city_obj is not None and not can_manage_city(operator, origin_city_obj.id):
+                raise ValueError("Vous ne pouvez pas enregistrer un élève pour une ville hors de votre ressort territorial.")
+
+        origin_verified = False
+        reg_status = Student.RegistrationStatus.PENDING
+        validated_by = None
+        validated_at = None
+        if origin_city_obj is not None and op_scope.is_manager and op_scope.can_validate_registrations:
+            if op_scope.is_national or can_manage_city(operator, origin_city_obj.id):
+                origin_verified = parse_bool(payload.get('verify_origin'), default=True)
+                if origin_verified:
+                    reg_status = Student.RegistrationStatus.VALIDATED
+                    validated_by = operator
+                    validated_at = timezone.now()
+
         student = Student.objects.create(
             first_name=student_first_name[:100],
             last_name=student_last_name[:100],
@@ -352,6 +390,14 @@ def process_family_student_intake(
             grade=grade[:50],
             island=island,
             city=city[:100],
+            origin_city=origin_city_obj,
+            origin_verified=origin_verified,
+            origin_verified_by=validated_by,
+            origin_verified_at=validated_at,
+            current_city=current_city_obj,
+            registration_status=reg_status,
+            validated_by=validated_by,
+            validated_at=validated_at,
             school_name=str(payload.get('school_name') or '').strip()[:150],
             school_year=school_year,
             contact_phone_normalized=norm_phone,

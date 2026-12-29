@@ -619,13 +619,76 @@ class UserListView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        # Seuls les coordinateurs et admins voient la liste des utilisateurs
-        if self.request.user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or self.request.user.is_staff:
-            role_filter = self.request.query_params.get('role')
-            if role_filter:
-                return User.objects.filter(role=role_filter)
-            return User.objects.all()
-        return User.objects.none()
+        from django.db.models import Q
+        from apps.territories.scoping import (
+            get_user_territorial_scope,
+            validate_territorial_query_params,
+        )
+
+        scope = get_user_territorial_scope(self.request.user)
+        role_filter = self.request.query_params.get('role')
+
+        if scope.is_national:
+            qs = User.objects.all()
+        elif scope.level == 'ISLAND' and scope.island_ids:
+            qs = User.objects.filter(
+                Q(origin_city__island_id__in=scope.island_ids, origin_verified=True)
+                | Q(
+                    Q(volunteer_profile__origin_verified=True) | Q(volunteer_profile__verification_status='PENDING'),
+                    volunteer_profile__origin_city__island_id__in=scope.island_ids,
+                )
+                | Q(
+                    Q(students__origin_verified=True) | Q(students__registration_status='PENDING'),
+                    students__origin_city__island_id__in=scope.island_ids,
+                )
+                | Q(
+                    Q(student_profile__origin_verified=True) | Q(student_profile__registration_status='PENDING'),
+                    student_profile__origin_city__island_id__in=scope.island_ids,
+                )
+            ).exclude(role__in=['ADMIN', 'TECH']).distinct()
+        elif scope.level == 'MUNICIPAL' and scope.city_ids:
+            qs = User.objects.filter(
+                Q(origin_city_id__in=scope.city_ids, origin_verified=True)
+                | Q(
+                    Q(volunteer_profile__origin_verified=True) | Q(volunteer_profile__verification_status='PENDING'),
+                    volunteer_profile__origin_city_id__in=scope.city_ids,
+                )
+                | Q(
+                    Q(students__origin_verified=True) | Q(students__registration_status='PENDING'),
+                    students__origin_city_id__in=scope.city_ids,
+                )
+                | Q(
+                    Q(student_profile__origin_verified=True) | Q(student_profile__registration_status='PENDING'),
+                    student_profile__origin_city_id__in=scope.city_ids,
+                )
+            ).exclude(role__in=['ADMIN', 'TECH', 'ISLAND_MANAGER']).distinct()
+        else:
+            validate_territorial_query_params(self.request, User.objects.none())
+            return User.objects.none()
+
+        validate_territorial_query_params(self.request, qs, island_field=None, city_field=None)
+        island_id = self.request.query_params.get('island_id')
+        city_id = self.request.query_params.get('city_id')
+        if island_id and str(island_id).isdigit():
+            isl = int(island_id)
+            qs = qs.filter(
+                Q(origin_city__island_id=isl)
+                | Q(volunteer_profile__origin_city__island_id=isl)
+                | Q(students__origin_city__island_id=isl)
+                | Q(student_profile__origin_city__island_id=isl)
+            ).distinct()
+        if city_id and str(city_id).isdigit():
+            cid = int(city_id)
+            qs = qs.filter(
+                Q(origin_city_id=cid)
+                | Q(volunteer_profile__origin_city_id=cid)
+                | Q(students__origin_city_id=cid)
+                | Q(student_profile__origin_city_id=cid)
+            ).distinct()
+
+        if role_filter:
+            qs = qs.filter(role=role_filter)
+        return qs
 
 
 class IsAdminOrTechUser(permissions.BasePermission):
@@ -634,7 +697,7 @@ class IsAdminOrTechUser(permissions.BasePermission):
         return bool(
             u
             and u.is_authenticated
-            and (u.role in ['TECH', 'ADMIN'] or u.is_staff or u.is_superuser)
+            and (u.role in ['TECH', 'ADMIN'] or u.is_superuser)
         )
 
 
@@ -657,6 +720,13 @@ class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
                 {'detail': 'Seul un super-administrateur peut modifier ce compte.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if target.pk == request.user.pk and not request.user.is_superuser:
+            forbidden_self_fields = {'role', 'is_active', 'is_staff', 'is_superuser'}
+            if any(k in request.data for k in forbidden_self_fields):
+                return Response(
+                    {'detail': 'Vous ne pouvez pas modifier votre propre rôle ou statut de compte.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         response = super().update(request, *args, **kwargs)
         target.refresh_from_db()
         if not target.is_active:

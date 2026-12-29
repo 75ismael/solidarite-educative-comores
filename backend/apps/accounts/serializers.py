@@ -112,6 +112,11 @@ class UserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
     gender_display = serializers.CharField(source='get_gender_display', read_only=True)
+    origin_city_name = serializers.CharField(source='origin_city.name', read_only=True, default='')
+    origin_island_code = serializers.SerializerMethodField()
+    origin_island_name = serializers.SerializerMethodField()
+    current_city_name = serializers.CharField(source='current_city.name', read_only=True, default='')
+    territorial_scope = serializers.SerializerMethodField()
     avatar_display = serializers.SerializerMethodField()
     remove_avatar = serializers.BooleanField(write_only=True, required=False, default=False)
     mentor_profile_completed = serializers.SerializerMethodField()
@@ -122,7 +127,10 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'username', 'email', 'first_name', 'last_name',
             'role', 'role_display', 'gender', 'gender_display', 'birth_date',
             'phone', 'island', 'island_display',
-            'city', 'email_verified', 'is_verified', 'is_association_member',
+            'city', 'origin_city', 'origin_city_name', 'origin_island_code',
+            'origin_island_name', 'origin_verified', 'current_city', 'current_city_name',
+            'territorial_scope',
+            'email_verified', 'is_verified', 'is_association_member',
             'can_register_families', 'created_by',
             'safeguarding_signed', 'mentor_profile_completed',
             'avatar', 'avatar_url', 'avatar_display',
@@ -130,10 +138,22 @@ class UserSerializer(serializers.ModelSerializer):
             'is_staff', 'is_superuser',
         ]
         read_only_fields = [
-            'id', 'email_verified', 'is_verified', 'is_association_member',
-            'can_register_families', 'created_by',
+            'id', 'role', 'origin_verified', 'email_verified', 'is_verified',
+            'is_association_member', 'can_register_families', 'created_by',
             'mentor_profile_completed', 'date_joined', 'is_staff', 'is_superuser',
         ]
+
+    def get_origin_island_code(self, obj):
+        isl = obj.origin_island
+        return isl.code if isl else ''
+
+    def get_origin_island_name(self, obj):
+        isl = obj.origin_island
+        return isl.name if isl else ''
+
+    def get_territorial_scope(self, obj):
+        from apps.territories.scoping import get_user_territorial_scope
+        return get_user_territorial_scope(obj).to_dict()
 
     def get_avatar_display(self, obj):
         return obj.effective_avatar
@@ -159,6 +179,16 @@ class UserSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         if self.instance is not None:
+            if (
+                'origin_city' in attrs
+                and self.instance.origin_verified
+                and attrs.get('origin_city') != self.instance.origin_city
+                and self.instance.role not in (User.Role.ADMIN, User.Role.TECH)
+                and not self.instance.is_superuser
+            ):
+                raise serializers.ValidationError({
+                    'origin_city': "Votre ville d'origine est déjà vérifiée et ne peut être modifiée que par un responsable autorisé.",
+                })
             if 'email' in attrs:
                 incoming_email = (attrs.get('email') or '').strip().lower()
                 current_email = (self.instance.email or '').strip().lower()
@@ -194,6 +224,11 @@ class AdminUserSerializer(serializers.ModelSerializer):
     role_display = serializers.CharField(source='get_role_display', read_only=True)
     island_display = serializers.CharField(source='get_island_display', read_only=True)
     gender_display = serializers.CharField(source='get_gender_display', read_only=True)
+    origin_city_name = serializers.CharField(source='origin_city.name', read_only=True, default='')
+    origin_island_code = serializers.SerializerMethodField()
+    origin_island_name = serializers.SerializerMethodField()
+    current_city_name = serializers.CharField(source='current_city.name', read_only=True, default='')
+    territorial_scope = serializers.SerializerMethodField()
     trusted_devices_count = serializers.IntegerField(source='trusted_devices.count', read_only=True)
     avatar_display = serializers.SerializerMethodField()
 
@@ -203,13 +238,28 @@ class AdminUserSerializer(serializers.ModelSerializer):
             'id', 'username', 'email', 'first_name', 'last_name',
             'role', 'role_display', 'gender', 'gender_display', 'birth_date',
             'phone', 'island', 'island_display',
-            'city', 'email_verified', 'is_verified', 'is_active',
+            'city', 'origin_city', 'origin_city_name', 'origin_island_code',
+            'origin_island_name', 'origin_verified', 'current_city', 'current_city_name',
+            'territorial_scope',
+            'email_verified', 'is_verified', 'is_active',
             'is_association_member', 'can_register_families', 'created_by',
             'safeguarding_signed', 'avatar_display',
             'is_staff', 'is_superuser',
             'date_joined', 'last_login', 'trusted_devices_count',
         ]
         read_only_fields = ['id', 'created_by', 'date_joined', 'last_login', 'is_superuser']
+
+    def get_origin_island_code(self, obj):
+        isl = obj.origin_island
+        return isl.code if isl else ''
+
+    def get_origin_island_name(self, obj):
+        isl = obj.origin_island
+        return isl.name if isl else ''
+
+    def get_territorial_scope(self, obj):
+        from apps.territories.scoping import get_user_territorial_scope
+        return get_user_territorial_scope(obj).to_dict()
 
     def get_avatar_display(self, obj):
         return obj.effective_avatar
@@ -240,7 +290,8 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             'username', 'email', 'password', 'first_name', 'last_name',
-            'role', 'gender', 'phone', 'island', 'city', 'bio'
+            'role', 'gender', 'phone', 'island', 'city',
+            'origin_city', 'current_city', 'bio'
         ]
         extra_kwargs = {
             'email': {
@@ -269,9 +320,9 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         password = validated_data.pop('password')
-        # S'assurer que le rôle créé est autorisé publiquement (PARENT, TEACHER, VOLUNTEER)
+        # S'assurer que le rôle créé est autorisé publiquement (PARENT, TEACHER, STUDENT, VOLUNTEER)
         role = validated_data.get('role', User.Role.PARENT)
-        if role not in [User.Role.PARENT, User.Role.TEACHER, User.Role.VOLUNTEER]:
+        if role not in [User.Role.PARENT, User.Role.TEACHER, User.Role.STUDENT, User.Role.VOLUNTEER]:
             role = User.Role.PARENT
             validated_data['role'] = role
 

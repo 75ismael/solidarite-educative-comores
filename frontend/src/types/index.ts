@@ -2,8 +2,11 @@ export type UserRole =
   | 'VISITOR'
   | 'PARENT'
   | 'TEACHER'
+  | 'STUDENT'
   | 'VOLUNTEER'
   | 'COORDINATOR'
+  | 'CITY_MANAGER'
+  | 'ISLAND_MANAGER'
   | 'SAFEGUARDING_OFFICER'
   | 'FINANCIAL_OFFICER'
   | 'TECH'
@@ -12,6 +15,135 @@ export type UserRole =
 export type Island = 'NGAZIDJA' | 'NDZUWANI' | 'MWALI' | 'FRANCE' | 'AUTRE';
 
 export type UserGender = 'UNSPECIFIED' | 'FEMALE' | 'MALE';
+
+export interface IslandEntity {
+  id: number;
+  code: 'NGAZIDJA' | 'NDZUWANI' | 'MWALI';
+  name: string;
+  is_active: boolean;
+  cities_count?: number;
+}
+
+export interface CityEntity {
+  id: number;
+  island: number;
+  island_code: string;
+  island_name: string;
+  name: string;
+  normalized_name?: string;
+  is_active: boolean;
+  has_municipal_office?: boolean;
+}
+
+export interface OfficeEntity {
+  id: number;
+  code: string;
+  name: string;
+  office_type: 'ISLAND' | 'MUNICIPAL';
+  office_type_display: string;
+  island: number | null;
+  city: number | null;
+  city_name?: string;
+  effective_island_id?: number | null;
+  effective_island_code?: string;
+  effective_island_name?: string;
+  is_active: boolean;
+  email?: string;
+  phone?: string;
+  address?: string;
+  description?: string;
+  managers_count?: number;
+  students_count?: number;
+  mentors_count?: number;
+  active_pairings_count?: number;
+}
+
+export interface OfficeUserEntity {
+  id: number;
+  user: number;
+  user_email: string;
+  user_name: string;
+  user_role: UserRole;
+  user_role_display: string;
+  user_is_active: boolean;
+  office: number;
+  office_name: string;
+  office_code: string;
+  office_type: 'ISLAND' | 'MUNICIPAL';
+  island_name?: string;
+  city_name?: string;
+  title?: string;
+  can_validate_registrations: boolean;
+  can_manage_municipal_offices: boolean;
+  can_assign_mentors: boolean;
+  can_authorize_cross_territory: boolean;
+  can_view_reports: boolean;
+  can_submit_reports: boolean;
+  can_manage_staff: boolean;
+  is_active: boolean;
+  assigned_at?: string;
+}
+
+export interface TerritorialScopeInfo {
+  level: 'NATIONAL' | 'ISLAND' | 'MUNICIPAL' | 'USER' | 'NONE';
+  is_national: boolean;
+  is_manager: boolean;
+  island_ids: number[];
+  city_ids: number[];
+  office_ids: number[];
+  primary_office?: {
+    id: number;
+    code: string;
+    name: string;
+    office_type: 'ISLAND' | 'MUNICIPAL';
+    island_id?: number | null;
+    island_code?: string;
+    island_name?: string;
+    city_id?: number | null;
+    city_name?: string;
+  } | null;
+  island_name?: string;
+  island_code?: string;
+  city_name?: string;
+  permissions: {
+    can_validate_registrations: boolean;
+    can_manage_municipal_offices: boolean;
+    can_assign_mentors: boolean;
+    can_authorize_cross_territory: boolean;
+    can_view_reports: boolean;
+    can_submit_reports: boolean;
+    can_manage_staff: boolean;
+  };
+  assignments?: OfficeUserEntity[];
+}
+
+export interface TerritorialReportEntity {
+  id: number;
+  office: number;
+  office_name: string;
+  office_type: 'ISLAND' | 'MUNICIPAL';
+  city_name?: string;
+  island_name?: string;
+  recipient_office?: number | null;
+  recipient_office_name?: string;
+  submitted_by_name?: string;
+  period_label: string;
+  title: string;
+  summary: string;
+  challenges?: string;
+  recommendations?: string;
+  metrics_snapshot?: {
+    students_count?: number;
+    mentors_count?: number;
+    active_pairings_count?: number;
+  };
+  status: 'DRAFT' | 'SUBMITTED' | 'ACKNOWLEDGED';
+  status_display: string;
+  reviewed_by_name?: string;
+  review_notes?: string;
+  submitted_at: string;
+  reviewed_at?: string | null;
+}
 
 export interface User {
   id: number;
@@ -28,6 +160,14 @@ export interface User {
   island: Island;
   island_display: string;
   city?: string;
+  origin_city?: number | null;
+  origin_city_name?: string;
+  origin_island_code?: string;
+  origin_island_name?: string;
+  origin_verified?: boolean;
+  current_city?: number | null;
+  current_city_name?: string;
+  territorial_scope?: TerritorialScopeInfo;
   email_verified?: boolean;
   is_verified: boolean;
   is_association_member?: boolean;
@@ -74,6 +214,15 @@ export interface Student {
   island: Island;
   island_display: string;
   city: string;
+  origin_city?: number | null;
+  origin_city_name?: string;
+  origin_island_code?: string;
+  origin_island_name?: string;
+  origin_verified?: boolean;
+  current_city?: number | null;
+  current_city_name?: string;
+  registration_status?: 'PENDING' | 'VALIDATED' | 'REJECTED';
+  registration_status_display?: string;
   school_name?: string;
   school_year?: string;
   parent: number;
@@ -126,6 +275,13 @@ export interface VolunteerProfile {
   verification_status: 'PENDING' | 'VERIFIED' | 'REJECTED';
   verification_status_display: string;
   is_available_for_new_student: boolean;
+  origin_city?: number | null;
+  origin_city_name?: string;
+  origin_island_code?: string;
+  origin_island_name?: string;
+  origin_verified?: boolean;
+  current_city?: number | null;
+  current_city_name?: string;
   created_at: string;
 }
 
@@ -212,6 +368,12 @@ export interface Pairing {
   end_date?: string;
   weekly_frequency: string;
   general_goals?: string;
+  assignment_scope?: 'SAME_CITY' | 'INTERCOMMUNAL' | 'INTERISLAND' | 'UNSPECIFIED';
+  assignment_scope_display?: string;
+  is_cross_territory?: boolean;
+  cross_territory_authorized_by_name?: string;
+  cross_territory_reason?: string;
+  origin_office_name?: string;
   notes?: LiaisonNote[];
   created_at: string;
   updated_at: string;

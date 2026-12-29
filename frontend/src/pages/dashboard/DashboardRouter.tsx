@@ -21,6 +21,11 @@ const AdminControlDashboard = lazy(() =>
 const FinancialOfficerDashboard = lazy(() =>
   import('../admin/FinancialOfficerDashboard').then((m) => ({ default: m.FinancialOfficerDashboard }))
 );
+const TerritorialManagerDashboard = lazy(() =>
+  import('../territories/TerritorialManagerDashboard').then((m) => ({
+    default: m.TerritorialManagerDashboard,
+  }))
+);
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -105,6 +110,9 @@ export const DashboardRouter: React.FC = () => {
   }
 
   const renderDashboardByRole = () => {
+    if (user.role === 'ISLAND_MANAGER' || user.role === 'CITY_MANAGER') {
+      return <TerritorialManagerDashboard />;
+    }
     if (user.role === 'ADMIN' || user.role === 'TECH' || user.is_superuser || user.is_staff) {
       return <AdminControlDashboard />;
     }
@@ -116,6 +124,7 @@ export const DashboardRouter: React.FC = () => {
         return <VolunteerDashboard />;
       case 'PARENT':
       case 'TEACHER':
+      case 'STUDENT':
         return <FamilyDashboard />;
       case 'COORDINATOR':
         return <CoordinatorDashboard />;

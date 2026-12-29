@@ -130,6 +130,8 @@ classDiagram
         +bool email_verified
         +bool is_verified
         +bool is_association_member
+        +bool can_register_families
+        +int created_by
         +bool safeguarding_signed
         +ImageField avatar
         +effective_avatar() str
@@ -181,17 +183,23 @@ classDiagram
         +string anonymous_code
         +string first_name
         +string last_name
+        +string school_year
+        +string contact_phone_normalized
+        +string dedup_key
         +string school_level
         +string grade
         +string island
+        +int created_by
         +bool parental_consent_granted
     }
 
     class SupportRequest {
         +int id
+        +string intake_channel
         +string urgency
         +string format_preference
         +string status
+        +int created_by
         +text difficulties_description
     }
 
@@ -568,6 +576,9 @@ sequenceDiagram
     MAT->>SMTP: send_pairing_welcome_notification(pairing) -> Bénévole + Parent
     MAT-->>UI: 201 Binôme créé
 ```
+
+> **Variant Guichet / Import massif (`pedagogy/intake.py`, `pedagogy/normalization.py`) :**
+> Un coordinateur, admin ou bénévole habilité (`can_register_families=True`) peut enregistrer une famille venue au bureau ou appelée au téléphone via `POST /api/pedagogy/intake/` (ou importer un lot CSV/JSON via `POST /api/pedagogy/intake/import/`) depuis `FamilyStudentIntakeModal`. L'opérateur est tracé dans `created_by`, le dédoublonnage s'appuie sur `dedup_key = téléphone normalisé + nom/prénom élève + année scolaire`, et les notifications d'accueil restent désactivées par défaut sur l'import (`send_welcome_notifications=False`) pour éviter tout envoi en rafale.
 
 ### Flux 3 — Affichage et persistance d'un pop-up CMS (`AnnouncementPopup`)
 

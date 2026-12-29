@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { LearningObjectivesModal } from '../../components/LearningObjectivesModal';
 import { FamilyStudentIntakeModal } from '../../components/FamilyStudentIntakeModal';
+import { TerritorialBanner } from '../../components/TerritorialBanner';
 import { Reveal } from '../../components/Reveal';
 import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
 import { resolveUserAvatar } from '../../utils/avatar';
@@ -425,10 +426,10 @@ export const VolunteerDashboard: React.FC = () => {
 
                 <p className="text-xs sm:text-sm text-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="break-all">{user?.email}</span>
-                  {user?.city && (
+                  {(user?.origin_city_name || user?.city) && (
                     <span className="inline-flex items-center gap-1 text-[#FFB627]">
                       <MapPin className="w-3 h-3" />
-                      {user.city} ({user.island})
+                      {user?.origin_city_name ? `Origine : ${user.origin_city_name}` : `${user?.city} (${user?.island})`}
                     </span>
                   )}
                   {profile?.profession_or_studies && (

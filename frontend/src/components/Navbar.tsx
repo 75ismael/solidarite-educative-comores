@@ -193,15 +193,21 @@ export const Navbar: React.FC = () => {
 
   const dashboardLabel =
     user?.role === 'VOLUNTEER'
-      ? 'Portail Bénévole'
+      ? 'Portail Mentor'
       : user?.role === 'COORDINATOR'
       ? 'Coordination'
+      : user?.role === 'ISLAND_MANAGER'
+      ? 'Bureau Insulaire'
+      : user?.role === 'CITY_MANAGER'
+      ? 'Bureau Municipal'
       : user?.role === 'ADMIN'
-      ? 'Contrôle Admin'
+      ? 'Contrôle National'
       : user?.role === 'TECH'
       ? 'Contrôle Tech'
       : user?.role === 'SAFEGUARDING_OFFICER'
       ? 'Protection'
+      : user?.role === 'STUDENT'
+      ? 'Espace Élève'
       : user?.role === 'PARENT' || user?.role === 'TEACHER'
       ? 'Espace Famille'
       : 'Mon compte';

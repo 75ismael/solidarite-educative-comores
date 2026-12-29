@@ -9,12 +9,15 @@ class User(AbstractUser):
         VISITOR = 'VISITOR', 'Visiteur'
         PARENT = 'PARENT', 'Parent / Représentant légal'
         TEACHER = 'TEACHER', 'Enseignant / Référent scolaire'
-        VOLUNTEER = 'VOLUNTEER', 'Bénévole'
+        STUDENT = 'STUDENT', 'Élève'
+        VOLUNTEER = 'VOLUNTEER', 'Bénévole / Mentor'
         COORDINATOR = 'COORDINATOR', 'Coordinateur'
+        CITY_MANAGER = 'CITY_MANAGER', 'Responsable de bureau municipal'
+        ISLAND_MANAGER = 'ISLAND_MANAGER', 'Responsable de bureau insulaire'
         SAFEGUARDING_OFFICER = 'SAFEGUARDING_OFFICER', 'Responsable protection des mineurs'
         FINANCIAL_OFFICER = 'FINANCIAL_OFFICER', 'Responsable financier'
         TECH = 'TECH', 'Équipe Technique'
-        ADMIN = 'ADMIN', 'Administrateur'
+        ADMIN = 'ADMIN', 'Administrateur national'
 
     class Island(models.TextChoices):
         NGAZIDJA = 'NGAZIDJA', 'Grande Comore (Ngazidja)'
@@ -37,12 +40,29 @@ class User(AbstractUser):
     )
     phone = models.CharField('Téléphone', max_length=30, blank=True)
     island = models.CharField(
-        'Île / Localisation',
+        'Île / Localisation (résidence actuelle)',
         max_length=20,
         choices=Island.choices,
         default=Island.NGAZIDJA
     )
-    city = models.CharField('Ville / Village', max_length=100, blank=True)
+    city = models.CharField('Ville / Village (résidence actuelle)', max_length=100, blank=True)
+    origin_city = models.ForeignKey(
+        'territories.City',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='origin_users',
+        verbose_name="Ville d'origine",
+    )
+    origin_verified = models.BooleanField("Ville d'origine vérifiée", default=False)
+    current_city = models.ForeignKey(
+        'territories.City',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resident_users',
+        verbose_name='Ville de résidence actuelle (référentiel)',
+    )
     is_verified = models.BooleanField('Profil vérifié', default=False)
     email_verified = models.BooleanField('E-mail confirmé', default=False)
     is_association_member = models.BooleanField("Membre adhérent de l'association", default=False)
@@ -72,6 +92,10 @@ class User(AbstractUser):
     )
     birth_date = models.DateField('Date de naissance', null=True, blank=True)
     bio = models.TextField('Biographie / Présentation', blank=True)
+
+    @property
+    def origin_island(self):
+        return self.origin_city.island if self.origin_city_id else None
 
     @property
     def effective_avatar(self) -> str:

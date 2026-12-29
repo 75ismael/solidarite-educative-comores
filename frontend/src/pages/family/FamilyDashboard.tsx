@@ -6,6 +6,7 @@ import { Student, Pairing, TutoringSession } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { LearningObjectivesModal } from '../../components/LearningObjectivesModal';
+import { TerritorialBanner } from '../../components/TerritorialBanner';
 import { Reveal } from '../../components/Reveal';
 import {
   Users,
@@ -126,6 +127,7 @@ export const FamilyDashboard: React.FC = () => {
       </section>
 
       <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-6 sm:space-y-8">
+        <TerritorialBanner user={user} />
         {/* Barre KPI */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

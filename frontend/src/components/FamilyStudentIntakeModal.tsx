@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults, formatApiError } from '../api/client';
 import { DEFAULT_SUBJECTS, Subject } from '../types';
 import { notifySuccess } from '../utils/errorBus';
+import { OriginCitySelector } from './OriginResidenceSelector';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -88,6 +89,7 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
     parent_email: '',
     island: 'NGAZIDJA',
     city: '',
+    origin_city_id: null as number | null,
     student_first_name: '',
     student_last_name: '',
     school_year: getDefaultSchoolYear(),
@@ -161,6 +163,7 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
       parent_email: '',
       island: 'NGAZIDJA',
       city: '',
+      origin_city_id: null,
       student_first_name: '',
       student_last_name: '',
       school_year: getDefaultSchoolYear(),
@@ -422,35 +425,53 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
                       className={inputCls}
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-xs font-bold text-[#12355B] mb-1">Île *</label>
-                      <select
-                        value={form.island}
-                        onChange={(e) => setForm({ ...form, island: e.target.value })}
-                        className={inputCls}
-                      >
-                        <option value="NGAZIDJA">Ngazidja</option>
-                        <option value="NDZUWANI">Ndzuwani</option>
-                        <option value="MWALI">Mwali</option>
-                        <option value="FRANCE">Diaspora</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#12355B] mb-1">
-                        Ville / Village *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Ex: Moroni"
-                        value={form.city}
-                        onChange={(e) => setForm({ ...form, city: e.target.value })}
-                        className={inputCls}
-                      />
+                  <div
+                    className="sm:col-span-2 rounded-2xl p-3.5 space-y-2.5"
+                    style={{
+                      backgroundColor: 'var(--jm-surface)',
+                      border: '1px solid var(--jm-border)',
+                    }}
+                  >
+                    <span className="block text-[11px] font-bold uppercase tracking-wider jm-apple-muted">
+                      Résidence actuelle
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--jm-text)' }}>
+                          Île (résidence) *
+                        </label>
+                        <select
+                          value={form.island}
+                          onChange={(e) => setForm({ ...form, island: e.target.value })}
+                          className="w-full jm-apple-input px-3 py-2 text-xs sm:text-sm"
+                        >
+                          <option value="NGAZIDJA">Ngazidja</option>
+                          <option value="NDZUWANI">Ndzuwani</option>
+                          <option value="MWALI">Mwali</option>
+                          <option value="FRANCE">Diaspora</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold mb-1" style={{ color: 'var(--jm-text)' }}>
+                          Ville / Village (résidence) *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Ex: Moroni"
+                          value={form.city}
+                          onChange={(e) => setForm({ ...form, city: e.target.value })}
+                          className="w-full jm-apple-input px-3 py-2 text-xs sm:text-sm"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
+                <OriginCitySelector
+                  originCityId={form.origin_city_id}
+                  onChangeOriginCity={(id) => setForm({ ...form, origin_city_id: id })}
+                  label="Île et ville d'origine (rattachement territorial)"
+                />
               </div>
 
               {/* Bloc 2 : Élève */}

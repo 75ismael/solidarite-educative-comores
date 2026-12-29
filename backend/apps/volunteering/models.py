@@ -20,6 +20,32 @@ class VolunteerProfile(models.Model):
         related_name='volunteer_profile',
         verbose_name='Utilisateur'
     )
+    origin_city = models.ForeignKey(
+        'territories.City',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='origin_mentors',
+        verbose_name="Ville d'origine",
+    )
+    origin_verified = models.BooleanField("Ville d'origine vérifiée", default=False, db_index=True)
+    origin_verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='verified_mentor_origins',
+        verbose_name="Origine vérifiée par",
+    )
+    origin_verified_at = models.DateTimeField("Date de vérification d'origine", null=True, blank=True)
+    current_city = models.ForeignKey(
+        'territories.City',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resident_mentors',
+        verbose_name='Ville de résidence actuelle (référentiel)',
+    )
     subjects = models.ManyToManyField(Subject, verbose_name='Matières maîtrisées')
     levels_can_teach = models.CharField(
         'Niveaux enseignés',
@@ -46,6 +72,10 @@ class VolunteerProfile(models.Model):
         verbose_name = 'Profil Bénévole'
         verbose_name_plural = 'Profils Bénévoles'
         ordering = ['-created_at']
+
+    @property
+    def origin_island(self):
+        return self.origin_city.island if self.origin_city_id else None
 
     def __str__(self):
         return f"Bénévole {self.user.get_full_name() or self.user.username} ({self.get_verification_status_display()})"

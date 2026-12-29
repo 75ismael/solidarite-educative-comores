@@ -236,13 +236,14 @@ Le bénévole peut :
   \item Consulter uniquement les élèves qui lui sont attribués via un binôme actif.
   \item Planifier ou annuler ses séances, rédiger des comptes rendus post-séance (avec checklist problèmes/points positifs) et écrire dans le carnet de liaison.
   \item Télécharger son attestation officielle d'engagement bénévole au format PDF.
+  \item Lorsqu'il est explicitement habilité par l'administration (\texttt{can\_register\_families}), enregistrer au guichet ou par téléphone de nouveaux dossiers Famille \& Élève (\texttt{created\_by} tracé).
 \end{itemize}
 
-Il ne peut ni consulter les autres dossiers élèves ni créer ou réattribuer lui-même un binôme.
+Il ne peut ni consulter les autres dossiers élèves (hors ceux attribués ou qu'il a créés au guichet) ni créer ou réattribuer lui-même un binôme.
 
 \section{Coordinateur (\texttt{COORDINATOR})}
 
-Le coordinateur examine les demandes, utilise le moteur de suggestions de matching,
+Le coordinateur examine les demandes, enregistre des inscriptions guichet/téléphone ou par import massif (\texttt{FamilyStudentIntakeModal}), utilise le moteur de suggestions de matching,
 crée et réattribue les binômes, valide les profils bénévoles, modère les missions
 publiques, suit les alertes et prend note des retours de séances (\texttt{SessionFeedbackTab}).
 
@@ -281,12 +282,13 @@ accès aux dossiers pédagogiques détaillés.
   \item Modification de profil (\texttt{/profil}), civilité avec attribution automatique d'avatar ou téléversement d'image validé, et modification de l'e-mail ou du téléphone protégée par code de vérification à 6 chiffres.
 \end{enumerate}
 
-\section{Inscription d'un élève et création d'une demande}
+\section{Inscription d'un élève et création d'une demande (en ligne, guichet et import massif)}
 
 \begin{enumerate}[leftmargin=*]
-  \item Le parent ou référent crée son compte et déclare l'élève (attribution automatique d'un code anonymisé \texttt{ELV-XXXXXX} et enregistrement du consentement parental).
-  \item Le formulaire recueille la classe, le niveau, les matières, les difficultés observées, les objectifs, le format souhaité et les disponibilités.
-  \item Un e-mail de confirmation est envoyé à la famille et une alerte interne (e-mail + OCI ONS \texttt{coordination}) est transmise à l'équipe.
+  \item \textbf{Inscription en ligne par la famille :} le parent ou référent crée son compte et déclare l'élève (code anonymisé \texttt{ELV-XXXXXX} et consentement parental), puis complète les matières, le niveau, les difficultés, le format et les disponibilités.
+  \item \textbf{Inscription au bureau ou par téléphone (guichet opérateur) :} un coordinateur, administrateur ou bénévole habilité (\texttt{can\_register\_families=True}) saisit directement le dossier Famille \& Élève depuis son tableau de bord (\texttt{POST /api/pedagogy/intake/}), même si la famille ne dispose pas d'adresse e-mail (rattachement par numéro de téléphone normalisé). Chaque création enregistre la traçabilité de l'opérateur (\texttt{created\_by}) et le canal (\texttt{OFFICE} ou \texttt{PHONE}).
+  \item \textbf{Import massif CSV et dédoublonnage strict :} un import par lot (\texttt{POST /api/pedagogy/intake/import/}) contrôle la clé de dédoublonnage \textbf{téléphone normalisé + nom/prénom élève + année scolaire} (\texttt{dedup\_key}) pour ignorer les doublons existants ou intra-lot (ou retourner un conflit \texttt{HTTP 409} en saisie unitaire).
+  \item \textbf{Maîtrise des notifications :} en ligne, un e-mail de confirmation est envoyé à la famille et une alerte interne (e-mail + OCI ONS \texttt{coordination}) est transmise à l'équipe. En import massif, les notifications sont désactivées par défaut (\texttt{send\_welcome\_notifications=False}) afin d'éviter tout envoi en rafale sans activation explicite par l'opérateur.
 \end{enumerate}
 
 \section{Appels à bénévoles et modération}
@@ -333,10 +335,10 @@ F01 & Comptes, JWT, OTP \& Profil &
 Inscription, confirmation e-mail, OTP nouvel appareil, JWT rotation/blacklist, changement e-mail/tél par code, avatars auto/upload & \textbf{Livré}\\
 
 F02 & Dossier élève &
-Création avec consentement parental, code \texttt{ELV-XXXXXX}, masquage identité pour non-ayants droit & \textbf{Livré}\\
+Création en ligne, au guichet ou par import CSV avec consentement parental, code \texttt{ELV-XXXXXX}, dédoublonnage (\texttt{tél + nom/prénom + année scolaire}), trace \texttt{created\_by} et masquage identité & \textbf{Livré}\\
 
 F03 & Demandes de soutien &
-Formulaire multi-matières, urgence, format, notes internes de coordination & \textbf{Livré}\\
+Formulaire multi-matières, canal (\texttt{ONLINE}/\texttt{OFFICE}/\texttt{PHONE}/\texttt{IMPORT}), notifications silencieuses par défaut à l'import, urgence, format et notes de coordination & \textbf{Livré}\\
 
 F04 & Appels au bénévolat &
 Missions anonymisées, candidatures directes sans doublon, file de modération \texttt{PENDING} & \textbf{Livré}\\

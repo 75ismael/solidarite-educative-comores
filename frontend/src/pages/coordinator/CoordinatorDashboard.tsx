@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { apiClient, extractResults } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 import { notifyError, notifySuccess } from '../../utils/errorBus';
 import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
 import { LiaisonNotebookModal } from '../../components/LiaisonNotebookModal';
 import { FamilyStudentIntakeModal } from '../../components/FamilyStudentIntakeModal';
+import { TerritorialBanner } from '../../components/TerritorialBanner';
 import { Reveal } from '../../components/Reveal';
 import { DashboardSidebarLayout } from '../../components/DashboardSidebarLayout';
 import { SessionFeedbackTab } from '../admin/components/SessionFeedbackTab';
@@ -33,12 +35,24 @@ interface Suggestion {
   volunteer_name: string;
   volunteer_email: string;
   island: string;
+  origin_city_name?: string;
+  origin_island_name?: string;
+  assignment_scope?: string;
+  is_cross_territory?: boolean;
   score: number;
   reasons: string[];
   availabilities: string;
 }
 
 export const CoordinatorDashboard: React.FC = () => {
+  const { user } = useAuth();
+  const scope = user?.territorial_scope;
+  const isNational = Boolean(
+    scope?.is_national || user?.role === 'ADMIN' || user?.role === 'TECH' || user?.is_superuser
+  );
+  const isIslandManager = scope?.level === 'ISLAND';
+  const canValidate = isNational || Boolean(scope?.permissions?.can_validate_registrations);
+  const canCrossTerritory = isNational || Boolean(scope?.permissions?.can_authorize_cross_territory);
   const [activeTab, setActiveTab] = useState<'requests' | 'volunteers' | 'pairings' | 'alerts' | 'feedback'>('requests');
   const [requests, setRequests] = useState<SupportRequest[]>([]);
   const [pairings, setPairings] = useState<Pairing[]>([]);
@@ -52,6 +66,8 @@ export const CoordinatorDashboard: React.FC = () => {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [matchingSuccess, setMatchingSuccess] = useState(false);
+  const [matchingScope, setMatchingScope] = useState<'same_city' | 'same_island' | 'all_islands'>('same_city');
+  const [crossTerritoryReason, setCrossTerritoryReason] = useState('');
 
   // Carnet de liaison Modal
   const [selectedPairingForNotes, setSelectedPairingForNotes] = useState<Pairing | null>(null);
@@ -128,37 +144,65 @@ export const CoordinatorDashboard: React.FC = () => {
     fetchData();
   }, []);
 
-  const openMatching = async (req: SupportRequest) => {
-    setActiveRequest(req);
+  const fetchMatchingSuggestions = async (
+    req: SupportRequest,
+    scopeMode: 'same_city' | 'same_island' | 'all_islands' = 'same_city'
+  ) => {
     setLoadingSuggestions(true);
-    setMatchingSuccess(false);
     try {
       const res = await apiClient.get<{ suggestions: Suggestion[] }>(
-        `/matching/suggestions/${req.id}/`
+        `/matching/suggestions/${req.id}/?scope=${scopeMode}`
       );
       setSuggestions(res.data?.suggestions || []);
     } catch (err) {
-      console.error(err);
+      notifyError(err, 'Impossible de charger ces suggestions territoriales.');
       setSuggestions([]);
     } finally {
       setLoadingSuggestions(false);
     }
   };
 
-  const confirmPairing = async (volunteerId: number) => {
+  const openMatching = async (req: SupportRequest) => {
+    setActiveRequest(req);
+    setMatchingScope('same_city');
+    setCrossTerritoryReason('');
+    setMatchingSuccess(false);
+    await fetchMatchingSuggestions(req, 'same_city');
+  };
+
+  const confirmPairing = async (sug: Suggestion) => {
     if (!activeRequest) return;
+    if (sug.is_cross_territory && !isNational && !crossTerritoryReason.trim()) {
+      notifyError(null, "Veuillez renseigner un motif pour cette affectation hors commune / interinsulaire.");
+      return;
+    }
     try {
       await apiClient.post('/matching/pairings/', {
         student: activeRequest.student,
-        volunteer: volunteerId,
+        volunteer: sug.volunteer_id,
         subject: activeRequest.subjects[0],
         support_request: activeRequest.id,
         weekly_frequency: '1 séance de 1h30 par semaine',
+        cross_territory_reason: crossTerritoryReason.trim(),
       });
       setMatchingSuccess(true);
       fetchData();
     } catch (err) {
       notifyError(err, "Erreur lors de la création du binôme.");
+    }
+  };
+
+  const handleValidateStudent = async (studentId: number, decision: 'VALIDATED' | 'REJECTED') => {
+    try {
+      await apiClient.post(`/pedagogy/students/${studentId}/validate/`, { decision });
+      notifySuccess(
+        decision === 'VALIDATED'
+          ? "Inscription élève et ville d'origine validées."
+          : 'Dossier élève rejeté.'
+      );
+      fetchData();
+    } catch (err) {
+      notifyError(err, "Erreur lors de la validation du dossier élève.");
     }
   };
 
@@ -417,6 +461,7 @@ export const CoordinatorDashboard: React.FC = () => {
       </section>
 
       <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
+        <TerritorialBanner user={user} />
         {/* 2. Key Metrics Bar (F12) */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -645,17 +690,19 @@ export const CoordinatorDashboard: React.FC = () => {
                   ))}
                 </select>
 
-                <select
-                  value={requestIslandFilter}
-                  onChange={(e) => setRequestIslandFilter(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="ALL">Toutes les îles</option>
-                  <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                  <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                  <option value="MWALI">Mohéli (Mwali)</option>
-                  <option value="FRANCE">Diaspora (France)</option>
-                </select>
+                {isNational && (
+                  <select
+                    value={requestIslandFilter}
+                    onChange={(e) => setRequestIslandFilter(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="ALL">Toutes les îles</option>
+                    <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                    <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                    <option value="MWALI">Mohéli (Mwali)</option>
+                    <option value="FRANCE">Diaspora (France)</option>
+                  </select>
+                )}
 
                 <select
                   value={requestLevelFilter}
@@ -871,7 +918,11 @@ export const CoordinatorDashboard: React.FC = () => {
                               </div>
                               <div className="text-xs text-slate-500 flex items-center gap-1">
                                 <MapPin className="w-3 h-3 text-slate-400" />
-                                <span>{r.student_details?.city} ({r.student_details?.island_display?.split(' ')[0]})</span>
+                                <span>
+                                  Origine : {r.student_details?.origin_city_name || 'Non rattachée'}
+                                  {r.student_details?.origin_island_name ? ` (${r.student_details.origin_island_name.split(' ')[0]})` : ''}
+                                  {' • '}Rés. : {r.student_details?.city}
+                                </span>
                               </div>
                             </td>
 
@@ -922,6 +973,17 @@ export const CoordinatorDashboard: React.FC = () => {
                             </td>
 
                             <td className="py-3.5 px-4 text-right">
+                              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                              {canValidate && r.student_details?.registration_status === 'PENDING' && r.student_details?.origin_city && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleValidateStudent(r.student_details.id, 'VALIDATED')}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Valider origine</span>
+                                </button>
+                              )}
                               {reassignmentPending ? (
                                 <button
                                   type="button"
@@ -965,6 +1027,7 @@ export const CoordinatorDashboard: React.FC = () => {
                                   <span>Trouver un bénévole</span>
                                 </button>
                               )}
+                              </div>
                             </td>
                           </tr>
                         );
@@ -1029,17 +1092,19 @@ export const CoordinatorDashboard: React.FC = () => {
                   <option value="TOUS">Tous niveaux</option>
                 </select>
 
-                <select
-                  value={volunteerIslandFilter}
-                  onChange={(e) => setVolunteerIslandFilter(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="ALL">Toutes les îles / localisations</option>
-                  <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                  <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                  <option value="MWALI">Mohéli (Mwali)</option>
-                  <option value="FRANCE">Diaspora (France)</option>
-                </select>
+                {isNational && (
+                  <select
+                    value={volunteerIslandFilter}
+                    onChange={(e) => setVolunteerIslandFilter(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="ALL">Toutes les îles / localisations</option>
+                    <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                    <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                    <option value="MWALI">Mohéli (Mwali)</option>
+                    <option value="FRANCE">Diaspora (France)</option>
+                  </select>
+                )}
 
                 <select
                   value={volunteerAvailabilityFilter}
@@ -1098,25 +1163,25 @@ export const CoordinatorDashboard: React.FC = () => {
                   return (
                     <div
                       key={p.id}
-                      className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4 hover:shadow-md transition-shadow"
+                      className="jm-apple-card p-5 sm:p-6 space-y-4 transition-shadow"
                     >
                       {/* Header */}
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="font-display font-bold text-base text-[#12355B]">
+                          <h3 className="font-display font-bold text-base" style={{ color: 'var(--jm-text)' }}>
                             {p.user_details?.first_name} {p.user_details?.last_name}
                           </h3>
-                          <p className="text-xs text-slate-500 break-all">{p.user_details?.email}</p>
+                          <p className="text-xs jm-apple-muted break-all">{p.user_details?.email}</p>
                         </div>
 
                         <div className="flex flex-col items-end gap-1.5 shrink-0">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                               p.verification_status === 'VERIFIED'
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                ? 'jm-apple-badge-verified'
                                 : p.verification_status === 'REJECTED'
-                                  ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                  : 'bg-amber-50 text-amber-800 border-amber-200'
+                                  ? 'bg-rose-50 text-rose-800 border border-rose-200'
+                                  : 'jm-apple-badge-pending'
                             }`}
                           >
                             {p.verification_status === 'VERIFIED'
@@ -1126,14 +1191,24 @@ export const CoordinatorDashboard: React.FC = () => {
                                 : 'À valider'}
                           </span>
 
+                          {p.origin_city_name && (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                p.origin_verified ? 'jm-apple-badge-verified' : 'jm-apple-badge-pending'
+                              }`}
+                            >
+                              Origine : {p.origin_city_name} {p.origin_verified ? '• Vérifiée' : '• À valider'}
+                            </span>
+                          )}
+
                           {isAvailable ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full jm-apple-badge-verified text-[11px] font-semibold">
+                              <CheckCircle2 className="w-3 h-3" />
                               Disponible (0 élève)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-semibold">
-                              <HeartHandshake className="w-3 h-3 text-blue-600" />
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full jm-apple-badge-cross text-[11px] font-semibold">
+                              <HeartHandshake className="w-3 h-3" />
                               En binôme ({activePairings.length} élève{activePairings.length > 1 ? 's' : ''})
                             </span>
                           )}
@@ -1558,6 +1633,73 @@ export const CoordinatorDashboard: React.FC = () => {
                 </button>
               </div>
 
+              {!matchingSuccess && (
+                <div className="jm-apple-card-subtle p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
+                      Périmètre de recherche des mentors
+                    </span>
+                    <div className="jm-apple-segmented" role="tablist" aria-label="Périmètre de recherche des mentors">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={matchingScope === 'same_city'}
+                        onClick={() => {
+                          setMatchingScope('same_city');
+                          void fetchMatchingSuggestions(activeRequest, 'same_city');
+                        }}
+                        className={`jm-apple-segment ${
+                          matchingScope === 'same_city' ? 'jm-apple-segment-active' : ''
+                        }`}
+                      >
+                        Même ville
+                      </button>
+                      {(isNational || isIslandManager || canCrossTerritory) && (
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={matchingScope === 'same_island'}
+                          onClick={() => {
+                            setMatchingScope('same_island');
+                            void fetchMatchingSuggestions(activeRequest, 'same_island');
+                          }}
+                          className={`jm-apple-segment ${
+                            matchingScope === 'same_island' ? 'jm-apple-segment-active' : ''
+                          }`}
+                        >
+                          Autres villes de l&apos;île
+                        </button>
+                      )}
+                      {(isNational || canCrossTerritory) && (
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={matchingScope === 'all_islands'}
+                          onClick={() => {
+                            setMatchingScope('all_islands');
+                            void fetchMatchingSuggestions(activeRequest, 'all_islands');
+                          }}
+                          className={`jm-apple-segment ${
+                            matchingScope === 'all_islands' ? 'jm-apple-segment-active' : ''
+                          }`}
+                        >
+                          Toutes les îles
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {matchingScope !== 'same_city' && !isNational && (
+                    <input
+                      type="text"
+                      placeholder="Motif obligatoire pour affectation intercommunale / interinsulaire..."
+                      value={crossTerritoryReason}
+                      onChange={(e) => setCrossTerritoryReason(e.target.value)}
+                      className="w-full jm-apple-input px-3.5 py-2 text-xs"
+                    />
+                  )}
+                </div>
+              )}
+
               {matchingSuccess ? (
                 <div className="p-8 text-center space-y-3 bg-emerald-50 rounded-2xl border border-emerald-200">
                   <CheckCircle2 className="w-12 h-12 text-[#0E7C86] mx-auto" />
@@ -1604,44 +1746,66 @@ export const CoordinatorDashboard: React.FC = () => {
                   </span>
 
                   <div className="space-y-3">
-                    {suggestions.map((sug) => (
-                      <div
-                        key={sug.volunteer_id}
-                        className="p-4 rounded-2xl border border-slate-200 hover:border-[#0E7C86] bg-[#F7FAFC] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="font-bold text-[#12355B] text-sm">{sug.volunteer_name}</h4>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#EAF7F8] text-[#0A6B74] border border-[#0E7C86]/25 text-[11px] font-bold">
-                              Score : {sug.score}/100
-                            </span>
-                          </div>
-
-                          <div className="text-xs text-slate-600">
-                            {sug.island} • Dispos : {sug.availabilities || 'Non renseigné'}
-                          </div>
-
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {sug.reasons.map((r, idx) => (
-                              <span
-                                key={idx}
-                                className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[10px] text-slate-700 font-medium"
-                              >
-                                ✓ {r}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => confirmPairing(sug.volunteer_id)}
-                          className="self-start sm:self-auto px-4 py-2 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+                    {suggestions.map((sug) => {
+                      const isMaskedOutOfCommune = !isNational && Boolean(sug.is_cross_territory);
+                      return (
+                        <div
+                          key={sug.volunteer_id}
+                          className="jm-apple-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all"
                         >
-                          Valider ce binôme
-                        </button>
-                      </div>
-                    ))}
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-bold text-sm" style={{ color: 'var(--jm-text)' }}>
+                                {sug.volunteer_name}
+                              </h4>
+                              <span className="px-2.5 py-0.5 rounded-full jm-apple-badge-verified text-[11px] font-bold">
+                                Score : {sug.score}/100
+                              </span>
+                              {sug.is_cross_territory && (
+                                <span className="px-2.5 py-0.5 rounded-full jm-apple-badge-cross text-[10px] font-bold">
+                                  {sug.assignment_scope === 'INTERISLAND' ? 'Interinsulaire' : 'Intercommunal'}
+                                </span>
+                              )}
+                              {isMaskedOutOfCommune && (
+                                <span className="px-2.5 py-0.5 rounded-full jm-apple-badge-pending text-[10px] font-semibold">
+                                  Coordonnées protégées hors commune
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="text-xs jm-apple-muted">
+                              Origine : <strong style={{ color: 'var(--jm-text)' }}>{sug.origin_city_name || 'Non rattachée'}</strong>
+                              {sug.origin_island_name ? ` (${sug.origin_island_name})` : ''} • Résidence : {sug.island} • Dispos : {sug.availabilities || 'Non renseigné'}
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {sug.reasons.map((r, idx) => (
+                                <span
+                                  key={idx}
+                                  className="px-2.5 py-0.5 rounded-full text-[10px] font-medium"
+                                  style={{
+                                    backgroundColor: 'var(--jm-surface-subtle)',
+                                    border: '1px solid var(--jm-border)',
+                                    color: 'var(--jm-text)',
+                                  }}
+                                >
+                                  ✓ {r}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => confirmPairing(sug)}
+                            className="self-start sm:self-auto px-4 py-2 rounded-xl font-bold text-xs shadow-sm transition-opacity hover:opacity-90 whitespace-nowrap cursor-pointer"
+                            style={{ backgroundColor: 'var(--jm-accent)', color: 'var(--jm-accent-contrast)' }}
+                          >
+                            Valider ce binôme
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

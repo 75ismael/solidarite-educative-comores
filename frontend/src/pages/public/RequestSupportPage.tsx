@@ -21,6 +21,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { OriginCitySelector } from '../../components/OriginResidenceSelector';
 import { Reveal } from '../../components/Reveal';
 
 const inputCls = (hasError?: boolean) =>
@@ -64,6 +65,7 @@ export const RequestSupportPage: React.FC = () => {
     school_name: '',
     island: 'NGAZIDJA',
     city: '',
+    origin_city: null as number | null,
     selected_subjects: [] as number[],
     format_preference: 'EITHER',
     urgency: 'MEDIUM',
@@ -226,6 +228,7 @@ export const RequestSupportPage: React.FC = () => {
         grade: form.grade.trim(),
         island: form.island,
         city: form.city.trim(),
+        origin_city: form.origin_city,
         parental_consent_granted: true,
       };
       if (form.birth_year.trim()) {
@@ -645,40 +648,58 @@ export const RequestSupportPage: React.FC = () => {
                 )}
               </div>
 
-              <div>
-                <label htmlFor="input-island" className={labelCls}>
-                  Île *
-                </label>
-                <select
-                  id="input-island"
-                  value={form.island}
-                  onChange={(e) => setField('island', e.target.value)}
-                  className={inputCls(false)}
-                >
-                  <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                  <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                  <option value="MWALI">Mohéli (Mwali)</option>
-                </select>
-              </div>
+              <div
+                className="sm:col-span-2 rounded-2xl p-4 sm:p-5 space-y-3.5"
+                style={{
+                  backgroundColor: 'var(--jm-surface)',
+                  border: '1px solid var(--jm-border)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--jm-border)' }}>
+                  <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--jm-text)' }}>
+                    Résidence actuelle de l&apos;élève
+                  </span>
+                  <span className="text-[11px] jm-apple-muted">
+                    Distincte de la ville d&apos;origine ci-dessous
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="input-island" className={labelCls}>
+                      Île (résidence actuelle) *
+                    </label>
+                    <select
+                      id="input-island"
+                      value={form.island}
+                      onChange={(e) => setField('island', e.target.value)}
+                      className="w-full jm-apple-input text-sm px-4 py-3"
+                    >
+                      <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                      <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                      <option value="MWALI">Mohéli (Mwali)</option>
+                    </select>
+                  </div>
 
-              <div id="field-city">
-                <label htmlFor="input-city" className={labelCls}>
-                  Localité (ville ou village) *
-                </label>
-                <input
-                  id="input-city"
-                  type="text"
-                  required
-                  value={form.city}
-                  onChange={(e) => setField('city', e.target.value)}
-                  placeholder="Ex : Moroni, Mutsamudu, Fomboni"
-                  className={inputCls(!!fieldErrors.city)}
-                />
-                {fieldErrors.city && (
-                  <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
-                    {fieldErrors.city}
-                  </p>
-                )}
+                  <div id="field-city">
+                    <label htmlFor="input-city" className={labelCls}>
+                      Localité (ville ou village actuel) *
+                    </label>
+                    <input
+                      id="input-city"
+                      type="text"
+                      required
+                      value={form.city}
+                      onChange={(e) => setField('city', e.target.value)}
+                      placeholder="Ex : Moroni, Mutsamudu, Fomboni"
+                      className={inputCls(!!fieldErrors.city)}
+                    />
+                    {fieldErrors.city && (
+                      <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                        {fieldErrors.city}
+                      </p>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div>
@@ -710,6 +731,14 @@ export const RequestSupportPage: React.FC = () => {
                   onChange={(e) => setField('school_name', e.target.value)}
                   placeholder="Ex : Collège de Moroni Sud"
                   className={inputCls(false)}
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <OriginCitySelector
+                  originCityId={form.origin_city}
+                  onChangeOriginCity={(id) => setField('origin_city', id)}
+                  label="Île et ville d'origine de l'élève (Comores)"
                 />
               </div>
             </div>

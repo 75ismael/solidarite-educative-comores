@@ -42,6 +42,7 @@ handler500 = api_or_default_500
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/core/', include('apps.core.urls')),
+    path('api/territories/', include('apps.territories.urls')),
     path('api/auth/', include('apps.accounts.urls')),
     path('api/cms/', include('apps.cms.urls')),
     path('api/pedagogy/', include('apps.pedagogy.urls')),

@@ -9,6 +9,8 @@ import { UsersTab } from './components/UsersTab';
 import { CmsTab } from './components/CmsTab';
 import { DonationsTab } from './components/DonationsTab';
 import { SessionFeedbackTab } from './components/SessionFeedbackTab';
+import { TerritoriesAdminTab } from './components/TerritoriesAdminTab';
+import { TerritorialBanner } from '../../components/TerritorialBanner';
 import {
   DashboardSidebarLayout,
   DashboardNavItem,
@@ -19,6 +21,7 @@ import {
   AlertTriangle,
   BookOpen,
   Briefcase,
+  Building2,
   CheckCircle2,
   ClipboardCheck,
   ExternalLink,
@@ -34,7 +37,7 @@ import {
   Wallet,
 } from 'lucide-react';
 
-type AdminTab = 'overview' | 'infra' | 'logs' | 'users' | 'cms' | 'donations' | 'session_feedback';
+type AdminTab = 'overview' | 'territories' | 'infra' | 'logs' | 'users' | 'cms' | 'donations' | 'session_feedback';
 
 export const AdminControlDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -96,6 +99,12 @@ export const AdminControlDashboard: React.FC = () => {
       icon: <LayoutDashboard className="w-4 h-4" />,
     },
     {
+      id: 'territories',
+      label: 'Territoires & Bureaux',
+      description: 'Îles, villes, bureaux & origines',
+      icon: <Building2 className="w-4 h-4" />,
+    },
+    {
       id: 'infra',
       label: 'Serveur & Services',
       description: 'CPU, systemd & maintenance',
@@ -145,26 +154,30 @@ export const AdminControlDashboard: React.FC = () => {
   const maintenanceActive = Boolean(activity?.site_status?.maintenance_mode);
 
   return (
-    <div className="min-h-screen bg-[#F7FAFC] py-4 sm:py-8">
-      <div className="w-full px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+    <div className="min-h-screen jm-apple-canvas py-4 sm:py-8">
+      <div className="w-full px-3 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
         {/* En-tête Centre de Contrôle */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
-          <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
-          <div className="p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="jm-apple-card overflow-hidden">
+          <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
+          <div className="p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#12355B] text-white">
-                  <Activity className="w-3.5 h-3.5 text-[#FFB627]" />
+                <span
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold"
+                  style={{ backgroundColor: 'var(--jm-accent)', color: 'var(--jm-accent-contrast)' }}
+                >
+                  <Activity className="w-3.5 h-3.5" />
                   Centre de Contrôle A à Z
                 </span>
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-slate-100 text-[#12355B] border border-slate-200">
+                <span
+                  className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-mono font-bold"
+                  style={{ backgroundColor: 'var(--jm-surface-subtle)', border: '1px solid var(--jm-border)' }}
+                >
                   {APP_VERSION}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border ${
-                    maintenanceActive
-                      ? 'bg-rose-50 text-[#D95338] border-rose-200'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                    maintenanceActive ? 'jm-apple-badge-pending' : 'jm-apple-badge-verified'
                   }`}
                 >
                   {maintenanceActive ? (
@@ -179,22 +192,25 @@ export const AdminControlDashboard: React.FC = () => {
                     </>
                   )}
                 </span>
-                <span className="text-xs text-slate-500 font-medium">
-                  Connecté : <strong>{user?.first_name || user?.email}</strong> ({user?.role_display || user?.role})
+                <span className="text-xs jm-apple-muted font-medium">
+                  Connecté : <strong style={{ color: 'var(--jm-text)' }}>{user?.first_name || user?.email}</strong> ({user?.role_display || user?.role})
                 </span>
               </div>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#12355B]">
+              <h1 className="font-display text-xl sm:text-2xl font-bold" style={{ color: 'var(--jm-text)' }}>
                 Pilotage Complet Plateforme &amp; Infrastructure
               </h1>
             </div>
 
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-              <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full border border-slate-200 bg-slate-50 text-xs font-semibold text-[#12355B] cursor-pointer">
+              <label
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer"
+                style={{ backgroundColor: 'var(--jm-surface-subtle)', border: '1px solid var(--jm-border)' }}
+              >
                 <input
                   type="checkbox"
                   checked={autoRefresh}
                   onChange={(e) => setAutoRefresh(e.target.checked)}
-                  className="accent-[#0E7C86]"
+                  className="accent-[#0A6B74]"
                 />
                 Auto 15s
               </label>
@@ -203,7 +219,8 @@ export const AdminControlDashboard: React.FC = () => {
                 type="button"
                 onClick={() => void fetchAll()}
                 disabled={refreshing}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold transition-opacity hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: 'var(--jm-accent)', color: 'var(--jm-accent-contrast)' }}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
                 Actualiser
@@ -211,9 +228,10 @@ export const AdminControlDashboard: React.FC = () => {
 
               <Link
                 to="/coordination"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-colors"
+                style={{ backgroundColor: 'var(--jm-surface-subtle)', border: '1px solid var(--jm-border)', color: 'var(--jm-text)' }}
               >
-                <HeartHandshake className="w-3.5 h-3.5 text-[#0E7C86] shrink-0" />
+                <HeartHandshake className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--jm-accent)' }} />
                 <span className="truncate">Coordination</span>
               </Link>
 
@@ -221,7 +239,8 @@ export const AdminControlDashboard: React.FC = () => {
                 href="/admin/"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[#12355B] text-xs font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-colors"
+                style={{ backgroundColor: 'var(--jm-surface-subtle)', border: '1px solid var(--jm-border)', color: 'var(--jm-text)' }}
               >
                 <span className="truncate">Django Admin</span>
                 <ExternalLink className="w-3 h-3 shrink-0" />
@@ -235,6 +254,8 @@ export const AdminControlDashboard: React.FC = () => {
             {error}
           </div>
         )}
+
+        <TerritorialBanner user={user} />
 
         <DashboardSidebarLayout
           title="Menu Administrateur"
@@ -260,84 +281,84 @@ export const AdminControlDashboard: React.FC = () => {
         {activeTab === 'overview' && activity && (
           <div className="space-y-6">
             {/* Cartes KPI 360° */}
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="jm-apple-card p-5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Utilisateurs</span>
-                  <Users className="w-4 h-4 text-[#0E7C86] shrink-0" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">Utilisateurs</span>
+                  <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                   {activity.users.total}
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                <p className="text-xs jm-apple-muted leading-snug">
                   +{activity.users.signups_7d} inscrits (7j) • {activity.users.active_7d} actifs (7j) •{' '}
                   {activity.users.verified} vérifiés
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+              <div className="jm-apple-card p-5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Élèves &amp; Demandes</span>
-                  <GraduationCap className="w-4 h-4 text-[#12355B] shrink-0" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">Élèves &amp; Demandes</span>
+                  <GraduationCap className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                   {activity.pedagogy.students_total} élèves
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                <p className="text-xs jm-apple-muted leading-snug">
                   {activity.pedagogy.requests_pending} en attente • {activity.pedagogy.requests_matched} appairées •{' '}
                   {activity.pedagogy.objectives_achieved}/{activity.pedagogy.objectives_total} objectifs
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+              <div className="jm-apple-card p-5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Bénévoles &amp; Missions</span>
-                  <Briefcase className="w-4 h-4 text-[#FFB627] shrink-0" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">Bénévoles &amp; Missions</span>
+                  <Briefcase className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                   {activity.volunteering.volunteers_verified} / {activity.volunteering.volunteers_total}
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                <p className="text-xs jm-apple-muted leading-snug">
                   {activity.volunteering.volunteers_pending} en attente •{' '}
                   {activity.volunteering.missions_open} missions ouvertes
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+              <div className="jm-apple-card p-5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Binômes &amp; Séances</span>
-                  <HeartHandshake className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">Binômes &amp; Séances</span>
+                  <HeartHandshake className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                   {activity.matching.pairings_active} binômes
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                <p className="text-xs jm-apple-muted leading-snug">
                   {activity.matching.sessions_completed} / {activity.matching.sessions_total} séances complétées
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+              <div className="jm-apple-card p-5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Protection &amp; Alertes</span>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">Protection &amp; Alertes</span>
                   <ShieldAlert className="w-4 h-4 text-[#D95338] shrink-0" />
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                   {activity.safeguarding.alerts_unresolved} alertes
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                <p className="text-xs jm-apple-muted leading-snug">
                   {activity.safeguarding.reports_open} signalements en cours
                 </p>
               </div>
 
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-1.5 sm:space-y-2">
+              <div className="jm-apple-card p-5 space-y-2">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] sm:text-xs font-bold uppercase text-slate-500">Finances &amp; CMS</span>
-                  <Wallet className="w-4 h-4 text-[#0E7C86] shrink-0" />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">Finances &amp; CMS</span>
+                  <Wallet className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
                 </div>
-                <div className="text-xl sm:text-2xl font-display font-extrabold text-[#12355B]">
+                <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                   {activity.finance.donations_received_eur.toLocaleString('fr-FR')} €
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+                <p className="text-xs jm-apple-muted leading-snug">
                   {activity.cms.contacts_unaddressed} messages • {activity.cms.partners_pending} partenaires
                 </p>
               </div>
@@ -403,6 +424,8 @@ export const AdminControlDashboard: React.FC = () => {
             </div>
           </div>
         )}
+
+        {activeTab === 'territories' && <TerritoriesAdminTab />}
 
         {activeTab === 'infra' && (
           <InfraTab

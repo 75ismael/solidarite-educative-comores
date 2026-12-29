@@ -9,12 +9,15 @@ import { CheckCircle2, RefreshCw, Search, Shield, Trash2, Users, XCircle } from 
 const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'PARENT', label: 'Parent / Représentant légal' },
   { value: 'TEACHER', label: 'Enseignant / Référent' },
-  { value: 'VOLUNTEER', label: 'Bénévole' },
+  { value: 'STUDENT', label: 'Élève' },
+  { value: 'VOLUNTEER', label: 'Bénévole / Mentor' },
   { value: 'COORDINATOR', label: 'Coordinateur' },
+  { value: 'CITY_MANAGER', label: 'Responsable bureau municipal' },
+  { value: 'ISLAND_MANAGER', label: 'Responsable bureau insulaire' },
   { value: 'SAFEGUARDING_OFFICER', label: 'Protection des mineurs' },
   { value: 'FINANCIAL_OFFICER', label: 'Responsable financier' },
   { value: 'TECH', label: 'Équipe Technique' },
-  { value: 'ADMIN', label: 'Administrateur' },
+  { value: 'ADMIN', label: 'Administrateur national' },
   { value: 'VISITOR', label: 'Visiteur' },
 ];
 

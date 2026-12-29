@@ -7,6 +7,13 @@ from apps.core.emails import (
     send_session_feedback_admin_alert,
     send_session_scheduled_notification,
 )
+from apps.pedagogy.models import Student
+from apps.territories.scoping import (
+    get_user_territorial_scope,
+    scope_sessions_queryset,
+    scope_students_queryset,
+    validate_territorial_query_params,
+)
 from .models import SessionReport, TutoringSession
 from .serializers import (
     SessionReportFeedbackAdminSerializer,
@@ -16,11 +23,7 @@ from .serializers import (
 
 
 def _is_coordinator_or_admin(user) -> bool:
-    return bool(
-        user
-        and user.is_authenticated
-        and (user.role in ['TECH', 'ADMIN', 'COORDINATOR'] or user.is_staff or user.is_superuser)
-    )
+    return get_user_territorial_scope(user).is_manager
 
 
 class TutoringSessionListCreateView(generics.ListCreateAPIView):
@@ -30,9 +33,19 @@ class TutoringSessionListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         pairing = serializer.validated_data.get('pairing')
         user = self.request.user
+        scope = get_user_territorial_scope(user)
         is_allowed = (
-            _is_coordinator_or_admin(user)
-            or (pairing and pairing.volunteer_id == user.id)
+            (pairing and pairing.volunteer_id == user.id)
+            or (
+                pairing
+                and scope.is_manager
+                and (
+                    scope.is_national
+                    or scope_students_queryset(
+                        user, Student.objects.filter(pk=pairing.student_id)
+                    ).exists()
+                )
+            )
         )
         if not is_allowed:
             raise PermissionDenied("Vous n'êtes pas autorisé à planifier une séance pour ce binôme.")
@@ -43,20 +56,19 @@ class TutoringSessionListCreateView(generics.ListCreateAPIView):
         user = self.request.user
         pairing_id = self.request.query_params.get('pairing_id')
         qs = TutoringSession.objects.select_related(
-            'pairing__student',
+            'pairing__student__origin_city__island',
             'pairing__volunteer',
             'pairing__subject',
         ).prefetch_related('report')
         if pairing_id:
             qs = qs.filter(pairing_id=pairing_id)
-
-        if _is_coordinator_or_admin(user):
-            return qs
-        if user.role == 'VOLUNTEER':
-            return qs.filter(pairing__volunteer=user)
-        if user.role in ['PARENT', 'TEACHER']:
-            return qs.filter(pairing__student__parent=user)
-        return TutoringSession.objects.none()
+        qs = scope_sessions_queryset(user, qs)
+        return validate_territorial_query_params(
+            self.request,
+            qs,
+            island_field='pairing__student__origin_city__island_id',
+            city_field='pairing__student__origin_city_id',
+        )
 
 
 class TutoringSessionDetailView(generics.RetrieveUpdateAPIView):
@@ -64,25 +76,34 @@ class TutoringSessionDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        user = self.request.user
         qs = TutoringSession.objects.select_related(
-            'pairing__student',
+            'pairing__student__origin_city__island',
             'pairing__volunteer',
             'pairing__subject',
         ).prefetch_related('report')
-        if _is_coordinator_or_admin(user):
-            return qs
-        if user.role == 'VOLUNTEER':
-            return qs.filter(pairing__volunteer=user)
-        if user.role in ['PARENT', 'TEACHER']:
-            return qs.filter(pairing__student__parent=user)
-        return TutoringSession.objects.none()
+        return scope_sessions_queryset(self.request.user, qs)
 
     def perform_update(self, serializer):
         user = self.request.user
         session = serializer.instance
-        if not (_is_coordinator_or_admin(user) or session.pairing.volunteer_id == user.id):
-            raise PermissionDenied("Seul le bénévole assigné ou la coordination peut modifier cette séance.")
+        is_mgr = _is_coordinator_or_admin(user) and scope_sessions_queryset(
+            user, TutoringSession.objects.filter(pk=session.pk)
+        ).exists()
+        if not (is_mgr or session.pairing.volunteer_id == user.id):
+            raise PermissionDenied("Seul le bénévole assigné ou la coordination territoriale peut modifier cette séance.")
+        if 'pairing' in serializer.validated_data:
+            new_pairing = serializer.validated_data.get('pairing')
+            if new_pairing != session.pairing:
+                if not (
+                    get_user_territorial_scope(user).is_national
+                    or (
+                        is_mgr
+                        and scope_students_queryset(
+                            user, Student.objects.filter(pk=new_pairing.student_id)
+                        ).exists()
+                    )
+                ):
+                    raise PermissionDenied("Vous ne pouvez pas rattacher cette séance à un binôme hors ressort.")
         serializer.save()
 
 
@@ -93,10 +114,10 @@ class SessionReportCreateView(generics.CreateAPIView):
     def perform_create(self, serializer):
         session = serializer.validated_data.get('session')
         user = self.request.user
-        is_allowed = (
-            _is_coordinator_or_admin(user)
-            or (session and session.pairing.volunteer_id == user.id)
-        )
+        is_mgr = _is_coordinator_or_admin(user) and session and scope_sessions_queryset(
+            user, TutoringSession.objects.filter(pk=session.pk)
+        ).exists()
+        is_allowed = is_mgr or (session and session.pairing.volunteer_id == user.id)
         if not is_allowed:
             raise PermissionDenied("Seul le bénévole de cette séance ou la coordination peut soumettre ce bilan.")
 
@@ -107,19 +128,26 @@ class SessionReportCreateView(generics.CreateAPIView):
 
 
 class SessionReportFeedbackListView(generics.ListAPIView):
-    """Liste des comptes rendus et problèmes signalés pour suivi par les admins & coordinateurs."""
+    """Liste des comptes rendus et problèmes signalés pour suivi par les admins & responsables territoriaux."""
 
     serializer_class = SessionReportFeedbackAdminSerializer
     permission_classes = [IsAdminOrCoordinator]
     pagination_class = None
 
     def get_queryset(self):
+        allowed_sessions = scope_sessions_queryset(self.request.user, TutoringSession.objects.all())
         qs = SessionReport.objects.select_related(
-            'session__pairing__student',
+            'session__pairing__student__origin_city__island',
             'session__pairing__volunteer',
             'session__pairing__subject',
             'admin_reviewed_by',
-        ).order_by('-submitted_at')
+        ).filter(session__in=allowed_sessions).order_by('-submitted_at')
+        qs = validate_territorial_query_params(
+            self.request,
+            qs,
+            island_field='session__pairing__student__origin_city__island_id',
+            city_field='session__pairing__student__origin_city_id',
+        )
         follow_up = self.request.query_params.get('follow_up')
         if follow_up:
             qs = qs.filter(admin_follow_up_status=follow_up)
@@ -133,16 +161,19 @@ class SessionReportFeedbackListView(generics.ListAPIView):
 
 
 class SessionReportAdminNoteUpdateView(generics.RetrieveUpdateAPIView):
-    """Permet aux admins et coordinateurs de prendre note et mettre à jour le suivi d'un bilan."""
+    """Permet aux admins et responsables territoriaux de prendre note et mettre à jour le suivi d'un bilan."""
 
-    queryset = SessionReport.objects.select_related(
-        'session__pairing__student',
-        'session__pairing__volunteer',
-        'session__pairing__subject',
-        'admin_reviewed_by',
-    )
     serializer_class = SessionReportFeedbackAdminSerializer
     permission_classes = [IsAdminOrCoordinator]
+
+    def get_queryset(self):
+        allowed_sessions = scope_sessions_queryset(self.request.user, TutoringSession.objects.all())
+        return SessionReport.objects.select_related(
+            'session__pairing__student__origin_city__island',
+            'session__pairing__volunteer',
+            'session__pairing__subject',
+            'admin_reviewed_by',
+        ).filter(session__in=allowed_sessions)
 
     def perform_update(self, serializer):
         extra = {

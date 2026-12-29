@@ -115,7 +115,7 @@ export const App: React.FC = () => {
             <Route
               path="coordination"
               element={
-                <RoleGuard allowedRoles={['ADMIN', 'TECH', 'COORDINATOR']}>
+                <RoleGuard allowedRoles={['ADMIN', 'TECH', 'COORDINATOR', 'ISLAND_MANAGER', 'CITY_MANAGER']}>
                   <Suspense fallback={<RouteLoadingFallback />}>
                     <CoordinatorDashboard />
                   </Suspense>

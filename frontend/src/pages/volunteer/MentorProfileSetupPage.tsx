@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { OriginCitySelector } from '../../components/OriginResidenceSelector';
 import { Reveal } from '../../components/Reveal';
 import { getDeviceId } from '../../utils/device';
 import { MissionApplyConfirmModal } from '../../components/MissionApplyConfirmModal';
@@ -68,6 +69,7 @@ export const MentorProfileSetupPage: React.FC = () => {
     phone: '',
     island: 'NGAZIDJA',
     city: '',
+    origin_city: null as number | null,
     levels_can_teach: 'TOUS' as 'PRIMAIRE' | 'COLLEGE' | 'LYCEE' | 'TOUS',
     selected_subjects: [] as number[],
     languages: 'Français, Shicomori',
@@ -350,6 +352,7 @@ export const MentorProfileSetupPage: React.FC = () => {
         experience: form.experience.trim(),
         availabilities: form.availabilities.trim(),
         hours_per_week: form.hours_per_week,
+        ...(form.origin_city ? { origin_city: form.origin_city } : {}),
       });
 
       const meRes = await apiClient.get('/auth/me/');
@@ -627,45 +630,67 @@ export const MentorProfileSetupPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="setup-island" className={labelCls}>
-                    Localisation / Île *
-                  </label>
-                  <select
-                    id="setup-island"
-                    value={form.island}
-                    onChange={(e) => setField('island', e.target.value)}
-                    className={inputCls(false)}
-                  >
-                    <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                    <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                    <option value="MWALI">Mohéli (Mwali)</option>
-                    <option value="FRANCE">France / Diaspora</option>
-                    <option value="AUTRE">Autre pays</option>
-                  </select>
+              <div
+                className="rounded-2xl p-4 sm:p-5 space-y-3.5"
+                style={{
+                  backgroundColor: 'var(--jm-surface)',
+                  border: '1px solid var(--jm-border)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--jm-border)' }}>
+                  <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--jm-text)' }}>
+                    Résidence actuelle
+                  </span>
+                  <span className="text-[11px] jm-apple-muted">
+                    Où vous résidez actuellement (Comores ou diaspora)
+                  </span>
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="setup-island" className={labelCls}>
+                      Localisation / Île (résidence actuelle) *
+                    </label>
+                    <select
+                      id="setup-island"
+                      value={form.island}
+                      onChange={(e) => setField('island', e.target.value)}
+                      className="w-full jm-apple-input text-sm px-4 py-3"
+                    >
+                      <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                      <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                      <option value="MWALI">Mohéli (Mwali)</option>
+                      <option value="FRANCE">France / Diaspora</option>
+                      <option value="AUTRE">Autre pays</option>
+                    </select>
+                  </div>
 
-                <div id="field-city">
-                  <label htmlFor="setup-city" className={labelCls}>
-                    Ville / Commune *
-                  </label>
-                  <input
-                    id="setup-city"
-                    type="text"
-                    required
-                    placeholder="Ex : Moroni, Mutsamudu, Paris…"
-                    value={form.city}
-                    onChange={(e) => setField('city', e.target.value)}
-                    className={inputCls(!!fieldErrors.city)}
-                  />
-                  {fieldErrors.city && (
-                    <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
-                      {fieldErrors.city}
-                    </p>
-                  )}
+                  <div id="field-city">
+                    <label htmlFor="setup-city" className={labelCls}>
+                      Ville / Commune (résidence actuelle) *
+                    </label>
+                    <input
+                      id="setup-city"
+                      type="text"
+                      required
+                      placeholder="Ex : Moroni, Mutsamudu, Paris…"
+                      value={form.city}
+                      onChange={(e) => setField('city', e.target.value)}
+                      className={inputCls(!!fieldErrors.city)}
+                    />
+                    {fieldErrors.city && (
+                      <p className="mt-1.5 text-xs font-medium text-[#D95338]" role="alert">
+                        {fieldErrors.city}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              <OriginCitySelector
+                originCityId={form.origin_city}
+                onChangeOriginCity={(id) => setField('origin_city', id)}
+                label="Île et ville d'origine (Comores)"
+              />
 
               <div>
                 <label htmlFor="setup-profession" className={labelCls}>

@@ -10,6 +10,12 @@ class Pairing(models.Model):
         COMPLETED = 'COMPLETED', 'Mission terminée'
         CANCELLED = 'CANCELLED', 'Interrompu'
 
+    class AssignmentScope(models.TextChoices):
+        SAME_CITY = 'SAME_CITY', 'Même ville'
+        INTERCOMMUNAL = 'INTERCOMMUNAL', 'Intercommunal (même île)'
+        INTERISLAND = 'INTERISLAND', 'Interinsulaire (entre îles)'
+        UNSPECIFIED = 'UNSPECIFIED', 'Non qualifié / Diaspora'
+
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='pairings', verbose_name='Élève')
     volunteer = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -39,6 +45,31 @@ class Pairing(models.Model):
     end_date = models.DateField('Date de fin', null=True, blank=True)
     weekly_frequency = models.CharField('Rythme convenu', max_length=150, default='1 séance de 1h30 par semaine')
     general_goals = models.TextField('Objectifs pédagogiques prioritaires', blank=True)
+    assignment_scope = models.CharField(
+        "Périmètre d'affectation",
+        max_length=20,
+        choices=AssignmentScope.choices,
+        default=AssignmentScope.UNSPECIFIED,
+        db_index=True,
+    )
+    is_cross_territory = models.BooleanField('Affectation hors commune / interinsulaire', default=False, db_index=True)
+    cross_territory_authorized_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='authorized_cross_pairings',
+        verbose_name='Affectation inter-territoriale autorisée par',
+    )
+    cross_territory_reason = models.TextField("Motif de l'affectation inter-territoriale", blank=True)
+    origin_office = models.ForeignKey(
+        'territories.Office',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='pairings',
+        verbose_name='Bureau territorial référent',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

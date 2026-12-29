@@ -4,6 +4,8 @@ import { apiClient, formatApiError } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { Island, User, UserGender } from '../../types';
 import { getDefaultAvatarByGender } from '../../utils/avatar';
+import { OriginCitySelector } from '../../components/OriginResidenceSelector';
+import { TerritorialBanner } from '../../components/TerritorialBanner';
 import {
   AlertCircle,
   ArrowLeft,
@@ -44,6 +46,7 @@ export const ProfilePage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [island, setIsland] = useState<Island>('NGAZIDJA');
   const [city, setCity] = useState('');
+  const [originCityId, setOriginCityId] = useState<number | null>(null);
   const [bio, setBio] = useState('');
   const [avatarPreview, setAvatarPreview] = useState<string>('');
 
@@ -78,6 +81,7 @@ export const ProfilePage: React.FC = () => {
     setPhone(u.phone || '');
     setIsland(u.island || 'NGAZIDJA');
     setCity(u.city || '');
+    setOriginCityId(u.origin_city ?? null);
     setBio(u.bio || '');
     setAvatarPreview(
       userGender === 'FEMALE' || userGender === 'MALE'
@@ -159,6 +163,7 @@ export const ProfilePage: React.FC = () => {
         birth_date: birthDate.trim() || null,
         island,
         city: city.trim(),
+        ...(user.origin_verified ? {} : { origin_city: originCityId }),
         bio: bio.trim(),
         avatar_url: '',
         remove_avatar: true,
@@ -435,35 +440,66 @@ export const ProfilePage: React.FC = () => {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#0E7C86]" />
-                  Île / Localisation
+            <div
+              className="sm:col-span-2 rounded-2xl p-4 sm:p-5 space-y-3.5"
+              style={{
+                backgroundColor: 'var(--jm-surface)',
+                border: '1px solid var(--jm-border)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--jm-border)' }}>
+                <span className="text-xs sm:text-sm font-bold flex items-center gap-1.5" style={{ color: 'var(--jm-text)' }}>
+                  <MapPin className="w-4 h-4" style={{ color: 'var(--jm-accent)' }} />
+                  Résidence actuelle
                 </span>
-              </label>
-              <select
-                value={island}
-                onChange={(e) => setIsland(e.target.value as Island)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-[#12355B] bg-white focus:border-[#0E7C86] focus:outline-none"
-              >
-                {ISLAND_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                <span className="text-[11px] jm-apple-muted">
+                  Lieu où vous résidez actuellement (Comores ou diaspora)
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold jm-apple-muted mb-1">
+                    Île / Localisation (résidence actuelle)
+                  </label>
+                  <select
+                    value={island}
+                    onChange={(e) => setIsland(e.target.value as Island)}
+                    className="w-full jm-apple-input px-3.5 py-2.5 text-sm"
+                  >
+                    {ISLAND_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold jm-apple-muted mb-1">
+                    Ville / Village (résidence actuelle)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Moroni, Mutsamudu, Fomboni..."
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="w-full jm-apple-input px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Ville / Village</label>
-              <input
-                type="text"
-                placeholder="Moroni, Mutsamudu, Fomboni..."
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-[#12355B] bg-white focus:border-[#0E7C86] focus:outline-none"
+            <div className="sm:col-span-2">
+              <OriginCitySelector
+                originCityId={originCityId}
+                onChangeOriginCity={(id) => setOriginCityId(id)}
+                originVerified={Boolean(user.origin_verified)}
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <TerritorialBanner user={user} />
             </div>
 
             <div className="sm:col-span-2">

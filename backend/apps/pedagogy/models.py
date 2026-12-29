@@ -32,6 +32,11 @@ class Student(models.Model):
         NDZUWANI = 'NDZUWANI', 'Anjouan (Ndzuwani)'
         MWALI = 'MWALI', 'Mohéli (Mwali)'
 
+    class RegistrationStatus(models.TextChoices):
+        PENDING = 'PENDING', 'En attente de validation'
+        VALIDATED = 'VALIDATED', 'Validé'
+        REJECTED = 'REJECTED', 'Rejeté'
+
     # Identifiant de dossier interne généré automatiquement (ELV-XXXXXX)
     anonymous_code = models.CharField('Identifiant élève', max_length=30, unique=True, editable=False)
     first_name = models.CharField('Prénom de l\'élève', max_length=100)
@@ -39,8 +44,58 @@ class Student(models.Model):
     birth_year = models.PositiveIntegerField('Année de naissance', null=True, blank=True)
     school_level = models.CharField('Niveau scolaire', max_length=20, choices=SchoolLevel.choices)
     grade = models.CharField('Classe (ex: CM2, 3ème, 1ère)', max_length=50)
-    island = models.CharField('Île', max_length=20, choices=Island.choices, default=Island.NGAZIDJA)
-    city = models.CharField('Ville / Village', max_length=100)
+    island = models.CharField('Île (résidence actuelle)', max_length=20, choices=Island.choices, default=Island.NGAZIDJA)
+    city = models.CharField('Ville / Village (résidence actuelle)', max_length=100)
+    origin_city = models.ForeignKey(
+        'territories.City',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='origin_students',
+        verbose_name="Ville d'origine",
+    )
+    origin_verified = models.BooleanField("Ville d'origine vérifiée", default=False, db_index=True)
+    origin_verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='verified_student_origins',
+        verbose_name="Origine vérifiée par",
+    )
+    origin_verified_at = models.DateTimeField("Date de vérification d'origine", null=True, blank=True)
+    current_city = models.ForeignKey(
+        'territories.City',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='resident_students',
+        verbose_name='Ville de résidence actuelle (référentiel)',
+    )
+    registration_status = models.CharField(
+        'Statut du dossier',
+        max_length=20,
+        choices=RegistrationStatus.choices,
+        default=RegistrationStatus.PENDING,
+        db_index=True,
+    )
+    validated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='validated_students',
+        verbose_name='Validé par',
+    )
+    validated_at = models.DateTimeField('Date de validation', null=True, blank=True)
+    student_user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='student_profile',
+        verbose_name='Compte élève associé',
+    )
     school_name = models.CharField('Établissement scolaire', max_length=150, blank=True)
     school_year = models.CharField(
         'Année scolaire',
@@ -99,6 +154,10 @@ class Student(models.Model):
                 self.school_year,
             )
         super().save(*args, **kwargs)
+
+    @property
+    def origin_island(self):
+        return self.origin_city.island if self.origin_city_id else None
 
     @property
     def full_name(self) -> str:

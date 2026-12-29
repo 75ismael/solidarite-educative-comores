@@ -12,6 +12,10 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
     )
     verification_status_display = serializers.CharField(source='get_verification_status_display', read_only=True)
     levels_can_teach_display = serializers.CharField(source='get_levels_can_teach_display', read_only=True)
+    origin_city_name = serializers.CharField(source='origin_city.name', read_only=True, default='')
+    origin_island_code = serializers.SerializerMethodField()
+    origin_island_name = serializers.SerializerMethodField()
+    current_city_name = serializers.CharField(source='current_city.name', read_only=True, default='')
 
     class Meta:
         model = VolunteerProfile
@@ -20,16 +24,59 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
             'subjects_ids', 'levels_can_teach', 'levels_can_teach_display',
             'languages', 'profession_or_studies', 'experience', 'availabilities',
             'hours_per_week', 'verification_status', 'verification_status_display',
-            'verification_notes', 'is_available_for_new_student', 'created_at'
+            'verification_notes', 'is_available_for_new_student',
+            'origin_city', 'origin_city_name', 'origin_island_code', 'origin_island_name',
+            'origin_verified', 'origin_verified_at',
+            'current_city', 'current_city_name',
+            'created_at'
         ]
-        read_only_fields = ['id', 'user', 'verification_status', 'verification_notes', 'created_at']
+        read_only_fields = [
+            'id', 'user', 'verification_status', 'verification_notes',
+            'origin_verified', 'origin_verified_at', 'created_at'
+        ]
+
+    def get_origin_island_code(self, obj):
+        isl = obj.origin_island
+        return isl.code if isl else ''
+
+    def get_origin_island_name(self, obj):
+        isl = obj.origin_island
+        return isl.name if isl else ''
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if self.instance is not None and 'origin_city' in attrs:
+            request = self.context.get('request')
+            user = getattr(request, 'user', None)
+            is_nat_admin = bool(
+                user and (getattr(user, 'role', '') in ('ADMIN', 'TECH') or user.is_superuser)
+            )
+            if (
+                self.instance.origin_verified
+                and attrs.get('origin_city') != self.instance.origin_city
+                and not is_nat_admin
+            ):
+                raise serializers.ValidationError({
+                    'origin_city': "Votre ville d'origine est déjà vérifiée et ne peut être modifiée que par l'administration nationale.",
+                })
+        return attrs
+
+    def update(self, instance, validated_data):
+        profile = super().update(instance, validated_data)
+        if 'origin_city' in validated_data and not profile.origin_verified:
+            profile.user.origin_city = profile.origin_city
+            profile.user.save(update_fields=['origin_city'])
+        if 'current_city' in validated_data:
+            profile.user.current_city = profile.current_city
+            profile.user.save(update_fields=['current_city'])
+        return profile
 
 
 class VolunteerProfileManageSerializer(VolunteerProfileSerializer):
     """Sérialiseur utilisé par les coordinateurs et admins pour valider/rejeter un bénévole."""
 
     class Meta(VolunteerProfileSerializer.Meta):
-        read_only_fields = ['id', 'user', 'created_at']
+        read_only_fields = ['id', 'user', 'origin_verified_at', 'created_at']
 
 class PublicMissionSerializer(serializers.ModelSerializer):
     subject_name = serializers.CharField(source='subject.name', read_only=True)

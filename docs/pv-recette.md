@@ -33,6 +33,8 @@
 | MET-04 | Tableau de bord Safeguarding | Consultation et traitement confidentiel des signalements (`SIG-XXXXXX`) selon droits stricts | [ ] | |
 | MET-05 | Tableau de bord Administration (`AdminControlDashboard`) | Pilotage global, tableau `UsersTab`, services `systemd`, logs (`ERR-...`) et notes `SessionFeedbackTab` | [ ] | |
 | MET-06 | Onglet Dons (`DonationsTab`) & page `/faire-un-don` | Promesse publique enregistrée en `PLEDGED` ; tableau interne des dons, encaissement et notes cohérents | [ ] | |
+| MET-07 | Inscription guichet / téléphone (`Nouvelle inscription / Famille & Élève`) | Un coordinateur ou bénévole habilité (`can_register_families=True`) crée un dossier même sans e-mail parent (`created_by` tracé) ; une double saisie identique (`tél normalisé + nom/prénom + année scolaire`) est bloquée (`409`) | [ ] | |
+| MET-08 | Import massif CSV Familles & Élèves (`/api/pedagogy/intake/import/`) | Dédoublonnage sans doublon créé ; aucun e-mail ni alerte OCI déclenché en rafale tant que la case `send_welcome_notifications` reste décochée | [ ] | |
 
 ---
 
