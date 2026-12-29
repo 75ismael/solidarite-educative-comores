@@ -125,7 +125,7 @@ export const AnnouncementPopup: React.FC = () => {
       onClick={handleClose}
     >
       <div
-        className="jm-hero-scale relative w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-[0_28px_70px_-15px_rgba(18,53,91,0.35)] overflow-hidden"
+        className="jm-hero-scale relative w-full max-w-lg jm-apple-card shadow-[var(--jm-shadow-md)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />

@@ -126,12 +126,10 @@ const EMPTY_FORM = {
 
 type FieldErrors = Record<string, string>;
 
-const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
+const labelCls = 'block text-xs sm:text-sm font-semibold mb-1.5';
 const inputCls = (hasError?: boolean) =>
-  `w-full min-w-0 text-sm px-4 py-2.5 sm:py-3 rounded-xl bg-white text-[#12355B] placeholder-slate-400 border transition-colors focus:outline-none focus:ring-2 ${
-    hasError
-      ? 'border-[#F26B4F] focus:border-[#F26B4F] focus:ring-[#F26B4F]/20'
-      : 'border-slate-200 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+  `w-full min-w-0 jm-apple-input text-sm px-4 py-2.5 sm:py-3 ${
+    hasError ? '!border-[#F26B4F] ring-2 ring-[#F26B4F]/20' : ''
   }`;
 
 export const PublishMissionPage: React.FC = () => {
@@ -480,7 +478,7 @@ export const PublishMissionPage: React.FC = () => {
   ];
 
   return (
-    <div className="bg-[#F7FAFC] pb-16 overflow-x-clip">
+    <div className="jm-apple-canvas pb-16 overflow-x-clip">
       {/* 1. En-tête JeMentore */}
       <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-10 sm:pb-12 space-y-5">

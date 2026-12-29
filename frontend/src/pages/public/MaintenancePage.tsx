@@ -79,12 +79,12 @@ export const MaintenancePage: React.FC = () => {
   }, [isOnline, checkStatus]);
 
   return (
-    <div className="min-h-screen bg-[#F7FAFC] text-[#12355B] flex flex-col justify-between antialiased relative overflow-hidden">
+    <div className="jm-apple-canvas min-h-screen flex flex-col justify-between antialiased relative overflow-hidden">
       {/* Liseré supérieur JeMentore */}
       <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
 
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10">
-        <div className="max-w-2xl w-full bg-white border border-slate-200/90 rounded-3xl shadow-[0_24px_60px_-22px_rgba(18,53,91,0.16)] p-6 sm:p-10 text-center space-y-6">
+        <div className="jm-apple-card max-w-2xl w-full shadow-[var(--jm-shadow-md)] p-6 sm:p-10 text-center space-y-6">
           <div className="flex justify-center">
             <BrandLogo variant="light" alt="JeMentore" className="h-12 w-auto object-contain" />
           </div>

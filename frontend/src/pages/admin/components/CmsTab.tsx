@@ -907,18 +907,16 @@ export const CmsTab: React.FC = () => {
   };
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-5">
+    <div className="jm-apple-card p-4 sm:p-6 space-y-4 sm:space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="jm-apple-segmented">
           {(Object.keys(SECTION_CONFIG) as CmsSection[]).map((key) => (
             <button
               key={key}
               type="button"
               onClick={() => selectSection(key)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
-                section === key
-                  ? 'bg-[#12355B] text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
+              className={`jm-apple-segment inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                section === key ? 'jm-apple-segment-active' : ''
               }`}
             >
               {sectionIcons[key]}
@@ -936,7 +934,7 @@ export const CmsTab: React.FC = () => {
               setEditing(template);
               resetPartnerLogoUpload(null);
             }}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold bg-[#0E7C86] hover:bg-[#0A6B74] text-white transition-colors shrink-0 self-start sm:self-auto"
+            className="jm-apple-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs shrink-0 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
             Ajouter

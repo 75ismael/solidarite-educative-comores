@@ -96,10 +96,10 @@ export const LearningObjectivesModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="jm-hero-scale bg-white border border-slate-200 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-[#12355B]">
+      <div className="jm-hero-scale jm-apple-card max-w-2xl w-full max-h-[90vh] flex flex-col shadow-[var(--jm-shadow-md)] overflow-hidden">
         <div className="h-1 w-full jm-logo-bar shrink-0" aria-hidden="true" />
         {/* Header */}
-        <div className="p-5 sm:p-6 border-b border-slate-200 flex items-start justify-between gap-3 bg-[#F7FAFC]">
+        <div className="p-5 sm:p-6 flex items-start justify-between gap-3" style={{ borderBottom: '1px solid var(--jm-border)', backgroundColor: 'var(--jm-surface-subtle)' }}>
           <div className="min-w-0">
             <div className="flex items-start sm:items-center gap-3">
               <span className="p-2.5 rounded-xl bg-[#0E7C86]/10 border border-[#0E7C86]/20 text-[#0E7C86] shrink-0">

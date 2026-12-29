@@ -75,7 +75,7 @@ export const SafeguardingDashboard: React.FC = () => {
   const closedReportsCount = reports.filter((r) => r.status === 'CLOSED').length;
 
   return (
-    <div className="bg-[#F7FAFC] min-h-screen pb-16">
+    <div className="jm-apple-canvas min-h-screen pb-16">
       {/* En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
@@ -100,39 +100,39 @@ export const SafeguardingDashboard: React.FC = () => {
         {/* Barre KPI */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1">
+              <div className="flex items-center justify-between jm-apple-muted">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Dossiers reçus</span>
-                <FileText className="w-4 h-4 text-[#12355B] shrink-0" />
+                <FileText className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-text)' }} />
               </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{reports.length}</div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Total signalements</p>
+              <div className="text-xl sm:text-3xl font-extrabold" style={{ color: 'var(--jm-text)' }}>{reports.length}</div>
+              <p className="text-[10.5px] sm:text-[11px] jm-apple-muted">Total signalements</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1">
+              <div className="flex items-center justify-between jm-apple-muted">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">À traiter</span>
                 <Clock className="w-4 h-4 text-[#D95338] shrink-0" />
               </div>
               <div className="text-xl sm:text-3xl font-extrabold text-[#D95338]">{openReportsCount}</div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Nécessitent un suivi</p>
+              <p className="text-[10.5px] sm:text-[11px] jm-apple-muted">Nécessitent un suivi</p>
             </div>
 
-            <div className="col-span-2 sm:col-span-1 bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="col-span-2 sm:col-span-1 jm-apple-card p-3.5 sm:p-5 space-y-1">
+              <div className="flex items-center justify-between jm-apple-muted">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Dossiers clôturés</span>
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
               </div>
               <div className="text-xl sm:text-3xl font-extrabold text-emerald-700">{closedReportsCount}</div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Mesures déployées et archivées</p>
+              <p className="text-[10.5px] sm:text-[11px] jm-apple-muted">Mesures déployées et archivées</p>
             </div>
           </div>
         </Reveal>
 
         <Reveal variant="up">
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-            <div className="p-4 sm:p-5 border-b border-slate-200 bg-[#F7FAFC] flex items-center justify-between">
-              <h2 className="font-display font-bold text-sm sm:text-base text-[#12355B] flex items-center gap-2">
+          <div className="jm-apple-card overflow-hidden">
+            <div className="p-4 sm:p-5 flex items-center justify-between" style={{ borderBottom: '1px solid var(--jm-border)', backgroundColor: 'var(--jm-surface-subtle)' }}>
+              <h2 className="font-display font-bold text-sm sm:text-base flex items-center gap-2" style={{ color: 'var(--jm-text)' }}>
                 <ShieldAlert className="w-4 h-4 text-[#D95338]" />
                 <span>Dossiers de signalement reçus ({reports.length})</span>
               </h2>
@@ -185,8 +185,8 @@ export const SafeguardingDashboard: React.FC = () => {
 
                 {/* Vue Desktop Tableau */}
                 <div className="hidden md:block w-full overflow-x-auto">
-                  <table className="w-full table-auto text-left text-xs sm:text-sm">
-                    <thead className="bg-[#F7FAFC] text-[#12355B] uppercase text-[11px] font-bold border-b border-slate-200">
+                  <table className="jm-apple-table text-xs sm:text-sm">
+                    <thead>
                       <tr>
                         <th className="py-3.5 px-4">Dossier</th>
                         <th className="py-3.5 px-4">Date</th>
@@ -196,16 +196,16 @@ export const SafeguardingDashboard: React.FC = () => {
                         <th className="py-3.5 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                    <tbody>
                       {reports.map((r) => (
-                        <tr key={r.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-3.5 px-4 font-mono font-bold text-[#12355B]">
+                        <tr key={r.id}>
+                          <td className="py-3.5 px-4 font-mono font-bold" style={{ color: 'var(--jm-text)' }}>
                             {r.report_number}
                           </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap text-slate-500">
+                          <td className="py-3.5 px-4 whitespace-nowrap jm-apple-muted">
                             {new Date(r.created_at).toLocaleDateString('fr-FR')}
                           </td>
-                          <td className="py-3.5 px-4 font-medium text-[#12355B]">
+                          <td className="py-3.5 px-4 font-medium" style={{ color: 'var(--jm-text)' }}>
                             {r.category_display}
                           </td>
                           <td className="py-3.5 px-4">

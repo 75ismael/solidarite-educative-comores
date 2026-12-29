@@ -103,8 +103,8 @@
 
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
-    background-color: #FFFFFF;
-    color: #12355B;
+    background-color: var(--jm-bg);
+    color: var(--jm-text);
     @apply antialiased selection:bg-[#FFB627]/35 selection:text-[#12355B];
     width: 100%;
     max-width: 100%;
@@ -235,6 +235,209 @@
   border: 1px solid var(--jm-status-cross-border);
 }
 
+.jm-apple-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.jm-apple-table thead tr {
+  background-color: var(--jm-surface-subtle);
+  border-bottom: 1px solid var(--jm-border);
+}
+
+.jm-apple-table th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--jm-text-muted);
+}
+
+.jm-apple-table tbody tr {
+  border-bottom: 1px solid var(--jm-border);
+  transition: background-color 140ms ease;
+}
+
+.jm-apple-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.jm-apple-table tbody tr:hover {
+  background-color: var(--jm-surface-subtle);
+}
+
+.jm-apple-btn-primary {
+  background-color: var(--jm-accent);
+  color: var(--jm-accent-contrast);
+  border-radius: 9999px;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
+  box-shadow: var(--jm-shadow-sm);
+}
+
+.jm-apple-btn-primary:hover:not(:disabled) {
+  background-color: var(--jm-accent-hover);
+}
+
+.jm-apple-btn-secondary {
+  background-color: var(--jm-surface);
+  color: var(--jm-text);
+  border: 1px solid var(--jm-border-strong);
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.jm-apple-btn-secondary:hover:not(:disabled) {
+  background-color: var(--jm-surface-subtle);
+}
+
+/* Adaptation cohérente clair/sombre pour les cartes & sections héritées dans le canevas Apple */
+@media (prefers-color-scheme: dark) {
+  .jm-apple-canvas .bg-white {
+    background-color: var(--jm-surface);
+  }
+  .jm-apple-canvas :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100) {
+    background-color: var(--jm-surface-subtle);
+  }
+  .jm-apple-canvas :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300) {
+    border-color: var(--jm-border);
+  }
+  .jm-apple-canvas .jm-apple-card .text-\[\#12355B\]:not([class*="bg-[#FFB627]"]):not([class*="bg-amber-"]):not([class*="bg-emerald-"]):not([class*="bg-white"]) {
+    color: var(--jm-text);
+  }
+  .jm-apple-canvas .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700) {
+    color: var(--jm-text-muted);
+  }
+}
+
+.dark .jm-apple-canvas .bg-white {
+  background-color: var(--jm-surface);
+}
+.dark .jm-apple-canvas :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100) {
+  background-color: var(--jm-surface-subtle);
+}
+.dark .jm-apple-canvas :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300) {
+  border-color: var(--jm-border);
+}
+.dark .jm-apple-canvas .jm-apple-card .text-\[\#12355B\]:not([class*="bg-[#FFB627]"]):not([class*="bg-amber-"]):not([class*="bg-emerald-"]):not([class*="bg-white"]) {
+  color: var(--jm-text);
+}
+.dark .jm-apple-canvas .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700) {
+  color: var(--jm-text-muted);
+}
+
+/* ── Écran Coordination : mode CLAIR strict forcé (indépendant du thème sombre système) ── */
+.jm-coord-light,
+.jm-apple-canvas .jm-coord-light,
+.dark .jm-apple-canvas .jm-coord-light {
+  color-scheme: light;
+  --jm-bg: #FFFFFF;
+  --jm-surface: #FFFFFF;
+  --jm-surface-subtle: #F5F5F7;
+  --jm-surface-glass: rgba(255, 255, 255, 0.9);
+  --jm-text: #111827;
+  --jm-text-muted: #4B5563;
+  --jm-border: #E5E7EB;
+  --jm-border-strong: #D1D5DB;
+  --jm-accent: #0A6B74;
+  --jm-accent-hover: #08565E;
+  --jm-accent-soft: rgba(10, 107, 116, 0.08);
+  --jm-accent-contrast: #FFFFFF;
+  --jm-segmented-bg: #F5F5F7;
+  --jm-segmented-active: #FFFFFF;
+  --jm-status-verified-bg: #ECFDF5;
+  --jm-status-verified-text: #065F46;
+  --jm-status-verified-border: #A7F3D0;
+  --jm-status-pending-bg: #FFFBEB;
+  --jm-status-pending-text: #92400E;
+  --jm-status-pending-border: #FDE68A;
+  --jm-status-cross-bg: #EFF6FF;
+  --jm-status-cross-text: #1E40AF;
+  --jm-status-cross-border: #BFDBFE;
+  --jm-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --jm-shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
+  background-color: #FFFFFF;
+  color: #111827;
+}
+
+@media (prefers-color-scheme: dark) {
+  .jm-coord-light,
+  .jm-apple-canvas .jm-coord-light {
+    color-scheme: light;
+    --jm-bg: #FFFFFF;
+    --jm-surface: #FFFFFF;
+    --jm-surface-subtle: #F5F5F7;
+    --jm-surface-glass: rgba(255, 255, 255, 0.9);
+    --jm-text: #111827;
+    --jm-text-muted: #4B5563;
+    --jm-border: #E5E7EB;
+    --jm-border-strong: #D1D5DB;
+    --jm-accent: #0A6B74;
+    --jm-accent-hover: #08565E;
+    --jm-accent-soft: rgba(10, 107, 116, 0.08);
+    --jm-accent-contrast: #FFFFFF;
+    --jm-segmented-bg: #F5F5F7;
+    --jm-segmented-active: #FFFFFF;
+    --jm-status-verified-bg: #ECFDF5;
+    --jm-status-verified-text: #065F46;
+    --jm-status-verified-border: #A7F3D0;
+    --jm-status-pending-bg: #FFFBEB;
+    --jm-status-pending-text: #92400E;
+    --jm-status-pending-border: #FDE68A;
+    --jm-status-cross-bg: #EFF6FF;
+    --jm-status-cross-text: #1E40AF;
+    --jm-status-cross-border: #BFDBFE;
+    --jm-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+    --jm-shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
+    background-color: #FFFFFF;
+    color: #111827;
+  }
+
+  .jm-coord-light .bg-white,
+  .jm-apple-canvas .jm-coord-light .bg-white {
+    background-color: #FFFFFF;
+  }
+  .jm-coord-light :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100),
+  .jm-apple-canvas .jm-coord-light :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100) {
+    background-color: #F5F5F7;
+  }
+  .jm-coord-light :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300),
+  .jm-apple-canvas .jm-coord-light :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300) {
+    border-color: #E5E7EB;
+  }
+  .jm-coord-light .jm-apple-card .text-\[\#12355B\]:not([class*="bg-white"]),
+  .jm-apple-canvas .jm-coord-light .jm-apple-card .text-\[\#12355B\]:not([class*="bg-white"]) {
+    color: #111827;
+  }
+  .jm-coord-light .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700),
+  .jm-apple-canvas .jm-coord-light .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700) {
+    color: #4B5563;
+  }
+}
+
+.dark .jm-coord-light .bg-white,
+.dark .jm-apple-canvas .jm-coord-light .bg-white {
+  background-color: #FFFFFF;
+}
+.dark .jm-coord-light :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100),
+.dark .jm-apple-canvas .jm-coord-light :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100) {
+  background-color: #F5F5F7;
+}
+.dark .jm-coord-light :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300),
+.dark .jm-apple-canvas .jm-coord-light :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300) {
+  border-color: #E5E7EB;
+}
+.dark .jm-coord-light .jm-apple-card .text-\[\#12355B\]:not([class*="bg-white"]),
+.dark .jm-apple-canvas .jm-coord-light .jm-apple-card .text-\[\#12355B\]:not([class*="bg-white"]) {
+  color: #111827;
+}
+.dark .jm-coord-light .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700),
+.dark .jm-apple-canvas .jm-coord-light .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700) {
+  color: #4B5563;
+}
+
 /* ── Barres de défilement sobres aux couleurs JeMentore ── */
 ::-webkit-scrollbar {
   width: 8px;
@@ -242,17 +445,17 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: var(--jm-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #94A3B8;
+  background: var(--jm-border-strong);
   border-radius: 9999px;
-  border: 2px solid #F1F5F9;
+  border: 2px solid var(--jm-bg);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #0E7C86;
+  background: var(--jm-accent);
 }
 
 .no-scrollbar {

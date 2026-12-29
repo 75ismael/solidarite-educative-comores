@@ -96,7 +96,7 @@ export const FamilyDashboard: React.FC = () => {
   const reportsCount = sessions.filter((s) => Boolean(s.report)).length;
 
   return (
-    <div className="bg-[#F7FAFC] min-h-screen pb-16">
+    <div className="jm-apple-canvas min-h-screen pb-16">
       {/* En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
@@ -131,31 +131,31 @@ export const FamilyDashboard: React.FC = () => {
         {/* Barre KPI */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1">
+              <div className="flex items-center justify-between jm-apple-muted">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Enfants inscrits</span>
-                <Users className="w-4 h-4 text-[#12355B] shrink-0" />
+                <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-text)' }} />
               </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{students.length}</div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Dossiers suivis</p>
+              <div className="text-xl sm:text-3xl font-extrabold" style={{ color: 'var(--jm-text)' }}>{students.length}</div>
+              <p className="text-[10.5px] sm:text-[11px] jm-apple-muted">Dossiers suivis</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1">
+              <div className="flex items-center justify-between jm-apple-muted">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Binômes actifs</span>
-                <BookOpen className="w-4 h-4 text-[#0E7C86] shrink-0" />
+                <BookOpen className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#0E7C86]">{activePairingsCount}</div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Tuteurs attribués</p>
+              <div className="text-xl sm:text-3xl font-extrabold" style={{ color: 'var(--jm-accent)' }}>{activePairingsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] jm-apple-muted">Tuteurs attribués</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1">
+              <div className="flex items-center justify-between jm-apple-muted">
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Séances réalisées</span>
-                <Calendar className="w-4 h-4 text-[#0A6B74] shrink-0" />
+                <Calendar className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">{completedSessionsCount}</div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">{sessions.length} séance(s) au total</p>
+              <div className="text-xl sm:text-3xl font-extrabold" style={{ color: 'var(--jm-text)' }}>{completedSessionsCount}</div>
+              <p className="text-[10.5px] sm:text-[11px] jm-apple-muted">{sessions.length} séance(s) au total</p>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-2xs space-y-1">
@@ -338,9 +338,9 @@ export const FamilyDashboard: React.FC = () => {
                 {sessions.map((s) => (
                   <div
                     key={s.id}
-                    className="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-3"
+                    className="jm-apple-card p-5 sm:p-6 space-y-3"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--jm-border)' }}>
                       <div className="space-y-0.5">
                         <h3 className="font-display font-bold text-base text-[#12355B]">{s.title}</h3>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">

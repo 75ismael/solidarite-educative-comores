@@ -153,7 +153,7 @@ export const AboutPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="bg-[#F7FAFC] pb-16">
+    <div className="jm-apple-canvas pb-16">
       {/* 1. En-tête éditorial JeMentore */}
       <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-14 sm:pt-28 sm:pb-16 text-center space-y-4">
@@ -199,7 +199,7 @@ export const AboutPage: React.FC = () => {
         {/* 2. Notre Mission & Notre Vision */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 items-stretch">
           <Reveal variant="left" delay={0}>
-            <article className="h-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+            <article className="h-full jm-apple-card overflow-hidden hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
               <div className="h-1.5 w-full bg-[#0E7C86]" />
               <div className="p-7 sm:p-8 space-y-4 flex-1">
                 <div className="w-12 h-12 rounded-2xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center">
@@ -228,7 +228,7 @@ export const AboutPage: React.FC = () => {
           </Reveal>
 
           <Reveal variant="right" delay={90}>
-            <article className="h-full bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
+            <article className="h-full jm-apple-card overflow-hidden hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between">
               <div className="h-1.5 w-full bg-[#FFB627]" />
               <div className="p-7 sm:p-8 space-y-4 flex-1">
                 <div className="w-12 h-12 rounded-2xl bg-[#FFB627]/20 text-[#12355B] flex items-center justify-center">

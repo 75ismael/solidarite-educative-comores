@@ -541,7 +541,7 @@ export const HomePage: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           2. C'EST QUOI JEMENTORE ? (EXPLICATION DÉTAILLÉE + BOUTON EN SAVOIR PLUS)
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="bg-[#FAF9F6] py-16 sm:py-20 border-b border-slate-200/80">
+      <section className="jm-apple-card-subtle rounded-none border-x-0 border-t-0 py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <Reveal className="lg:col-span-7 space-y-5">
@@ -657,7 +657,7 @@ export const HomePage: React.FC = () => {
               const indexLabel = String(idx + 1).padStart(2, '0');
               return (
                 <Reveal key={m.id} delay={idx * 60}>
-                  <article className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-6 shadow-2xs hover:shadow-md hover:border-slate-300 transition-all h-full flex flex-col justify-between gap-3 sm:gap-4">
+                  <article className="jm-apple-card p-4 sm:p-6 hover:opacity-95 transition-all h-full flex flex-col justify-between gap-3 sm:gap-4">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className={`w-5 h-0.5 rounded-full ${style.accentBar}`} aria-hidden="true" />

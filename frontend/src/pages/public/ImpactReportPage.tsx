@@ -107,7 +107,7 @@ export const ImpactReportPage: React.FC = () => {
 
       {/* DOCUMENT DU RAPPORT */}
       <Reveal variant="scale">
-      <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 shadow-sm space-y-8 print:border-none print:shadow-none print:p-2">
+      <div className="jm-apple-card p-8 sm:p-12 space-y-8 print:border-none print:shadow-none print:p-2">
         {/* En-tête officiel */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-brand-teal pb-6">
           <div>

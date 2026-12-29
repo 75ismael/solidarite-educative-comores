@@ -127,8 +127,8 @@ export const ErrorPage: React.FC<ErrorPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-[#F7F5F0] flex items-center justify-center px-4 sm:px-6 py-12 sm:py-16">
-      <div className="jm-hero-enter max-w-2xl w-full bg-white rounded-3xl border border-slate-200/90 shadow-[0_24px_60px_-22px_rgba(18,53,91,0.16)] overflow-hidden">
+    <div className="jm-apple-canvas min-h-[calc(100vh-5rem)] flex items-center justify-center px-4 sm:px-6 py-12 sm:py-16">
+      <div className="jm-hero-enter jm-apple-card max-w-2xl w-full shadow-[var(--jm-shadow-md)] overflow-hidden">
         <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
 
         <div className="p-6 sm:p-10 space-y-6 text-center">

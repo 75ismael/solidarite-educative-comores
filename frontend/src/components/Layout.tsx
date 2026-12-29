@@ -39,6 +39,7 @@ export const Layout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
+  const isStrictLightRoute = location.pathname.startsWith('/coordination');
   const hasFullBleedHero =
     FULL_BLEED_HERO_ROUTES.includes(location.pathname) ||
     location.pathname.startsWith('/missions/');
@@ -81,7 +82,11 @@ export const Layout: React.FC = () => {
   }, [location.pathname, user, isLoading, navigate]);
 
   return (
-    <div className="relative flex flex-col min-h-screen w-full max-w-full bg-white text-[#12355B] antialiased overflow-x-hidden [overflow-x:clip]">
+    <div
+      className={`${
+        isStrictLightRoute ? 'jm-coord-light bg-white text-[#111827]' : 'jm-apple-canvas'
+      } relative flex flex-col min-h-screen w-full max-w-full antialiased overflow-x-hidden [overflow-x:clip]`}
+    >
       <ScrollProgressBar />
       <ScrollLogoSpinner />
 

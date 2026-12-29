@@ -293,28 +293,29 @@ export const ProfilePage: React.FC = () => {
     .toUpperCase();
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6 text-slate-800">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7C86] hover:text-[#12355B] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-bold transition-colors"
+          style={{ color: 'var(--jm-accent)' }}
         >
           <ArrowLeft className="w-4 h-4" />
           Retour à mon tableau de bord
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-[#12355B]/10 text-[#12355B] text-[11px] font-bold">
+          <span className="px-3 py-1 rounded-full jm-apple-badge-cross text-[11px] font-bold">
             {user.role_display}
           </span>
           {user.is_association_member && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full jm-apple-badge-cross text-[11px] font-bold">
               <Award className="w-3 h-3" />
               Membre adhérent
             </span>
           )}
           {user.safeguarding_signed && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full jm-apple-badge-verified text-[11px] font-bold">
               <ShieldCheck className="w-3 h-3" />
               Charte signée
             </span>
@@ -322,15 +323,15 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-[#12355B]/5 overflow-hidden">
+      <div className="jm-apple-card overflow-hidden">
         <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
 
         <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
           <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold text-[#12355B]">
+            <h1 className="font-display text-2xl font-bold" style={{ color: 'var(--jm-text)' }}>
               Mon profil &amp; mon avatar
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600">
+            <p className="text-xs sm:text-sm jm-apple-muted">
               Mettez à jour vos coordonnées, votre présentation et choisissez votre sexe pour attribuer automatiquement votre avatar.
             </p>
           </div>
@@ -550,13 +551,13 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       {/* Coordonnées vérifiées : Adresse e-mail & Téléphone */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg shadow-[#12355B]/5 p-6 sm:p-8 space-y-5">
+      <div className="jm-apple-card p-6 sm:p-8 space-y-5">
         <div className="space-y-1">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-[#12355B] flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#0E7C86]" />
+          <h2 className="font-display text-lg sm:text-xl font-bold flex items-center gap-2" style={{ color: 'var(--jm-text)' }}>
+            <ShieldCheck className="w-5 h-5" style={{ color: 'var(--jm-accent)' }} />
             Coordonnées vérifiées (E-mail &amp; Téléphone)
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm jm-apple-muted">
             Pour votre sécurité, toute modification de votre adresse e-mail ou de votre numéro de téléphone doit être confirmée par un code à 6 chiffres avant d&apos;être appliquée.
           </p>
         </div>

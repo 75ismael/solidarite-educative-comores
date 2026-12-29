@@ -121,15 +121,15 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
   return (
     <div className="space-y-6">
       {/* Explorateur de logs serveur */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
+      <div className="jm-apple-card p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#12355B]/5 text-[#12355B] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'var(--jm-accent-soft)', color: 'var(--jm-accent)' }}>
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-[#12355B]">Journaux Serveur &amp; Application</h3>
-              <p className="text-xs text-slate-500">Consultation temps réel sans accès SSH requis</p>
+              <h3 className="font-display font-bold" style={{ color: 'var(--jm-text)' }}>Journaux Serveur &amp; Application</h3>
+              <p className="text-xs jm-apple-muted">Consultation temps réel sans accès SSH requis</p>
             </div>
           </div>
 
@@ -137,7 +137,7 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
             type="button"
             onClick={() => void fetchLogs()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#12355B] hover:bg-[#0E7C86] text-white transition-colors"
+            className="jm-apple-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Rafraîchir
@@ -232,17 +232,17 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
       </div>
 
       {/* Historique d'audit global (tous rôles) */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs">
+      <div className="jm-apple-card p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#0E7C86]/10 text-[#0E7C86] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--jm-accent-soft)', color: 'var(--jm-accent)' }}>
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-display font-bold text-[#12355B]">
+              <h3 className="font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                 Journal d&apos;Audit Global (Toute l&apos;application)
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs jm-apple-muted">
                 Traçabilité automatique des manipulations (admin, bénévoles, coordination, finance, protection, auth)
               </p>
             </div>
@@ -252,7 +252,7 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
             type="button"
             onClick={() => void fetchAuditLogs(true)}
             disabled={auditLoading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#12355B] hover:bg-[#0E7C86] text-white transition-colors"
+            className="jm-apple-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
             Actualiser l&apos;audit
@@ -308,20 +308,20 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
           </div>
         )}
 
-        {/* Tableau complet avec lignes et colonnes */}
-        <div className="w-full overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full table-auto border-collapse text-left text-xs">
+        {/* Tableau complet aéré sans bordures verticales */}
+        <div className="w-full overflow-x-auto rounded-2xl" style={{ border: '1px solid var(--jm-border)' }}>
+          <table className="jm-apple-table text-xs">
             <thead>
-              <tr className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[11px]">
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Date</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Rôle</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Auteur</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Méthode / Route</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Action</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Cible</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">Statut</th>
-                <th className="py-2.5 px-3 border-b border-r border-slate-200">IP</th>
-                <th className="py-2.5 px-3 border-b border-slate-200">Détails</th>
+              <tr>
+                <th className="py-2.5 px-3">Date</th>
+                <th className="py-2.5 px-3">Rôle</th>
+                <th className="py-2.5 px-3">Auteur</th>
+                <th className="py-2.5 px-3">Méthode / Route</th>
+                <th className="py-2.5 px-3">Action</th>
+                <th className="py-2.5 px-3">Cible</th>
+                <th className="py-2.5 px-3">Statut</th>
+                <th className="py-2.5 px-3">IP</th>
+                <th className="py-2.5 px-3">Détails</th>
               </tr>
             </thead>
             <tbody>
@@ -337,28 +337,28 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
                   const roleBadge = ROLE_BADGES[roleCode] || ROLE_BADGES.ANONYMOUS;
                   return (
                     <tr key={log.id} className="hover:bg-slate-50/70 align-top">
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 whitespace-nowrap text-slate-500">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] whitespace-nowrap text-slate-500">
                         {new Date(log.created_at).toLocaleString('fr-FR')}
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 whitespace-nowrap">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] whitespace-nowrap">
                         <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${roleBadge}`}>
                           {ROLE_LABELS[roleCode] || roleCode}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 font-medium text-[#12355B]">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] font-medium text-[#12355B]">
                         {log.actor_email || 'Système'}
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 font-mono text-[11px] text-slate-600 max-w-[200px] truncate" title={`${log.http_method || ''} ${log.path || ''}`}>
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] font-mono text-[11px] text-slate-600 max-w-[200px] truncate" title={`${log.http_method || ''} ${log.path || ''}`}>
                         {log.http_method ? `${log.http_method} ` : ''}
                         {log.path || '—'}
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 font-mono text-[11px] text-[#12355B]">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] font-mono text-[11px] text-[#12355B]">
                         {log.action}
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 font-medium">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] font-medium">
                         {log.target}
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 whitespace-nowrap">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] whitespace-nowrap">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             log.status === 'OK' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
@@ -368,7 +368,7 @@ export const LogsAuditTab: React.FC<LogsAuditTabProps> = ({ auditLogs }) => {
                           {log.status_code ? ` (${log.status_code})` : ''}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 border-b border-r border-slate-200 font-mono text-slate-500 whitespace-nowrap">
+                      <td className="py-2.5 px-3 border-b border-[var(--jm-border)] font-mono text-slate-500 whitespace-nowrap">
                         {log.ip_address || '—'}
                       </td>
                       <td className="py-2.5 px-3 border-b border-slate-200 text-slate-600 max-w-xs truncate" title={log.details}>

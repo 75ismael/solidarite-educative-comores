@@ -254,8 +254,8 @@ export const LoginPage: React.FC = () => {
     : '/mot-de-passe-oublie';
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-[#F7F5F0] flex items-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
-      <div className="jm-hero-enter max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_28px_70px_-24px_rgba(18,53,91,0.18)]">
+    <div className="jm-apple-canvas min-h-[calc(100vh-5rem)] flex items-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+      <div className="jm-hero-enter jm-apple-card max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 overflow-hidden shadow-[var(--jm-shadow-md)]">
         {/* Colonne éditoriale & humaine (desktop) */}
         <aside className="hidden lg:flex lg:col-span-6 relative flex-col justify-between bg-[#12355B] text-white p-10 overflow-hidden">
           <img
@@ -326,7 +326,7 @@ export const LoginPage: React.FC = () => {
         </aside>
 
         {/* Colonne formulaire de connexion */}
-        <div className="lg:col-span-6 flex flex-col justify-center bg-white">
+        <div className="lg:col-span-6 flex flex-col justify-center" style={{ backgroundColor: 'var(--jm-surface)', color: 'var(--jm-text)' }}>
           <div className="h-1 w-full jm-logo-bar lg:hidden" aria-hidden="true" />
 
           <div className="p-6 sm:p-10 lg:p-11 space-y-6">
@@ -334,13 +334,13 @@ export const LoginPage: React.FC = () => {
               <Link to="/" className="inline-block lg:hidden hover:opacity-90 transition-opacity mb-1">
                 <BrandLogo variant="light" alt="JeMentore" className="h-12 w-auto mx-auto object-contain" />
               </Link>
-              <p className="hidden lg:inline-block text-[11px] font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+              <p className="hidden lg:inline-block text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: 'var(--jm-accent)' }}>
                 {step === 'otp' ? 'Double authentification' : 'Bon retour sur JeMentore'}
               </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#12355B] tracking-tight">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: 'var(--jm-text)' }}>
                 {step === 'otp' ? 'Vérification de sécurité' : 'Connexion à votre espace'}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600">
+              <p className="text-xs sm:text-sm jm-apple-muted">
                 {step === 'otp'
                   ? 'Confirmez votre identité pour accéder en toute sécurité à votre tableau de bord.'
                   : 'Connectez-vous avec votre adresse e-mail pour retrouver vos activités.'}
@@ -395,7 +395,7 @@ export const LoginPage: React.FC = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nom@exemple.com"
-                      className="w-full text-sm pl-10 pr-4 py-3 border border-slate-300 bg-slate-50/40 focus:bg-white text-[#12355B] placeholder:text-slate-400 rounded-xl focus:border-[#0E7C86] focus:outline-none transition-colors"
+                      className="w-full jm-apple-input text-sm pl-10 pr-4 py-3"
                     />
                   </div>
                 </div>
@@ -421,7 +421,7 @@ export const LoginPage: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full text-sm pl-10 pr-11 py-3 border border-slate-300 bg-slate-50/40 focus:bg-white text-[#12355B] placeholder:text-slate-400 rounded-xl focus:border-[#0E7C86] focus:outline-none transition-colors"
+                      className="w-full jm-apple-input text-sm pl-10 pr-11 py-3"
                     />
                     <button
                       type="button"

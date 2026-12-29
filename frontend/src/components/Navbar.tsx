@@ -231,10 +231,10 @@ export const Navbar: React.FC = () => {
   const navPillCls = (active: boolean) =>
     `inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full transition-all duration-200 ${
       active
-        ? 'bg-white text-[#12355B] font-bold shadow-xs'
+        ? 'bg-[var(--jm-segmented-active)] text-[var(--jm-text)] font-bold shadow-xs'
         : isTransparent
         ? 'text-white/95 hover:text-white hover:bg-white/15'
-        : 'text-[#12355B]/85 hover:text-[#12355B] hover:bg-white/70'
+        : 'text-[var(--jm-text-muted)] hover:text-[var(--jm-text)] hover:bg-[var(--jm-surface)]/75'
     }`;
 
   return (
@@ -244,8 +244,18 @@ export const Navbar: React.FC = () => {
           ? 'bg-gradient-to-b from-[#12355B]/65 via-[#12355B]/25 to-transparent'
           : isLightTransparent
           ? 'bg-transparent'
-          : 'bg-white/75 backdrop-blur-xl shadow-[0_12px_36px_-14px_rgba(18,53,91,0.14)]'
+          : 'border-b shadow-[var(--jm-shadow-sm)]'
       }`}
+      style={
+        !isTransparent && !isLightTransparent
+          ? {
+              background: 'var(--jm-surface-glass)',
+              backdropFilter: 'saturate(180%) blur(20px)',
+              WebkitBackdropFilter: 'saturate(180%) blur(20px)',
+              borderColor: 'var(--jm-border)',
+            }
+          : undefined
+      }
     >
       <nav aria-label="Navigation principale" className="relative" ref={navContainerRef}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -270,10 +280,17 @@ export const Navbar: React.FC = () => {
               className={`hidden lg:flex items-center gap-0.5 p-1 rounded-full text-xs xl:text-[13px] font-semibold whitespace-nowrap transition-colors duration-300 ${
                 isTransparent
                   ? 'bg-white/15 backdrop-blur-md border border-white/25'
-                  : isLightTransparent
-                  ? 'bg-white/55 backdrop-blur-md border border-[#12355B]/10 shadow-2xs'
-                  : 'bg-slate-100/80 border border-slate-200/80'
+                  : 'border'
               }`}
+              style={
+                !isTransparent
+                  ? {
+                      backgroundColor: 'var(--jm-segmented-bg)',
+                      borderColor: 'var(--jm-border)',
+                      backdropFilter: isLightTransparent ? 'blur(14px)' : undefined,
+                    }
+                  : undefined
+              }
             >
               <Link to="/" className={navPillCls(isCurrent('/'))}>
                 {isCurrent('/') && (
@@ -313,7 +330,7 @@ export const Navbar: React.FC = () => {
                 {openMenu === 'about' && (
                   <div
                     role="menu"
-                    className="jm-dropdown-in absolute left-0 mt-2.5 w-80 bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(18,53,91,0.22)] border border-slate-200/90 overflow-hidden z-50"
+                    className="jm-dropdown-in jm-apple-card absolute left-0 mt-2.5 w-80 shadow-[var(--jm-shadow-md)] overflow-hidden z-50"
                   >
                     <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
                     <div className="p-2.5 space-y-1">
@@ -384,7 +401,7 @@ export const Navbar: React.FC = () => {
                 {openMenu === 'missions' && (
                   <div
                     role="menu"
-                    className="jm-dropdown-in absolute left-0 mt-2.5 w-80 bg-white rounded-3xl shadow-[0_24px_60px_-15px_rgba(18,53,91,0.22)] border border-slate-200/90 overflow-hidden z-50"
+                    className="jm-dropdown-in jm-apple-card absolute left-0 mt-2.5 w-80 shadow-[var(--jm-shadow-md)] overflow-hidden z-50"
                   >
                     <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
                     <div className="p-2.5 space-y-1">

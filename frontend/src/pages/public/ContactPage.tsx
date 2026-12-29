@@ -65,21 +65,21 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="pb-12">
       {/* 1. En-tête éditorial */}
-      <section className="bg-[#FAF9F6] border-b border-slate-200">
+      <section style={{ backgroundColor: 'var(--jm-surface-subtle)', borderBottom: '1px solid var(--jm-border)' }}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 text-center space-y-4">
-          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em]" style={{ color: 'var(--jm-accent)' }}>
             Écoute &amp; Partenariats
           </p>
 
-          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold text-[#12355B] tracking-[-0.02em]">
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-5xl font-bold tracking-[-0.02em]" style={{ color: 'var(--jm-text)' }}>
             Contactez l&apos;équipe du projet
           </h1>
 
-          <p className="jm-hero-enter jm-delay-200 text-slate-700 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
+          <p className="jm-hero-enter jm-delay-200 jm-apple-muted text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
             Une question sur un accompagnement, une proposition de partenariat ou un besoin d&apos;information ? Notre équipe vous répond sous 48h.
           </p>
 
-          <p className="jm-hero-enter jm-delay-300 text-xs sm:text-sm text-slate-600 font-medium pt-1">
+          <p className="jm-hero-enter jm-delay-300 text-xs sm:text-sm jm-apple-muted font-medium pt-1">
             Réponse sous 48h &nbsp;&bull;&nbsp; Coordination par le Bureau (Comores &amp; Diaspora)
           </p>
         </div>
@@ -90,7 +90,7 @@ export const ContactPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Formulaire de Contact (7 cols) */}
           <Reveal className="lg:col-span-7">
-            <div className="bg-white rounded-3xl border border-slate-200/90 overflow-hidden shadow-[0_24px_60px_-22px_rgba(18,53,91,0.16)]">
+            <div className="jm-apple-card overflow-hidden shadow-[var(--jm-shadow-md)]">
               <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
               <div className="p-6 sm:p-8 lg:p-9 space-y-6">
                 <div className="space-y-1.5">

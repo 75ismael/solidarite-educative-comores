@@ -85,17 +85,17 @@ export const ArticlesPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* 1. En-tête éditorial */}
-      <section className="bg-[#FAF9F6] border-b border-slate-200 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8" style={{ backgroundColor: 'var(--jm-surface-subtle)', borderBottom: '1px solid var(--jm-border)' }}>
         <div className="max-w-7xl mx-auto space-y-3 text-center sm:text-left">
-          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em]" style={{ color: 'var(--jm-accent)' }}>
             Vie associative &amp; Conseils pédagogiques
           </p>
 
-          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#12355B] tracking-[-0.02em]">
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.02em]" style={{ color: 'var(--jm-text)' }}>
             Actualités &amp; Bilans d&apos;activités
           </h1>
 
-          <p className="jm-hero-enter jm-delay-200 text-slate-700 text-sm sm:text-base max-w-2xl leading-relaxed mx-auto sm:mx-0">
+          <p className="jm-hero-enter jm-delay-200 jm-apple-muted text-sm sm:text-base max-w-2xl leading-relaxed mx-auto sm:mx-0">
             Suivez les étapes du projet solidaire aux Comores, les retours d&apos;expérience et les conseils méthodologiques partagés par nos tuteurs bénévoles.
           </p>
         </div>
@@ -103,7 +103,7 @@ export const ArticlesPage: React.FC = () => {
 
       {/* 2. Barre de recherche, tri et catégories */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20">
-        <div className="jm-hero-enter jm-delay-300 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/90 shadow-[0_24px_60px_-20px_rgba(18,53,91,0.16)] space-y-3.5">
+        <div className="jm-hero-enter jm-delay-300 jm-apple-card p-4 sm:p-5 shadow-[var(--jm-shadow-md)] space-y-3.5">
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Search Input */}
             <div className="relative flex-1 w-full">

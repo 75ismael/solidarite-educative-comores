@@ -25,13 +25,11 @@ import { OriginCitySelector } from '../../components/OriginResidenceSelector';
 import { Reveal } from '../../components/Reveal';
 
 const inputCls = (hasError?: boolean) =>
-  `w-full text-sm px-4 py-3 border rounded-xl bg-white text-[#12355B] focus:outline-none focus:ring-2 transition-all placeholder:text-slate-400 ${
-    hasError
-      ? 'border-[#D95338] focus:border-[#D95338] focus:ring-[#D95338]/15'
-      : 'border-slate-300 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+  `w-full jm-apple-input text-sm px-4 py-3 ${
+    hasError ? '!border-[#D95338] ring-2 ring-[#D95338]/15' : ''
   }`;
 
-const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
+const labelCls = 'block text-xs sm:text-sm font-semibold mb-1.5';
 
 const FORMAT_OPTIONS = [
   { value: 'EITHER', label: 'Présentiel ou visio (au choix)', icon: Users },
@@ -340,17 +338,17 @@ export const RequestSupportPage: React.FC = () => {
       {/* ═══════════════════════════════════════════════════════════════════════
           2. TITRE ET INTRODUCTION (Logo en filigrane sur un côté seulement)
       ════════════════════════════════════════════════════════════════════════ */}
-      <section className="bg-[#FAF9F6] border-b border-slate-200">
+      <section style={{ backgroundColor: 'var(--jm-surface-subtle)', borderBottom: '1px solid var(--jm-border)' }}>
         <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-10 space-y-3">
-          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em]" style={{ color: 'var(--jm-accent)' }}>
             Soutien scolaire 100 % gratuit &bull; Confidentiel
           </p>
 
-          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl font-bold text-[#12355B] tracking-[-0.02em]">
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl font-bold tracking-[-0.02em]" style={{ color: 'var(--jm-text)' }}>
             Demande de soutien scolaire
           </h1>
 
-          <p className="jm-hero-enter jm-delay-200 text-sm sm:text-base text-slate-700 leading-relaxed">
+          <p className="jm-hero-enter jm-delay-200 text-sm sm:text-base jm-apple-muted leading-relaxed">
             Ce formulaire s’adresse aux <strong>parents et responsables légaux</strong> souhaitant inscrire un élève du primaire, du collège ou du lycée à un accompagnement scolaire bénévole et <strong>entièrement gratuit</strong>.
           </p>
         </div>

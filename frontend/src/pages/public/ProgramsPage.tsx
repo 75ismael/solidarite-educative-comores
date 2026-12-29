@@ -126,7 +126,7 @@ export const ProgramsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="bg-[#F7FAFC] pb-16">
+    <div className="jm-apple-canvas pb-16">
       {/* 1. En-tête JeMentore */}
       <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14 text-center space-y-4">
@@ -152,10 +152,10 @@ export const ProgramsPage: React.FC = () => {
             return (
               <Reveal key={cycle.title} variant={cycle.variant} delay={cycle.delay}>
                 <article
-                  className={`h-full bg-white rounded-3xl overflow-hidden flex flex-col justify-between relative transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+                  className={`h-full jm-apple-card overflow-hidden flex flex-col justify-between relative transition-all duration-300 hover:-translate-y-1 ${
                     cycle.featured
-                      ? 'border-2 border-[#0E7C86] shadow-md'
-                      : 'border border-slate-200 shadow-sm'
+                      ? 'ring-2 ring-[var(--jm-accent)]/35'
+                      : ''
                   }`}
                 >
                   <div className={`h-1.5 w-full ${cycle.accentTop}`} />

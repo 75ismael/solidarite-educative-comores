@@ -80,7 +80,7 @@ export const MissionApplyConfirmModal: React.FC<MissionApplyConfirmModalProps> =
       aria-modal="true"
       aria-labelledby="apply-modal-title"
     >
-      <div className="jm-hero-scale relative w-full max-w-lg bg-white rounded-3xl border border-slate-200 shadow-[0_28px_70px_-15px_rgba(18,53,91,0.35)] overflow-hidden">
+      <div className="jm-hero-scale relative w-full max-w-lg jm-apple-card shadow-[var(--jm-shadow-md)] overflow-hidden">
         <div className="h-1.5 w-full jm-logo-bar" aria-hidden="true" />
 
         <button

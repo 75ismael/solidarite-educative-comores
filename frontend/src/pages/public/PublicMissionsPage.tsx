@@ -398,17 +398,17 @@ export const PublicMissionsPage: React.FC = () => {
   return (
     <div className="space-y-8 pb-16">
       {/* 1. HERO BANNER */}
-      <section className="bg-[#FAF9F6] border-b border-slate-200 pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8">
+      <section className="pt-24 sm:pt-28 pb-16 sm:pb-20 px-4 sm:px-6 lg:px-8" style={{ backgroundColor: 'var(--jm-surface-subtle)', borderBottom: '1px solid var(--jm-border)' }}>
         <div className="max-w-6xl mx-auto space-y-3 text-center sm:text-left">
-          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em] text-[#0A6B74]">
+          <p className="jm-hero-enter text-xs font-bold uppercase tracking-[0.14em]" style={{ color: 'var(--jm-accent)' }}>
             Missions d&apos;accompagnement scolaire vérifiées
           </p>
 
-          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.02em] text-[#12355B]">
+          <h1 className="jm-hero-enter jm-delay-100 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.02em]" style={{ color: 'var(--jm-text)' }}>
             Trouver une mission de bénévolat
           </h1>
 
-          <p className="jm-hero-enter jm-delay-200 max-w-3xl text-sm sm:text-base text-slate-700 leading-relaxed mx-auto sm:mx-0">
+          <p className="jm-hero-enter jm-delay-200 max-w-3xl text-sm sm:text-base jm-apple-muted leading-relaxed mx-auto sm:mx-0">
             Rejoignez un élève comorien en difficulté. Choisissez votre rythme, votre matière de prédilection,
             votre établissement partenaire ou accompagnez à distance depuis la France et la diaspora.
           </p>
@@ -419,7 +419,7 @@ export const PublicMissionsPage: React.FC = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-30">
         <div
           ref={filterContainerRef}
-          className="jm-hero-enter jm-delay-300 bg-white rounded-2xl sm:rounded-3xl shadow-[0_24px_60px_-20px_rgba(18,53,91,0.18)] border border-slate-200/90 p-3.5 sm:p-5 space-y-4"
+          className="jm-hero-enter jm-delay-300 jm-apple-card shadow-[var(--jm-shadow-md)] p-3.5 sm:p-5 space-y-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
             {/* 1. VILLE */}

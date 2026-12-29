@@ -189,7 +189,7 @@ export const AutomatedEmailsPanel: React.FC<AutomatedEmailsPanelProps> = ({ onFe
   };
 
   return (
-    <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-4">
+    <div className="p-5 jm-apple-card space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h4 className="font-display font-bold text-sm text-[#12355B] flex items-center gap-1.5">

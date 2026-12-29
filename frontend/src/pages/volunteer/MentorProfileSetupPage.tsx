@@ -26,14 +26,14 @@ const PENDING_MISSION_KEY = 'pending_mentor_mission_id';
 
 type FieldErrors = Record<string, string>;
 
-const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
+const labelCls = 'block text-xs sm:text-sm font-semibold mb-1.5';
 const inputCls = (hasError?: boolean, disabled?: boolean) =>
-  `w-full text-sm px-4 py-3 rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
+  `w-full jm-apple-input text-sm px-4 py-3 ${
     disabled
-      ? 'bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed'
+      ? 'opacity-65 cursor-not-allowed'
       : hasError
-      ? 'bg-white text-[#12355B] placeholder-slate-400 border-[#F26B4F] focus:border-[#F26B4F] focus:ring-[#F26B4F]/20'
-      : 'bg-white text-[#12355B] placeholder-slate-400 border-slate-200 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+      ? '!border-[#F26B4F] ring-2 ring-[#F26B4F]/20'
+      : ''
   }`;
 
 export const MentorProfileSetupPage: React.FC = () => {

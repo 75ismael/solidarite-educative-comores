@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { apiClient, extractResults } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { notifyError, notifySuccess } from '../../utils/errorBus';
@@ -28,6 +28,10 @@ import {
   GraduationCap,
   Briefcase,
   AlertCircle,
+  SlidersHorizontal,
+  LayoutGrid,
+  List,
+  ChevronDown,
 } from 'lucide-react';
 
 interface Suggestion {
@@ -114,6 +118,9 @@ export const CoordinatorDashboard: React.FC = () => {
   const [volunteerIslandFilter, setVolunteerIslandFilter] = useState<string>('ALL');
   const [volunteerAvailabilityFilter, setVolunteerAvailabilityFilter] = useState<'ALL' | 'AVAILABLE' | 'ASSIGNED'>('ALL');
   const [volunteerStatusFilter, setVolunteerStatusFilter] = useState<'ALL' | 'VERIFIED' | 'PENDING' | 'REJECTED'>('ALL');
+  const [volunteerViewMode, setVolunteerViewMode] = useState<'cards' | 'list'>('cards');
+  const [showMoreVolunteerFilters, setShowMoreVolunteerFilters] = useState(false);
+  const moreFiltersRef = useRef<HTMLDivElement | null>(null);
 
   const fetchData = async () => {
     try {
@@ -143,6 +150,26 @@ export const CoordinatorDashboard: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (!showMoreVolunteerFilters) return undefined;
+    const handleOutside = (event: MouseEvent) => {
+      if (moreFiltersRef.current && !moreFiltersRef.current.contains(event.target as Node)) {
+        setShowMoreVolunteerFilters(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowMoreVolunteerFilters(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [showMoreVolunteerFilters]);
 
   const fetchMatchingSuggestions = async (
     req: SupportRequest,
@@ -425,124 +452,127 @@ export const CoordinatorDashboard: React.FC = () => {
     return true;
   });
 
+  const activeSecondaryVolunteerFilters =
+    (volunteerLevelFilter !== 'ALL' ? 1 : 0) +
+    (isNational && volunteerIslandFilter !== 'ALL' ? 1 : 0);
+
   const inputCls =
-    'w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-[#12355B] placeholder:text-slate-400 focus:outline-none focus:border-[#0E7C86] transition-colors';
+    'w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E5E7EB] bg-white text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0A6B74] transition-colors';
 
   return (
-    <div className="bg-[#F7FAFC] min-h-screen pb-16">
-      {/* 1. En-tête JeMentore */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
-          <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FFB627]">
-                Espace Coordination &amp; Pilotage
-              </span>
-              <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
+    <div className="jm-coord-light min-h-screen bg-white text-[#111827] pb-16">
+      {/* 1. En-tête compact sur une ligne (mode clair strict) */}
+      <header className="bg-white border-b border-[#E5E7EB]">
+        <div className="w-full px-3 sm:px-6 lg:px-8 py-4 sm:py-5">
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3.5 min-w-0">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-[-0.02em] text-[#111827] whitespace-nowrap">
                 Tableau de bord opérationnel
               </h1>
-              <p className="text-xs sm:text-sm text-slate-200 max-w-2xl">
-                Supervisez les demandes d&apos;élèves, validez les tuteurs et pilotez les binômes actifs.
-              </p>
+              <TerritorialBanner user={user} variant="compact-light" />
             </div>
 
             <button
               type="button"
               onClick={() => setShowMissionModal(true)}
-              className="jm-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0 cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs sm:text-sm transition-colors shrink-0 cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle className="w-4 h-4 shrink-0" />
               <span>Publier un appel au bénévolat</span>
             </button>
           </div>
         </div>
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
-      </section>
+      </header>
 
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
-        <TerritorialBanner user={user} />
-        {/* 2. Key Metrics Bar (F12) */}
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
+        {/* 2. Bandeau de 4 KPI plats sur fond clair */}
         <Reveal variant="up">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('requests')}
-              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer ${
                 activeTab === 'requests'
-                  ? 'bg-white border-[#12355B] ring-2 ring-[#12355B]/15'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#F5F5F7] border-[#0A6B74] ring-1 ring-[#0A6B74]/20'
+                  : 'bg-white border-[#E5E7EB] hover:bg-[#F5F5F7]/60'
               }`}
             >
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-[#4B5563] uppercase tracking-wider block">
                 Demandes totales
               </span>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B] mt-1">{requests.length}</div>
-              <span className="text-[11px] sm:text-xs text-amber-700 font-semibold block mt-1">
-                {countUnmatched} sans tuteur • {countReassignment} chgt
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] mt-1">
+                {requests.length}
+              </div>
+              <span className="text-xs text-[#92400E] font-medium block mt-1">
+                {countUnmatched} sans tuteur &bull; {countReassignment} chgt
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('volunteers')}
-              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer ${
                 activeTab === 'volunteers'
-                  ? 'bg-white border-[#0E7C86] ring-2 ring-[#0E7C86]/15'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#F5F5F7] border-[#0A6B74] ring-1 ring-[#0A6B74]/20'
+                  : 'bg-white border-[#E5E7EB] hover:bg-[#F5F5F7]/60'
               }`}
             >
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-[#4B5563] uppercase tracking-wider block">
                 Bénévoles inscrits
               </span>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#0E7C86] mt-1">{volunteerProfiles.length}</div>
-              <span className="text-[11px] sm:text-xs text-emerald-700 font-semibold block mt-1">
-                {availableVolunteers.length} dispo(s) • {pendingVolunteers.length} à valider
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0A6B74] mt-1">
+                {volunteerProfiles.length}
+              </div>
+              <span className="text-xs text-[#065F46] font-medium block mt-1">
+                {availableVolunteers.length} dispo(s) &bull; {pendingVolunteers.length} à valider
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('pairings')}
-              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer ${
                 activeTab === 'pairings'
-                  ? 'bg-white border-[#0E7C86] ring-2 ring-[#0E7C86]/15'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#F5F5F7] border-[#0A6B74] ring-1 ring-[#0A6B74]/20'
+                  : 'bg-white border-[#E5E7EB] hover:bg-[#F5F5F7]/60'
               }`}
             >
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-[#4B5563] uppercase tracking-wider block">
                 Binômes actifs
               </span>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B] mt-1">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] mt-1">
                 {pairings.filter((p) => p.status === 'ACTIVE').length}
               </div>
-              <span className="text-[11px] sm:text-xs text-slate-500 block mt-1">Accompagnements en cours</span>
+              <span className="text-xs text-[#4B5563] block mt-1">Accompagnements en cours</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('alerts')}
-              className={`p-3.5 sm:p-5 rounded-2xl border text-left transition-all cursor-pointer shadow-2xs ${
+              className={`p-4 rounded-2xl border text-left transition-colors cursor-pointer ${
                 activeTab === 'alerts'
-                  ? 'bg-white border-[#D95338] ring-2 ring-[#D95338]/15'
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? 'bg-[#FEF2F2] border-[#B91C1C] ring-1 ring-[#B91C1C]/20'
+                  : 'bg-white border-[#E5E7EB] hover:bg-[#F5F5F7]/60'
               }`}
             >
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[11px] font-semibold text-[#4B5563] uppercase tracking-wider block">
                 Alertes opérationnelles
               </span>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#D95338] mt-1">{activeAlerts.length}</div>
-              <span className="text-[11px] sm:text-xs text-[#D95338] font-semibold block mt-1">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#B91C1C] mt-1">
+                {activeAlerts.length}
+              </div>
+              <span className="text-xs text-[#B91C1C] font-medium block mt-1">
                 {activeAlerts.length > 0 ? 'Action requise' : 'Aucune alerte'}
               </span>
             </button>
           </div>
         </Reveal>
 
-        {/* Navigation latérale + contenu principal */}
+        {/* Navigation latérale claire (~220px) + contenu principal */}
         <DashboardSidebarLayout
-          title="Espace Coordination"
-          subtitle="Pilotage des accompagnements"
+          variant="light-compact"
+          title="Coordination"
+          subtitle="Pilotage des suivis"
           navAriaLabel="Menu de la coordination"
           activeId={activeTab}
           onSelect={(id) => setActiveTab(id as 'requests' | 'volunteers' | 'pairings' | 'alerts' | 'feedback')}
@@ -550,7 +580,6 @@ export const CoordinatorDashboard: React.FC = () => {
             {
               id: 'requests',
               label: 'Élèves & Demandes',
-              description: 'Dossiers & attributions',
               icon: <BookOpen className="w-4 h-4" />,
               count: requests.length,
               badge: countReassignment > 0 ? `${countReassignment} chgt` : undefined,
@@ -559,7 +588,6 @@ export const CoordinatorDashboard: React.FC = () => {
             {
               id: 'volunteers',
               label: 'Vivier Bénévoles',
-              description: 'Validations & disponibilités',
               icon: <Users className="w-4 h-4" />,
               count: volunteerProfiles.length,
               badge: pendingVolunteers.length > 0 ? `${pendingVolunteers.length}` : undefined,
@@ -568,14 +596,12 @@ export const CoordinatorDashboard: React.FC = () => {
             {
               id: 'pairings',
               label: 'Binômes & Carnet',
-              description: 'Suivi hebdomadaire actif',
               icon: <HeartHandshake className="w-4 h-4" />,
               count: pairings.length,
             },
             {
               id: 'alerts',
               label: 'Alertes de suivi',
-              description: 'Signaux opérationnels',
               icon: <AlertTriangle className="w-4 h-4" />,
               count: activeAlerts.length,
               badgeTone: 'coral',
@@ -583,7 +609,6 @@ export const CoordinatorDashboard: React.FC = () => {
             {
               id: 'feedback',
               label: 'Retours Séances',
-              description: 'Problèmes & notes mentorat',
               icon: <ClipboardCheck className="w-4 h-4" />,
             },
           ]}
@@ -594,18 +619,18 @@ export const CoordinatorDashboard: React.FC = () => {
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#12355B] flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-[#0E7C86]" />
+                <h2 className="font-display text-lg font-bold text-[#111827] flex items-center gap-2">
+                  <BookOpen className="w-5 h-5 text-[#0A6B74]" />
                   <span>Supervision des élèves &amp; Demandes de tutorat</span>
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
                   Suivez en temps réel les élèves avec tuteur, les élèves en attente et les demandes de réattribution.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowIntakeModal(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>Nouvelle inscription / Famille &amp; Élève</span>
@@ -613,14 +638,14 @@ export const CoordinatorDashboard: React.FC = () => {
             </div>
 
             {/* Segmented Status Pills */}
-            <div className="flex flex-wrap gap-2 p-1.5 bg-white border border-slate-200 rounded-2xl w-full sm:w-fit shadow-2xs">
+            <div className="flex flex-wrap gap-1.5 p-1 bg-[#F5F5F7] border border-[#E5E7EB] rounded-2xl w-full sm:w-fit">
               <button
                 type="button"
                 onClick={() => setRequestFilterTab('all')}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   requestFilterTab === 'all'
-                    ? 'bg-[#12355B] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#12355B] hover:bg-slate-50'
+                    ? 'bg-white text-[#111827] shadow-2xs border border-[#E5E7EB]'
+                    : 'text-[#4B5563] hover:text-[#111827]'
                 }`}
               >
                 Toutes ({requests.length})
@@ -815,7 +840,7 @@ export const CoordinatorDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openReassignForRequest(r)}
-                            className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#12355B] hover:bg-[#1B497A] text-white text-xs font-bold cursor-pointer"
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-bold cursor-pointer"
                           >
                             <UserCheck className="w-3.5 h-3.5" />
                             <span>Réassigner en priorité</span>
@@ -988,7 +1013,7 @@ export const CoordinatorDashboard: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => openReassignForRequest(r)}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#12355B] hover:bg-[#1B497A] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                                   title="Réattribuer cet élève à un nouveau bénévole"
                                 >
                                   <UserCheck className="w-3.5 h-3.5" />
@@ -1043,93 +1068,192 @@ export const CoordinatorDashboard: React.FC = () => {
         {/* TAB 2: Vivier des Bénévoles, Compétences & Disponibilités */}
         {activeTab === 'volunteers' && (
           <div className="space-y-5">
-            <div>
-              <h2 className="font-display text-lg font-bold text-[#12355B] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#0E7C86]" />
-                <span>Vivier des Bénévoles &amp; Cartographie des Compétences ({volunteerProfiles.length})</span>
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                Consultez l&apos;ensemble des bénévoles, filtrez selon les disciplines enseignées, créneaux disponibles, villes et charge d&apos;attribution.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#111827] flex items-center gap-2">
+                  <Users className="w-5 h-5 text-[#0A6B74]" />
+                  <span>Vivier des Bénévoles &amp; Cartographie ({filteredVolunteers.length}/{volunteerProfiles.length})</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5">
+                  Filtrez par discipline, disponibilité ou statut et basculez entre cartes aérées et liste compacte.
+                </p>
+              </div>
+
+              {/* Switcher Vue Cartes / Vue Liste compacte */}
+              <div
+                role="group"
+                aria-label="Mode d'affichage du vivier"
+                className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] self-start sm:self-auto"
+              >
+                <button
+                  type="button"
+                  aria-pressed={volunteerViewMode === 'cards'}
+                  onClick={() => setVolunteerViewMode('cards')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    volunteerViewMode === 'cards'
+                      ? 'bg-white text-[#111827] border border-[#E5E7EB] shadow-2xs'
+                      : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>Cartes</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={volunteerViewMode === 'list'}
+                  onClick={() => setVolunteerViewMode('list')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    volunteerViewMode === 'list'
+                      ? 'bg-white text-[#111827] border border-[#E5E7EB] shadow-2xs'
+                      : 'text-[#4B5563] hover:text-[#111827]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>Liste compacte</span>
+                </button>
+              </div>
             </div>
 
-            {/* Search & Multi-Filters Toolbar for Volunteers */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            {/* Barre de recherche + 3 filtres principaux + popover "Plus de filtres" */}
+            <div className="bg-[#F5F5F7] p-3.5 rounded-2xl border border-[#E5E7EB] space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+                <div className="relative lg:col-span-4">
+                  <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
+                    aria-label="Rechercher un bénévole"
                     placeholder="Nom, email, ville, études/profession..."
                     value={volunteerSearch}
                     onChange={(e) => setVolunteerSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-[#12355B] placeholder:text-slate-400 focus:outline-none focus:border-[#0E7C86]"
+                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E5E7EB] bg-white text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0A6B74]"
                   />
                 </div>
 
-                <select
-                  value={volunteerSubjectFilter}
-                  onChange={(e) => setVolunteerSubjectFilter(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="ALL">Toutes les matières enseignées</option>
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={volunteerLevelFilter}
-                  onChange={(e) => setVolunteerLevelFilter(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="ALL">Tous les niveaux d&apos;enseignement</option>
-                  <option value="PRIMAIRE">Primaire</option>
-                  <option value="COLLEGE">Collège</option>
-                  <option value="LYCEE">Lycée</option>
-                  <option value="TOUS">Tous niveaux</option>
-                </select>
-
-                {isNational && (
+                <div className="lg:col-span-3">
                   <select
-                    value={volunteerIslandFilter}
-                    onChange={(e) => setVolunteerIslandFilter(e.target.value)}
+                    aria-label="Filtrer par matière"
+                    value={volunteerSubjectFilter}
+                    onChange={(e) => setVolunteerSubjectFilter(e.target.value)}
                     className={inputCls}
                   >
-                    <option value="ALL">Toutes les îles / localisations</option>
-                    <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
-                    <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
-                    <option value="MWALI">Mohéli (Mwali)</option>
-                    <option value="FRANCE">Diaspora (France)</option>
+                    <option value="ALL">Toutes les matières</option>
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
                   </select>
-                )}
+                </div>
 
-                <select
-                  value={volunteerAvailabilityFilter}
-                  onChange={(e) => setVolunteerAvailabilityFilter(e.target.value as any)}
-                  className={inputCls}
-                >
-                  <option value="ALL">Toutes les disponibilités d&apos;affectation</option>
-                  <option value="AVAILABLE">Disponible immédiatement (0 binôme actif)</option>
-                  <option value="ASSIGNED">Déjà en binôme actif (1+ binômes)</option>
-                </select>
+                <div className="lg:col-span-2">
+                  <select
+                    aria-label="Filtrer par disponibilité"
+                    value={volunteerAvailabilityFilter}
+                    onChange={(e) => setVolunteerAvailabilityFilter(e.target.value as any)}
+                    className={inputCls}
+                  >
+                    <option value="ALL">Disponibilité</option>
+                    <option value="AVAILABLE">Disponible (0 binôme)</option>
+                    <option value="ASSIGNED">En binôme (1+)</option>
+                  </select>
+                </div>
 
-                <select
-                  value={volunteerStatusFilter}
-                  onChange={(e) => setVolunteerStatusFilter(e.target.value as any)}
-                  className={inputCls}
-                >
-                  <option value="ALL">Tous les statuts de vérification</option>
-                  <option value="VERIFIED">Profils vérifiés uniquement</option>
-                  <option value="PENDING">En attente de validation</option>
-                  <option value="REJECTED">Candidatures refusées</option>
-                </select>
+                <div className="lg:col-span-2">
+                  <select
+                    aria-label="Filtrer par statut de vérification"
+                    value={volunteerStatusFilter}
+                    onChange={(e) => setVolunteerStatusFilter(e.target.value as any)}
+                    className={inputCls}
+                  >
+                    <option value="ALL">Tous les statuts</option>
+                    <option value="VERIFIED">Vérifiés</option>
+                    <option value="PENDING">À valider</option>
+                    <option value="REJECTED">Refusés</option>
+                  </select>
+                </div>
+
+                {/* Popover "Plus de filtres" (Niveau & Île) */}
+                <div className="relative lg:col-span-1 flex justify-end" ref={moreFiltersRef}>
+                  <button
+                    type="button"
+                    aria-expanded={showMoreVolunteerFilters}
+                    aria-haspopup="dialog"
+                    onClick={() => setShowMoreVolunteerFilters((prev) => !prev)}
+                    className={`w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      activeSecondaryVolunteerFilters > 0 || showMoreVolunteerFilters
+                        ? 'bg-white border-[#0A6B74] text-[#0A6B74]'
+                        : 'bg-white border-[#E5E7EB] text-[#111827] hover:bg-white/80'
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                    <span className="lg:hidden xl:inline">Plus de filtres</span>
+                    {activeSecondaryVolunteerFilters > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#0A6B74] text-white text-[10px] font-bold">
+                        {activeSecondaryVolunteerFilters}
+                      </span>
+                    )}
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMoreVolunteerFilters ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {showMoreVolunteerFilters && (
+                    <div
+                      role="dialog"
+                      aria-label="Filtres secondaires du vivier"
+                      className="absolute right-0 top-full mt-2 w-72 bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-[0_12px_32px_rgba(17,24,39,0.1)] z-30 space-y-3"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-[#E5E7EB]">
+                        <span className="text-xs font-bold text-[#111827]">Filtres complémentaires</span>
+                        <button
+                          type="button"
+                          onClick={() => setShowMoreVolunteerFilters(false)}
+                          className="text-xs text-[#4B5563] hover:text-[#111827] font-semibold cursor-pointer"
+                        >
+                          Fermer
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+                          Niveau d&apos;enseignement
+                        </label>
+                        <select
+                          value={volunteerLevelFilter}
+                          onChange={(e) => setVolunteerLevelFilter(e.target.value)}
+                          className={inputCls}
+                        >
+                          <option value="ALL">Tous les niveaux</option>
+                          <option value="PRIMAIRE">Primaire</option>
+                          <option value="COLLEGE">Collège</option>
+                          <option value="LYCEE">Lycée</option>
+                          <option value="TOUS">Tous niveaux</option>
+                        </select>
+                      </div>
+
+                      {isNational && (
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#4B5563] mb-1">
+                            Île / localisation
+                          </label>
+                          <select
+                            value={volunteerIslandFilter}
+                            onChange={(e) => setVolunteerIslandFilter(e.target.value)}
+                            className={inputCls}
+                          >
+                            <option value="ALL">Toutes les îles / diaspora</option>
+                            <option value="NGAZIDJA">Grande Comore (Ngazidja)</option>
+                            <option value="NDZUWANI">Anjouan (Ndzuwani)</option>
+                            <option value="MWALI">Mohéli (Mwali)</option>
+                            <option value="FRANCE">Diaspora (France)</option>
+                          </select>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {(volunteerSearch || volunteerSubjectFilter !== 'ALL' || volunteerLevelFilter !== 'ALL' || volunteerIslandFilter !== 'ALL' || volunteerAvailabilityFilter !== 'ALL' || volunteerStatusFilter !== 'ALL') && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E5E7EB] text-xs text-[#4B5563]">
                   <span>{filteredVolunteers.length} bénévole(s) correspondent à vos critères</span>
                   <button
                     type="button"
@@ -1141,7 +1265,7 @@ export const CoordinatorDashboard: React.FC = () => {
                       setVolunteerAvailabilityFilter('ALL');
                       setVolunteerStatusFilter('ALL');
                     }}
-                    className="text-[#0A6B74] font-bold hover:underline cursor-pointer"
+                    className="text-[#0A6B74] font-semibold hover:underline cursor-pointer"
                   >
                     Réinitialiser les filtres
                   </button>
@@ -1149,39 +1273,140 @@ export const CoordinatorDashboard: React.FC = () => {
               )}
             </div>
 
-            {/* Volunteers Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filteredVolunteers.length === 0 ? (
-                <div className="col-span-full py-12 text-center text-xs sm:text-sm text-slate-500 bg-white rounded-2xl border border-slate-200">
-                  Aucun bénévole ne correspond aux filtres de recherche.
+            {filteredVolunteers.length === 0 ? (
+              <div className="py-12 text-center text-xs sm:text-sm text-[#4B5563] bg-white rounded-2xl border border-[#E5E7EB]">
+                Aucun bénévole ne correspond aux filtres de recherche.
+              </div>
+            ) : volunteerViewMode === 'list' ? (
+              /* Vue Liste compacte sans cartes orphelines */
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden">
+                <div className="w-full overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#F5F5F7] border-b border-[#E5E7EB] text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+                        <th className="py-3 px-4">Bénévole</th>
+                        <th className="py-3 px-4">Localisation &amp; Origine</th>
+                        <th className="py-3 px-4">Matières &amp; Rythme</th>
+                        <th className="py-3 px-4">Statut &amp; Charge</th>
+                        <th className="py-3 px-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E5E7EB]">
+                      {filteredVolunteers.map((p) => {
+                        const activePairings = getVolunteerActivePairings(p.user);
+                        const isAvailable = activePairings.length === 0;
+                        return (
+                          <tr key={p.id} className="hover:bg-[#F5F5F7]/60 transition-colors">
+                            <td className="py-3 px-4">
+                              <div className="font-semibold text-sm text-[#111827]">
+                                {p.user_details?.first_name} {p.user_details?.last_name}
+                              </div>
+                              <div className="text-[11px] text-[#4B5563]">{p.user_details?.email}</div>
+                            </td>
+                            <td className="py-3 px-4 text-[#4B5563]">
+                              <div className="font-medium text-[#111827]">
+                                {p.user_details?.island_display} ({p.user_details?.city || 'Non précisé'})
+                              </div>
+                              {p.origin_city_name && (
+                                <div className="text-[11px] text-[#4B5563]">
+                                  Origine : {p.origin_city_name} {p.origin_verified ? '(Vérifiée)' : '(À valider)'}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="font-medium text-[#111827]">
+                                {p.subjects_details?.map((s) => s.name).join(', ') || 'Toutes matières'}
+                              </div>
+                              <div className="text-[11px] text-[#4B5563]">
+                                {p.levels_can_teach_display} &bull; {p.hours_per_week}h/sem.
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex flex-wrap gap-1.5">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                    p.verification_status === 'VERIFIED'
+                                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                      : p.verification_status === 'REJECTED'
+                                        ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                        : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                                  }`}
+                                >
+                                  {p.verification_status === 'VERIFIED'
+                                    ? 'Vérifié'
+                                    : p.verification_status === 'REJECTED'
+                                      ? 'Refusé'
+                                      : 'À valider'}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                    isAvailable
+                                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                      : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
+                                  }`}
+                                >
+                                  {isAvailable ? 'Disponible' : `${activePairings.length} binôme(s)`}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              {p.verification_status === 'PENDING' ? (
+                                <div className="inline-flex gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleValidateVolunteer(p.id, 'REJECTED')}
+                                    className="px-2.5 py-1 rounded-lg border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] text-xs font-semibold cursor-pointer"
+                                  >
+                                    Refuser
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleValidateVolunteer(p.id, 'VERIFIED')}
+                                    className="px-3 py-1 rounded-lg bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold cursor-pointer"
+                                  >
+                                    Valider
+                                  </button>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] text-[#4B5563]">Dossier traité</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
-              ) : (
-                filteredVolunteers.map((p) => {
+              </div>
+            ) : (
+              /* Cartes blanches aérées (identité + badges pastel, localisation/matières/rythme, pied d'action) */
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                {filteredVolunteers.map((p) => {
                   const activePairings = getVolunteerActivePairings(p.user);
                   const isAvailable = activePairings.length === 0;
 
                   return (
-                    <div
+                    <article
                       key={p.id}
-                      className="jm-apple-card p-5 sm:p-6 space-y-4 transition-shadow"
+                      className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex flex-col justify-between gap-4 hover:border-[#D1D5DB] transition-colors"
                     >
-                      {/* Header */}
+                      {/* 1. Identité + badges pastel */}
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="font-display font-bold text-base" style={{ color: 'var(--jm-text)' }}>
+                          <h3 className="font-display font-bold text-base text-[#111827]">
                             {p.user_details?.first_name} {p.user_details?.last_name}
                           </h3>
-                          <p className="text-xs jm-apple-muted break-all">{p.user_details?.email}</p>
+                          <p className="text-xs text-[#4B5563] break-all">{p.user_details?.email}</p>
                         </div>
 
-                        <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <div className="flex flex-wrap justify-end gap-1.5 shrink-0">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
                               p.verification_status === 'VERIFIED'
-                                ? 'jm-apple-badge-verified'
+                                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                                 : p.verification_status === 'REJECTED'
-                                  ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                                  : 'jm-apple-badge-pending'
+                                  ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                  : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
                             }`}
                           >
                             {p.verification_status === 'VERIFIED'
@@ -1193,8 +1418,10 @@ export const CoordinatorDashboard: React.FC = () => {
 
                           {p.origin_city_name && (
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                                p.origin_verified ? 'jm-apple-badge-verified' : 'jm-apple-badge-pending'
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                p.origin_verified
+                                  ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                  : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
                               }`}
                             >
                               Origine : {p.origin_city_name} {p.origin_verified ? '• Vérifiée' : '• À valider'}
@@ -1202,97 +1429,98 @@ export const CoordinatorDashboard: React.FC = () => {
                           )}
 
                           {isAvailable ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full jm-apple-badge-verified text-[11px] font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] text-[11px] font-semibold">
                               <CheckCircle2 className="w-3 h-3" />
                               Disponible (0 élève)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full jm-apple-badge-cross text-[11px] font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] text-[11px] font-semibold">
                               <HeartHandshake className="w-3 h-3" />
-                              En binôme ({activePairings.length} élève{activePairings.length > 1 ? 's' : ''})
+                              En binôme ({activePairings.length})
                             </span>
                           )}
                         </div>
                       </div>
 
-                      {/* Active pairings details */}
-                      {activePairings.length > 0 && (
-                        <div className="text-[11px] text-[#12355B] bg-[#EAF7F8] p-3 rounded-2xl border border-[#0E7C86]/25 space-y-1.5">
-                          <strong className="block text-[#0A6B74]">Élève(s) en accompagnement :</strong>
-                          <div className="flex flex-wrap gap-1.5">
-                            {activePairings.map((ap) => (
-                              <span
-                                key={ap.id}
-                                className="font-semibold bg-white px-2.5 py-1 rounded-lg border border-[#0E7C86]/25 text-[#12355B]"
-                              >
-                                {ap.student_details?.first_name} {ap.student_details?.last_name} ({ap.student_details?.anonymous_code}) — {ap.subject_details?.name}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Volunteer details */}
-                      <div className="space-y-2.5 text-xs text-slate-700 bg-[#F7FAFC] p-4 rounded-2xl border border-slate-200/80">
-                        <div className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>
-                            <strong className="text-[#12355B]">Localisation :</strong> {p.user_details?.island_display} ({p.user_details?.city || 'Non précisé'})
-                          </span>
-                        </div>
-
-                        <div>
-                          <strong className="text-[#12355B]">Matières enseignées :</strong>
-                          <div className="flex flex-wrap gap-1.5 mt-1.5">
-                            {p.subjects_details && p.subjects_details.length > 0 ? (
-                              p.subjects_details.map((s) => (
+                      {/* 2. Localisation / Matières / Rythme & Binômes */}
+                      <div className="space-y-3">
+                        {activePairings.length > 0 && (
+                          <div className="text-[11px] text-[#111827] bg-[#EFF6FF] p-3 rounded-xl border border-[#BFDBFE] space-y-1.5">
+                            <strong className="block text-[#1E40AF]">Élève(s) en accompagnement :</strong>
+                            <div className="flex flex-wrap gap-1.5">
+                              {activePairings.map((ap) => (
                                 <span
-                                  key={s.id}
-                                  className="px-2 py-0.5 rounded-md bg-white border border-[#0E7C86]/30 text-[#0A6B74] text-[11px] font-semibold"
+                                  key={ap.id}
+                                  className="font-semibold bg-white px-2.5 py-1 rounded-lg border border-[#BFDBFE] text-[#111827]"
                                 >
-                                  {s.name}
+                                  {ap.student_details?.first_name} {ap.student_details?.last_name} ({ap.student_details?.anonymous_code}) — {ap.subject_details?.name}
                                 </span>
-                              ))
-                            ) : (
-                              <span className="text-slate-500 italic">Toutes matières</span>
-                            )}
+                              ))}
+                            </div>
                           </div>
-                        </div>
+                        )}
 
-                        <div className="flex items-center gap-1.5">
-                          <GraduationCap className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>
-                            <strong className="text-[#12355B]">Niveaux :</strong> {p.levels_can_teach_display} • <strong className="text-[#12355B]">Rythme :</strong> {p.hours_per_week}h/semaine
-                          </span>
-                        </div>
-
-                        <div className="flex items-start gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                          <span>
-                            <strong className="text-[#12355B]">Disponibilités :</strong> {p.availabilities || 'Non renseignées'}
-                          </span>
-                        </div>
-
-                        {p.profession_or_studies && (
+                        <div className="space-y-2.5 text-xs text-[#4B5563] bg-[#F5F5F7] p-3.5 rounded-xl border border-[#E5E7EB]">
                           <div className="flex items-center gap-1.5">
-                            <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <MapPin className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
                             <span>
-                              <strong className="text-[#12355B]">Profession / Études :</strong> {p.profession_or_studies}
+                              <strong className="text-[#111827]">Localisation :</strong> {p.user_details?.island_display} ({p.user_details?.city || 'Non précisé'})
                             </span>
                           </div>
-                        )}
 
-                        {p.experience && (
-                          <div className="pt-2 text-slate-600 italic border-t border-slate-200">
-                            « {p.experience} »
+                          <div>
+                            <strong className="text-[#111827]">Matières :</strong>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {p.subjects_details && p.subjects_details.length > 0 ? (
+                                p.subjects_details.map((s) => (
+                                  <span
+                                    key={s.id}
+                                    className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB] text-[#111827] text-[11px] font-medium"
+                                  >
+                                    {s.name}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-[#4B5563] italic">Toutes matières</span>
+                              )}
+                            </div>
                           </div>
-                        )}
+
+                          <div className="flex items-center gap-1.5">
+                            <GraduationCap className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                            <span>
+                              <strong className="text-[#111827]">Niveaux :</strong> {p.levels_can_teach_display} &bull; <strong className="text-[#111827]">Rythme :</strong> {p.hours_per_week}h/semaine
+                            </span>
+                          </div>
+
+                          <div className="flex items-start gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-[#4B5563] shrink-0 mt-0.5" />
+                            <span>
+                              <strong className="text-[#111827]">Disponibilités :</strong> {p.availabilities || 'Non renseignées'}
+                            </span>
+                          </div>
+
+                          {p.profession_or_studies && (
+                            <div className="flex items-center gap-1.5">
+                              <Briefcase className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                              <span>
+                                <strong className="text-[#111827]">Profil :</strong> {p.profession_or_studies}
+                              </span>
+                            </div>
+                          )}
+
+                          {p.experience && (
+                            <div className="pt-2 text-[#4B5563] italic border-t border-[#E5E7EB]">
+                              « {p.experience} »
+                            </div>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Footer Actions */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                      {/* 3. Pied d'action */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E5E7EB] text-xs">
                         <div className="flex items-center gap-1.5 text-[#0A6B74] font-semibold">
-                          <ShieldCheck className="w-4 h-4" />
+                          <ShieldCheck className="w-4 h-4 shrink-0" />
                           <span>Charte éthique signée</span>
                         </div>
 
@@ -1301,27 +1529,27 @@ export const CoordinatorDashboard: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleValidateVolunteer(p.id, 'REJECTED')}
-                              className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] text-xs font-semibold transition-colors cursor-pointer"
                             >
                               Refuser
                             </button>
                             <button
                               type="button"
                               onClick={() => handleValidateVolunteer(p.id, 'VERIFIED')}
-                              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                              className="px-3.5 py-1.5 rounded-lg bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors cursor-pointer"
                             >
                               Valider le profil
                             </button>
                           </div>
                         ) : (
-                          <span className="text-slate-500 text-xs font-medium">Dossier traité</span>
+                          <span className="text-[#4B5563] text-xs font-medium">Dossier traité</span>
                         )}
                       </div>
-                    </div>
+                    </article>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -1420,7 +1648,7 @@ export const CoordinatorDashboard: React.FC = () => {
                             }}
                             className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold cursor-pointer ${
                               isReassign
-                                ? 'bg-[#12355B] text-white'
+                                ? 'bg-[#0A6B74] text-white'
                                 : 'bg-slate-100 text-[#12355B] border border-slate-200'
                             }`}
                           >
@@ -1523,7 +1751,7 @@ export const CoordinatorDashboard: React.FC = () => {
                                   }}
                                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                                     isReassign
-                                      ? 'bg-[#12355B] hover:bg-[#1B497A] text-white'
+                                      ? 'bg-[#0A6B74] hover:bg-[#08565E] text-white'
                                       : 'bg-slate-100 hover:bg-slate-200 text-[#12355B] border border-slate-200'
                                   }`}
                                   title="Réassigner ce binôme à un nouveau bénévole"
@@ -1605,7 +1833,7 @@ export const CoordinatorDashboard: React.FC = () => {
 
       {/* MODAL 1 : Moteur de Correspondance & Attribution (F06) */}
       {activeRequest && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white rounded-3xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 sm:p-8 space-y-6">
@@ -1816,7 +2044,7 @@ export const CoordinatorDashboard: React.FC = () => {
 
       {/* MODAL 2 : Publier un appel au bénévolat (F04) */}
       {showMissionModal && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white rounded-3xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 sm:p-8 space-y-5">
@@ -1983,7 +2211,7 @@ export const CoordinatorDashboard: React.FC = () => {
 
       {/* MODAL 4 : Réassigner / Transférer le binôme à un nouveau bénévole */}
       {reassignPairing && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white rounded-3xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 sm:p-8 space-y-5">
@@ -2094,7 +2322,7 @@ export const CoordinatorDashboard: React.FC = () => {
                     <button
                       type="submit"
                       disabled={submittingReassign || !reassignForm.new_volunteer_id}
-                      className="px-5 py-2 rounded-xl bg-[#12355B] hover:bg-[#1B497A] text-white text-xs font-bold shadow disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="px-5 py-2 rounded-xl bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-bold shadow disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <UserCheck className="w-3.5 h-3.5" />
                       <span>{submittingReassign ? 'Transfert en cours...' : 'Valider la passation'}</span>

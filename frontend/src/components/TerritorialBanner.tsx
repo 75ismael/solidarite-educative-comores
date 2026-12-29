@@ -5,9 +5,14 @@ import { Building2, MapPin, ShieldCheck, Globe2 } from 'lucide-react';
 interface TerritorialBannerProps {
   user: User | null | undefined;
   className?: string;
+  variant?: 'default' | 'compact-light';
 }
 
-export const TerritorialBanner: React.FC<TerritorialBannerProps> = ({ user, className = '' }) => {
+export const TerritorialBanner: React.FC<TerritorialBannerProps> = ({
+  user,
+  className = '',
+  variant = 'default',
+}) => {
   if (!user) return null;
 
   const scope = user.territorial_scope;
@@ -27,6 +32,39 @@ export const TerritorialBanner: React.FC<TerritorialBannerProps> = ({ user, clas
     : scope?.is_national
       ? 'Administration nationale'
       : 'Rattachement national / en attente';
+
+  if (variant === 'compact-light') {
+    return (
+      <div
+        role="region"
+        aria-label="Contexte territorial actif"
+        className={`flex flex-wrap items-center gap-1.5 text-[11px] ${className}`}
+      >
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold bg-[#F5F5F7] text-[#111827] border border-[#E5E7EB]">
+          <ShieldCheck className="w-3 h-3 text-[#0A6B74] shrink-0" />
+          <span>{user.role_display || user.role}</span>
+        </span>
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE]">
+          <Globe2 className="w-3 h-3 shrink-0" />
+          <span>{islandLabel}</span>
+        </span>
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium bg-white text-[#111827] border border-[#E5E7EB]">
+          <MapPin className="w-3 h-3 text-[#0A6B74] shrink-0" />
+          <span>{cityLabel}</span>
+        </span>
+        <span
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium ${
+            office || scope?.is_national
+              ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+              : 'bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]'
+          }`}
+        >
+          <Building2 className="w-3 h-3 shrink-0" />
+          <span>{officeLabel}</span>
+        </span>
+      </div>
+    );
+  }
 
   return (
     <aside

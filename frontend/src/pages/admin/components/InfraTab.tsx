@@ -129,12 +129,12 @@ export const InfraTab: React.FC<InfraTabProps> = ({
     <div className="space-y-6">
       {/* 1. Métriques Serveur */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+        <div className="jm-apple-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Processeur (CPU)</span>
-            <Cpu className="w-4 h-4 text-[#0E7C86]" />
+            <span className="text-xs font-bold uppercase tracking-wider jm-apple-muted">Processeur (CPU)</span>
+            <Cpu className="w-4 h-4" style={{ color: 'var(--jm-accent)' }} />
           </div>
-          <div className="text-2xl font-display font-extrabold text-[#12355B]">
+          <div className="text-2xl font-display font-extrabold" style={{ color: 'var(--jm-text)' }}>
             {stats?.cpu_percent != null ? `${stats.cpu_percent}%` : '—'}
           </div>
           <div className="mt-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -143,17 +143,17 @@ export const InfraTab: React.FC<InfraTabProps> = ({
               style={{ width: `${Math.min(stats?.cpu_percent ?? 0, 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs jm-apple-muted">
             {stats?.cpu_count || '—'} cœurs • Charge : {stats?.load_avg?.join(' / ') || '—'}
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+        <div className="jm-apple-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Mémoire RAM</span>
-            <MemoryStick className="w-4 h-4 text-[#12355B]" />
+            <span className="text-xs font-bold uppercase tracking-wider jm-apple-muted">Mémoire RAM</span>
+            <MemoryStick className="w-4 h-4" style={{ color: 'var(--jm-text)' }} />
           </div>
-          <div className="text-2xl font-display font-extrabold text-[#12355B]">
+          <div className="text-2xl font-display font-extrabold" style={{ color: 'var(--jm-text)' }}>
             {stats?.ram?.percent != null ? `${stats.ram.percent}%` : 'N/A'}
           </div>
           <div className="mt-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -162,17 +162,17 @@ export const InfraTab: React.FC<InfraTabProps> = ({
               style={{ width: `${Math.min(stats?.ram?.percent ?? 0, 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs jm-apple-muted">
             {formatBytes(stats?.ram?.used)} / {formatBytes(stats?.ram?.total)}
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+        <div className="jm-apple-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Stockage Disque</span>
+            <span className="text-xs font-bold uppercase tracking-wider jm-apple-muted">Stockage Disque</span>
             <HardDrive className="w-4 h-4 text-[#FFB627]" />
           </div>
-          <div className="text-2xl font-display font-extrabold text-[#12355B]">
+          <div className="text-2xl font-display font-extrabold" style={{ color: 'var(--jm-text)' }}>
             {stats?.disk ? `${stats.disk.percent}%` : '—'}
           </div>
           <div className="mt-2 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -181,31 +181,31 @@ export const InfraTab: React.FC<InfraTabProps> = ({
               style={{ width: `${Math.min(stats?.disk?.percent ?? 0, 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs jm-apple-muted">
             {formatBytes(stats?.disk?.used)} / {formatBytes(stats?.disk?.total)}
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-xs">
+        <div className="jm-apple-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Base & Disponibilité</span>
+            <span className="text-xs font-bold uppercase tracking-wider jm-apple-muted">Base & Disponibilité</span>
             <Database className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="flex items-center gap-2">
             <span
               className={`inline-flex items-center gap-1.5 text-sm font-bold px-2.5 py-0.5 rounded-full ${
-                stats?.database?.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                stats?.database?.ok ? 'jm-apple-badge-verified' : 'bg-rose-50 text-rose-700'
               }`}
             >
               <Activity className="w-3.5 h-3.5" />
               {stats?.database?.ok ? `OK (${stats.database.latency_ms} ms)` : 'Hors ligne'}
             </span>
           </div>
-          <p className="mt-3 text-xs text-slate-600 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-slate-400" />
-            Uptime : <strong>{formatUptime(stats?.uptime_seconds)}</strong>
+          <p className="mt-3 text-xs jm-apple-muted flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 jm-apple-muted" />
+            Uptime : <strong style={{ color: 'var(--jm-text)' }}>{formatUptime(stats?.uptime_seconds)}</strong>
           </p>
-          <p className="mt-1 text-[11px] text-slate-400 truncate">
+          <p className="mt-1 text-[11px] jm-apple-muted truncate">
             {stats?.platform?.system} {stats?.platform?.release} • Python {stats?.platform?.python_version} •{' '}
             {stats?.database?.engine}
           </p>

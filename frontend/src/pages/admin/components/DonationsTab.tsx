@@ -172,14 +172,14 @@ export const DonationsTab: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* En-tête + indicateurs internes */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xs space-y-4">
+      <div className="jm-apple-card p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-lg font-bold text-[#12355B] flex items-center gap-2">
+            <h2 className="font-display text-lg font-bold flex items-center gap-2" style={{ color: 'var(--jm-text)' }}>
               <Heart className="w-5 h-5 text-[#F26B4F]" />
               Gestion interne des dons
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs jm-apple-muted mt-0.5">
               Suivi confidentiel des promesses reçues via la page publique et validation des encaissements.
             </p>
           </div>
@@ -188,7 +188,7 @@ export const DonationsTab: React.FC = () => {
             <button
               type="button"
               onClick={() => void fetchDonations()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-[#12355B] cursor-pointer"
+              className="jm-apple-btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Actualiser
@@ -196,7 +196,7 @@ export const DonationsTab: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCreate((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold cursor-pointer"
+              className="jm-apple-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Ajouter un don
@@ -205,28 +205,28 @@ export const DonationsTab: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3.5 rounded-2xl bg-[#F7FAFC] border border-slate-200 flex items-center justify-between">
+          <div className="p-3.5 jm-apple-card-subtle flex items-center justify-between">
             <div>
-              <div className="text-[11px] font-bold uppercase text-slate-500">Total encaissé</div>
-              <div className="text-xl font-display font-extrabold text-[#12355B]">
+              <div className="text-[11px] font-bold uppercase jm-apple-muted">Total encaissé</div>
+              <div className="text-xl font-display font-extrabold" style={{ color: 'var(--jm-text)' }}>
                 {totalReceivedEur.toLocaleString('fr-FR')} €
               </div>
             </div>
-            <Wallet className="w-5 h-5 text-[#0E7C86]" />
+            <Wallet className="w-5 h-5" style={{ color: 'var(--jm-accent)' }} />
           </div>
-          <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex items-center justify-between">
+          <div className="p-3.5 rounded-[14px] jm-apple-badge-verified flex items-center justify-between">
             <div>
-              <div className="text-[11px] font-bold uppercase text-emerald-700">Dons validés</div>
-              <div className="text-xl font-display font-extrabold text-emerald-900">{receivedCount}</div>
+              <div className="text-[11px] font-bold uppercase">Dons validés</div>
+              <div className="text-xl font-display font-extrabold">{receivedCount}</div>
             </div>
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+            <CheckCircle2 className="w-5 h-5" />
           </div>
-          <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 flex items-center justify-between">
+          <div className="p-3.5 rounded-[14px] jm-apple-badge-pending flex items-center justify-between">
             <div>
-              <div className="text-[11px] font-bold uppercase text-amber-800">Promesses en attente</div>
-              <div className="text-xl font-display font-extrabold text-amber-900">{pledgedCount}</div>
+              <div className="text-[11px] font-bold uppercase">Promesses en attente</div>
+              <div className="text-xl font-display font-extrabold">{pledgedCount}</div>
             </div>
-            <Clock className="w-5 h-5 text-amber-600" />
+            <Clock className="w-5 h-5" />
           </div>
         </div>
       </div>
@@ -355,60 +355,58 @@ export const DonationsTab: React.FC = () => {
       )}
 
       {/* Filtres & liste */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex flex-wrap items-center gap-2">
-          {(
-            [
-              ['ALL', `Tous (${donations.length})`],
-              ['PLEDGED', `Promesses (${pledgedCount})`],
-              ['RECEIVED', `Encaissés (${receivedCount})`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setStatusFilter(key)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                statusFilter === key
-                  ? 'bg-[#12355B] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+      <div className="jm-apple-card overflow-hidden">
+        <div className="p-4 flex flex-wrap items-center gap-2" style={{ borderBottom: '1px solid var(--jm-border)' }}>
+          <div className="jm-apple-segmented">
+            {(
+              [
+                ['ALL', `Tous (${donations.length})`],
+                ['PLEDGED', `Promesses (${pledgedCount})`],
+                ['RECEIVED', `Encaissés (${receivedCount})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setStatusFilter(key)}
+                className={`jm-apple-segment ${statusFilter === key ? 'jm-apple-segment-active' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Tableau structuré en lignes et colonnes */}
+        {/* Tableau structuré aéré sans bordures verticales */}
         <div className="w-full overflow-x-auto">
-          <table className="w-full table-auto min-w-[1060px] border-collapse text-left text-xs">
+          <table className="jm-apple-table min-w-[1060px] text-xs">
             <thead>
-              <tr className="bg-[#12355B] text-white text-[11px] font-bold uppercase tracking-wider">
-                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center w-12">
+              <tr>
+                <th scope="col" className="px-3 py-3 text-center w-12">
                   ID
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                <th scope="col" className="px-3 py-3">
                   Donateur
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                <th scope="col" className="px-3 py-3">
                   E-mail
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15 text-right whitespace-nowrap">
+                <th scope="col" className="px-3 py-3 text-right whitespace-nowrap">
                   Montant
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                <th scope="col" className="px-3 py-3">
                   Affectation
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15 whitespace-nowrap">
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">
                   Paiement
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15 text-center">
+                <th scope="col" className="px-3 py-3 text-center">
                   Statut
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15 whitespace-nowrap">
+                <th scope="col" className="px-3 py-3 whitespace-nowrap">
                   Date
                 </th>
-                <th scope="col" className="px-3 py-3 border-r border-white/15">
+                <th scope="col" className="px-3 py-3">
                   Notes internes
                 </th>
                 <th scope="col" className="px-3 py-3 text-center">
@@ -441,11 +439,11 @@ export const DonationsTab: React.FC = () => {
                     key={don.id}
                     className="odd:bg-white even:bg-slate-50/70 hover:bg-[#EAF7F8]/45 transition-colors"
                   >
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center font-mono text-[11px] font-semibold text-slate-500">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-center font-mono text-[11px] font-semibold text-slate-500">
                       #{don.id}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)]">
                       <div className="font-bold text-[#12355B]">{don.donor_name}</div>
                       {don.is_anonymous && (
                         <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
@@ -454,11 +452,11 @@ export const DonationsTab: React.FC = () => {
                       )}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-600 whitespace-nowrap">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-slate-600 whitespace-nowrap">
                       {don.donor_email || <span className="text-slate-400">—</span>}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-right whitespace-nowrap">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-right whitespace-nowrap">
                       <div className="font-bold text-[#0E7C86]">
                         {parseFloat(don.amount).toLocaleString('fr-FR')} {don.currency}
                       </div>
@@ -469,15 +467,15 @@ export const DonationsTab: React.FC = () => {
                       )}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-700">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-slate-700">
                       {don.allocation}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-600 whitespace-nowrap">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-slate-600 whitespace-nowrap">
                       {don.payment_method || '—'}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-center whitespace-nowrap">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-center whitespace-nowrap">
                       <span
                         className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                           don.status === 'RECEIVED'
@@ -489,11 +487,11 @@ export const DonationsTab: React.FC = () => {
                       </span>
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 text-slate-600 whitespace-nowrap font-mono text-[11px]">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-slate-600 whitespace-nowrap font-mono text-[11px]">
                       {don.received_at}
                     </td>
 
-                    <td className="px-3 py-2.5 border-t border-r border-slate-200 min-w-[200px]">
+                    <td className="px-3 py-2.5 border-t border-[var(--jm-border)] min-w-[200px]">
                       {editingNotesId === don.id ? (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <input

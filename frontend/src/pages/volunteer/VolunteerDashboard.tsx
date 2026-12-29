@@ -361,11 +361,10 @@ export const VolunteerDashboard: React.FC = () => {
     );
   }
 
-  const inputCls =
-    'w-full px-3 py-2.5 border border-slate-300 rounded-xl bg-white text-[#12355B] placeholder:text-slate-400 focus:border-[#0E7C86] focus:outline-none transition-colors';
+  const inputCls = 'w-full jm-apple-input px-3 py-2.5 text-sm';
 
   return (
-    <div className="min-h-screen bg-[#F7FAFC] text-[#12355B] pb-16">
+    <div className="jm-apple-canvas min-h-screen pb-16">
       {/* ── BANDEAU HERO DU PORTAIL BÉNÉVOLE ── */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />

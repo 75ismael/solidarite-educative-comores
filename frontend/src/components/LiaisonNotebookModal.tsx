@@ -90,7 +90,7 @@ export const LiaisonNotebookModal: React.FC<Props> = ({ isOpen, onClose, pairing
         </div>
 
         {/* Message Thread */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5 bg-[#F7FAFC]">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-3.5" style={{ backgroundColor: 'var(--jm-surface-subtle)' }}>
           {loading ? (
             <div className="text-center py-12 text-xs text-slate-500">
               Chargement des échanges du carnet de liaison...

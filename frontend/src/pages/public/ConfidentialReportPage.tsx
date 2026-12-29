@@ -17,12 +17,10 @@ import {
   UserCheck,
 } from 'lucide-react';
 
-const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
+const labelCls = 'block text-xs sm:text-sm font-semibold mb-1.5';
 const inputCls = (hasError?: boolean) =>
-  `w-full text-sm px-4 py-3 rounded-xl bg-white text-[#12355B] placeholder-slate-400 border transition-colors focus:outline-none focus:ring-2 ${
-    hasError
-      ? 'border-[#F26B4F] focus:border-[#F26B4F] focus:ring-[#F26B4F]/20'
-      : 'border-slate-200 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+  `w-full jm-apple-input text-sm px-4 py-3 ${
+    hasError ? '!border-[#F26B4F] ring-2 ring-[#F26B4F]/20' : ''
   }`;
 
 export const ConfidentialReportPage: React.FC = () => {
@@ -155,7 +153,7 @@ export const ConfidentialReportPage: React.FC = () => {
   }
 
   return (
-    <div className="bg-[#F7FAFC] pb-16">
+    <div className="jm-apple-canvas pb-16">
       {/* 1. En-tête JeMentore */}
       <section className="bg-[#12355B] text-white border-b-2 border-[#F26B4F]">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 pt-24 sm:pt-28 pb-12 space-y-4">

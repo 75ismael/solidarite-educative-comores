@@ -551,9 +551,9 @@ export const MissionDetailPage: React.FC = () => {
             {/* Onglets de contenu : Présentation / Sautez le pas / Précisions */}
             </Reveal>
             <Reveal variant="up">
-            <div className="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden">
+            <div className="jm-apple-card overflow-hidden">
               {/* Tab bar */}
-              <div className="flex overflow-x-auto no-scrollbar border-b border-slate-100 bg-slate-50/60">
+              <div className="flex overflow-x-auto no-scrollbar" style={{ borderBottom: '1px solid var(--jm-border)', backgroundColor: 'var(--jm-surface-subtle)' }}>
                 {[
                   { key: 'presentation', label: 'Présentation', fullLabel: 'Présentation de la mission', icon: BookOpen },
                   { key: 'steps',        label: 'Sautez le pas', fullLabel: 'Sautez le pas', icon: CheckCircle2 },

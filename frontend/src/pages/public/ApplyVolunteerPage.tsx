@@ -38,12 +38,10 @@ const PENDING_MISSION_KEY = 'pending_mentor_mission_id';
 
 type FieldErrors = Record<string, string>;
 
-const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
+const labelCls = 'block text-xs sm:text-sm font-semibold mb-1.5';
 const inputCls = (hasError?: boolean) =>
-  `w-full text-sm px-4 py-3 rounded-xl border transition-colors focus:outline-none focus:ring-2 ${
-    hasError
-      ? 'bg-white text-[#12355B] placeholder-slate-400 border-[#F26B4F] focus:border-[#F26B4F] focus:ring-[#F26B4F]/20'
-      : 'bg-white text-[#12355B] placeholder-slate-400 border-slate-200 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20'
+  `w-full jm-apple-input text-sm px-4 py-3 ${
+    hasError ? '!border-[#F26B4F] ring-2 ring-[#F26B4F]/20' : ''
   }`;
 
 export const ApplyVolunteerPage: React.FC = () => {
@@ -400,7 +398,7 @@ export const ApplyVolunteerPage: React.FC = () => {
   }
 
   return (
-    <div className="bg-[#F7F5F0] pb-16">
+    <div className="jm-apple-canvas pb-16">
       {/* 1. En-tête éditorial pleine largeur avec repères et parcours en 4 étapes */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-14 sm:pb-16 space-y-8">
@@ -490,7 +488,7 @@ export const ApplyVolunteerPage: React.FC = () => {
             )}
 
             <form onSubmit={handleSubmit} noValidate>
-              <section className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-[0_22px_50px_-24px_rgba(18,53,91,0.16)] space-y-6">
+              <section className="jm-apple-card p-6 sm:p-8 shadow-[var(--jm-shadow-md)] space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#12355B]/10 text-[#12355B] flex items-center justify-center shrink-0">

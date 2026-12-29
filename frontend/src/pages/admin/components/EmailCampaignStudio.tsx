@@ -204,13 +204,13 @@ export const EmailCampaignStudio: React.FC<EmailCampaignStudioProps> = ({
     }
   };
 
-  const inputCls = 'w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#12355B] bg-white';
-  const labelCls = 'block text-xs font-bold text-slate-600 mb-1';
+  const inputCls = 'w-full jm-apple-input px-3 py-2 text-xs';
+  const labelCls = 'block text-xs font-bold jm-apple-muted mb-1';
 
   return (
     <div className="space-y-5">
       {/* Bandeau modèles prêts à l'emploi */}
-      <div className="p-4 rounded-2xl border border-[#0E7C86]/25 bg-[#F0FAFB] space-y-3">
+      <div className="p-4 jm-apple-card-subtle space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 className="font-display font-bold text-sm text-[#12355B] flex items-center gap-1.5">

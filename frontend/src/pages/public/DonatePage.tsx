@@ -14,9 +14,8 @@ import {
 
 const PRESET_AMOUNTS = [10, 20, 50, 100];
 
-const labelCls = 'block text-xs sm:text-sm font-semibold text-[#12355B] mb-1.5';
-const inputCls =
-  'w-full text-sm px-4 py-3 rounded-xl bg-white text-[#12355B] placeholder-slate-400 border border-slate-200 transition-colors focus:outline-none focus:ring-2 focus:border-[#0E7C86] focus:ring-[#0E7C86]/20';
+const labelCls = 'block text-xs sm:text-sm font-semibold mb-1.5';
+const inputCls = 'w-full jm-apple-input text-sm px-4 py-3';
 
 export const DonatePage: React.FC = () => {
   const [pledgeSubmitting, setPledgeSubmitting] = useState(false);
@@ -79,7 +78,7 @@ export const DonatePage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#F7FAFC] pb-16">
+    <div className="jm-apple-canvas pb-16">
       {/* En-tête JeMentore */}
       <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-4">
@@ -101,7 +100,7 @@ export const DonatePage: React.FC = () => {
         {/* Formulaire de promesse de don */}
         <section
           id="faire-un-don"
-          className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6 scroll-mt-24"
+          className="lg:col-span-7 jm-apple-card p-6 sm:p-8 space-y-6 scroll-mt-24"
         >
           <div className="space-y-1 pb-4 border-b border-slate-100">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0E7C86]/10 text-[#0A6B74] text-xs font-bold">

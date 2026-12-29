@@ -46,7 +46,7 @@ const CHARTER_ARTICLES = [
 
 export const SafeguardingCharterPage: React.FC = () => {
   return (
-    <div className="bg-[#F7FAFC] pb-16">
+    <div className="jm-apple-canvas pb-16">
       {/* 1. En-tête JeMentore */}
       <section className="bg-[#12355B] text-white border-b-2 border-[#0E7C86]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 pb-12 space-y-4">
