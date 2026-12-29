@@ -54,7 +54,7 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
       <aside
         className={`w-full shrink-0 lg:sticky lg:top-24 overflow-hidden transition-[width] duration-200 ${
           isLightCompact
-            ? `bg-white border border-[#E5E7EB] rounded-2xl ${collapsed ? 'lg:w-16' : 'lg:w-[220px]'}`
+            ? `bg-white border border-[#E5E7EB] rounded-2xl ${collapsed ? 'lg:w-16' : 'lg:w-[236px]'}`
             : `jm-apple-card ${collapsed ? 'lg:w-16' : 'lg:w-64'}`
         }`}
       >
@@ -198,7 +198,7 @@ export const DashboardSidebarLayout: React.FC<DashboardSidebarLayoutProps> = ({
 
                     <div className={collapsed ? 'hidden' : 'hidden lg:block min-w-0 flex-1'}>
                       <span
-                        className={`block text-[13px] leading-snug ${
+                        className={`block text-[12.5px] leading-snug whitespace-nowrap ${
                           active ? 'font-bold text-[#111827]' : 'font-semibold text-[#111827]'
                         }`}
                       >

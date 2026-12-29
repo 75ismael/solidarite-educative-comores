@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiClient, extractResults } from '../../api/client';
+import { resolveUserAvatar } from '../../utils/avatar';
 import { useAuth } from '../../context/AuthContext';
 import { notifyError, notifySuccess } from '../../utils/errorBus';
 import { SupportRequest, Pairing, VolunteerProfile, Alert, Subject } from '../../types';
@@ -32,6 +34,12 @@ import {
   LayoutGrid,
   List,
   ChevronDown,
+  ChevronRight,
+  Building2,
+  Mail,
+  Phone,
+  Lock,
+  X,
 } from 'lucide-react';
 
 interface Suggestion {
@@ -121,6 +129,8 @@ export const CoordinatorDashboard: React.FC = () => {
   const [volunteerViewMode, setVolunteerViewMode] = useState<'cards' | 'list'>('cards');
   const [showMoreVolunteerFilters, setShowMoreVolunteerFilters] = useState(false);
   const moreFiltersRef = useRef<HTMLDivElement | null>(null);
+  const [selectedVolunteerDrawer, setSelectedVolunteerDrawer] = useState<VolunteerProfile | null>(null);
+  const [drawerAssignRequestId, setDrawerAssignRequestId] = useState<number>(0);
 
   const fetchData = async () => {
     try {
@@ -170,6 +180,17 @@ export const CoordinatorDashboard: React.FC = () => {
       window.removeEventListener('keydown', handleEscape);
     };
   }, [showMoreVolunteerFilters]);
+
+  useEffect(() => {
+    if (!selectedVolunteerDrawer) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSelectedVolunteerDrawer(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedVolunteerDrawer]);
 
   const fetchMatchingSuggestions = async (
     req: SupportRequest,
@@ -240,6 +261,9 @@ export const CoordinatorDashboard: React.FC = () => {
       });
       setVolunteerProfiles((prev) =>
         prev.map((p) => (p.id === profileId ? res.data : p))
+      );
+      setSelectedVolunteerDrawer((prev) =>
+        prev && prev.id === profileId ? res.data : prev
       );
     } catch (err) {
       notifyError(err, "Erreur lors de la mise à jour du profil bénévole.");
@@ -360,6 +384,37 @@ export const CoordinatorDashboard: React.FC = () => {
       setReassignSuccess(false);
       setReassignError('');
     }
+  };
+
+  const isVolunteerMasked = (vp: VolunteerProfile): boolean => {
+    if (isNational) return false;
+    const municipalRestricted =
+      scope?.level === 'MUNICIPAL' &&
+      Array.isArray(scope.city_ids) &&
+      scope.city_ids.length > 0 &&
+      Boolean(vp.origin_city) &&
+      !scope.city_ids.includes(Number(vp.origin_city));
+    const missingContact = !vp.user_details?.email && !vp.user_details?.first_name;
+    return municipalRestricted || missingContact;
+  };
+
+  const getVolunteerDisplayIdentity = (vp: VolunteerProfile) => {
+    const masked = isVolunteerMasked(vp);
+    const fullName =
+      `${vp.user_details?.first_name || ''} ${vp.user_details?.last_name || ''}`.trim() ||
+      vp.user_details?.username ||
+      `Mentor #${vp.id}`;
+    const citySuffix = vp.origin_city_name || vp.user_details?.city || 'Hors commune';
+    const displayName = masked ? `Mentor protégé #${vp.id} (${citySuffix})` : fullName;
+    const initials = masked
+      ? 'MP'
+      : fullName
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((part) => part[0] || '')
+          .join('')
+          .toUpperCase() || 'M';
+    return { masked, displayName, initials };
   };
 
   const countUnmatched = requests.filter(isUnmatched).length;
@@ -1278,274 +1333,174 @@ export const CoordinatorDashboard: React.FC = () => {
                 Aucun bénévole ne correspond aux filtres de recherche.
               </div>
             ) : volunteerViewMode === 'list' ? (
-              /* Vue Liste compacte sans cartes orphelines */
-              <div className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden">
-                <div className="w-full overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs">
-                    <thead>
-                      <tr className="bg-[#F5F5F7] border-b border-[#E5E7EB] text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
-                        <th className="py-3 px-4">Bénévole</th>
-                        <th className="py-3 px-4">Localisation &amp; Origine</th>
-                        <th className="py-3 px-4">Matières &amp; Rythme</th>
-                        <th className="py-3 px-4">Statut &amp; Charge</th>
-                        <th className="py-3 px-4 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E5E7EB]">
-                      {filteredVolunteers.map((p) => {
-                        const activePairings = getVolunteerActivePairings(p.user);
-                        const isAvailable = activePairings.length === 0;
-                        return (
-                          <tr key={p.id} className="hover:bg-[#F5F5F7]/60 transition-colors">
-                            <td className="py-3 px-4">
-                              <div className="font-semibold text-sm text-[#111827]">
-                                {p.user_details?.first_name} {p.user_details?.last_name}
-                              </div>
-                              <div className="text-[11px] text-[#4B5563]">{p.user_details?.email}</div>
-                            </td>
-                            <td className="py-3 px-4 text-[#4B5563]">
-                              <div className="font-medium text-[#111827]">
-                                {p.user_details?.island_display} ({p.user_details?.city || 'Non précisé'})
-                              </div>
-                              {p.origin_city_name && (
-                                <div className="text-[11px] text-[#4B5563]">
-                                  Origine : {p.origin_city_name} {p.origin_verified ? '(Vérifiée)' : '(À valider)'}
-                                </div>
-                              )}
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="font-medium text-[#111827]">
-                                {p.subjects_details?.map((s) => s.name).join(', ') || 'Toutes matières'}
-                              </div>
-                              <div className="text-[11px] text-[#4B5563]">
-                                {p.levels_can_teach_display} &bull; {p.hours_per_week}h/sem.
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex flex-wrap gap-1.5">
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                    p.verification_status === 'VERIFIED'
-                                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                                      : p.verification_status === 'REJECTED'
-                                        ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
-                                        : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
-                                  }`}
-                                >
-                                  {p.verification_status === 'VERIFIED'
-                                    ? 'Vérifié'
-                                    : p.verification_status === 'REJECTED'
-                                      ? 'Refusé'
-                                      : 'À valider'}
-                                </span>
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                    isAvailable
-                                      ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                                      : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
-                                  }`}
-                                >
-                                  {isAvailable ? 'Disponible' : `${activePairings.length} binôme(s)`}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
-                              {p.verification_status === 'PENDING' ? (
-                                <div className="inline-flex gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleValidateVolunteer(p.id, 'REJECTED')}
-                                    className="px-2.5 py-1 rounded-lg border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] text-xs font-semibold cursor-pointer"
-                                  >
-                                    Refuser
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleValidateVolunteer(p.id, 'VERIFIED')}
-                                    className="px-3 py-1 rounded-lg bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold cursor-pointer"
-                                  >
-                                    Valider
-                                  </button>
-                                </div>
-                              ) : (
-                                <span className="text-[11px] text-[#4B5563]">Dossier traité</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ) : (
-              /* Cartes blanches aérées (identité + badges pastel, localisation/matières/rythme, pied d'action) */
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              /* Vue Liste compacte : avatar/initiales + nom + 1-2 badges + résumé court */
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden divide-y divide-[#E5E7EB]">
                 {filteredVolunteers.map((p) => {
                   const activePairings = getVolunteerActivePairings(p.user);
                   const isAvailable = activePairings.length === 0;
+                  const { masked, displayName, initials } = getVolunteerDisplayIdentity(p);
+                  const isSelected = selectedVolunteerDrawer?.id === p.id;
+                  const summaryText = `${activePairings.length} binôme${activePairings.length > 1 ? 's' : ''} · ${p.hours_per_week}h/sem`;
 
                   return (
-                    <article
+                    <button
                       key={p.id}
-                      className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex flex-col justify-between gap-4 hover:border-[#D1D5DB] transition-colors"
+                      type="button"
+                      onClick={() => {
+                        setSelectedVolunteerDrawer(p);
+                        setDrawerAssignRequestId(requests.find(isUnmatched)?.id || 0);
+                      }}
+                      aria-expanded={isSelected}
+                      aria-controls="volunteer-detail-drawer"
+                      className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0A6B74] ${
+                        isSelected ? 'bg-[#F5F5F7]' : 'bg-white hover:bg-[#F5F5F7]/70'
+                      }`}
                     >
-                      {/* 1. Identité + badges pastel */}
-                      <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {!masked && p.user_details?.avatar_display ? (
+                          <img
+                            src={resolveUserAvatar(p.user_details)}
+                            alt={displayName}
+                            className="w-9 h-9 rounded-full object-cover object-top border border-[#E5E7EB] bg-[#F5F5F7] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] text-xs font-bold flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                        )}
                         <div className="min-w-0">
-                          <h3 className="font-display font-bold text-base text-[#111827]">
-                            {p.user_details?.first_name} {p.user_details?.last_name}
-                          </h3>
-                          <p className="text-xs text-[#4B5563] break-all">{p.user_details?.email}</p>
+                          <div className="font-semibold text-sm text-[#111827] truncate" title={displayName}>
+                            {displayName}
+                          </div>
+                          <div className="text-xs text-[#4B5563] truncate">{summaryText}</div>
                         </div>
+                      </div>
 
-                        <div className="flex flex-wrap justify-end gap-1.5 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            p.verification_status === 'VERIFIED'
+                              ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              : p.verification_status === 'REJECTED'
+                                ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                          }`}
+                        >
+                          {p.verification_status === 'VERIFIED'
+                            ? 'Vérifié'
+                            : p.verification_status === 'REJECTED'
+                              ? 'Refusé'
+                              : 'À valider'}
+                        </span>
+
+                        {masked ? (
+                          <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold">
+                            <Lock className="w-3 h-3" />
+                            Protégé
+                          </span>
+                        ) : (
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                              p.verification_status === 'VERIFIED'
+                            className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                              isAvailable
                                 ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                                : p.verification_status === 'REJECTED'
-                                  ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
-                                  : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                                : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
                             }`}
                           >
-                            {p.verification_status === 'VERIFIED'
-                              ? 'Vérifié'
-                              : p.verification_status === 'REJECTED'
-                                ? 'Refusé'
-                                : 'À valider'}
+                            {isAvailable ? 'Disponible' : 'En binôme'}
                           </span>
+                        )}
 
-                          {p.origin_city_name && (
+                        <ChevronRight className="w-4 h-4 text-[#4B5563]" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              /* Cartes compactes ("nom + statut essentiel") ouvrant le tiroir latéral au clic */
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                {filteredVolunteers.map((p) => {
+                  const activePairings = getVolunteerActivePairings(p.user);
+                  const isAvailable = activePairings.length === 0;
+                  const { masked, displayName, initials } = getVolunteerDisplayIdentity(p);
+                  const isSelected = selectedVolunteerDrawer?.id === p.id;
+                  const summaryText = `${activePairings.length} binôme${activePairings.length > 1 ? 's' : ''} · ${p.hours_per_week}h/sem`;
+
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedVolunteerDrawer(p);
+                        setDrawerAssignRequestId(requests.find(isUnmatched)?.id || 0);
+                      }}
+                      aria-expanded={isSelected}
+                      aria-controls="volunteer-detail-drawer"
+                      className={`w-full rounded-2xl border p-4 text-left transition-colors cursor-pointer flex items-center justify-between gap-3 focus-visible:outline-2 focus-visible:outline-[#0A6B74] ${
+                        isSelected
+                          ? 'bg-[#F5F5F7] border-[#0A6B74] ring-1 ring-[#0A6B74]/25'
+                          : 'bg-white border-[#E5E7EB] hover:border-[#0A6B74]/60 hover:bg-[#F5F5F7]/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {!masked && p.user_details?.avatar_display ? (
+                          <img
+                            src={resolveUserAvatar(p.user_details)}
+                            alt={displayName}
+                            className="w-11 h-11 rounded-full object-cover object-top border border-[#E5E7EB] bg-[#F5F5F7] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] text-sm font-bold flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                        )}
+
+                        <div className="min-w-0 space-y-1">
+                          <h3 className="font-display font-bold text-sm text-[#111827] truncate" title={displayName}>
+                            {displayName}
+                          </h3>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                                p.origin_verified
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                p.verification_status === 'VERIFIED'
                                   ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
-                                  : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                                  : p.verification_status === 'REJECTED'
+                                    ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                    : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
                               }`}
                             >
-                              Origine : {p.origin_city_name} {p.origin_verified ? '• Vérifiée' : '• À valider'}
+                              {p.verification_status === 'VERIFIED'
+                                ? 'Vérifié'
+                                : p.verification_status === 'REJECTED'
+                                  ? 'Refusé'
+                                  : 'À valider'}
                             </span>
-                          )}
 
-                          {isAvailable ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] text-[11px] font-semibold">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Disponible (0 élève)
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#1E40AF] border border-[#BFDBFE] text-[11px] font-semibold">
-                              <HeartHandshake className="w-3 h-3" />
-                              En binôme ({activePairings.length})
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* 2. Localisation / Matières / Rythme & Binômes */}
-                      <div className="space-y-3">
-                        {activePairings.length > 0 && (
-                          <div className="text-[11px] text-[#111827] bg-[#EFF6FF] p-3 rounded-xl border border-[#BFDBFE] space-y-1.5">
-                            <strong className="block text-[#1E40AF]">Élève(s) en accompagnement :</strong>
-                            <div className="flex flex-wrap gap-1.5">
-                              {activePairings.map((ap) => (
-                                <span
-                                  key={ap.id}
-                                  className="font-semibold bg-white px-2.5 py-1 rounded-lg border border-[#BFDBFE] text-[#111827]"
-                                >
-                                  {ap.student_details?.first_name} {ap.student_details?.last_name} ({ap.student_details?.anonymous_code}) — {ap.subject_details?.name}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="space-y-2.5 text-xs text-[#4B5563] bg-[#F5F5F7] p-3.5 rounded-xl border border-[#E5E7EB]">
-                          <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
-                            <span>
-                              <strong className="text-[#111827]">Localisation :</strong> {p.user_details?.island_display} ({p.user_details?.city || 'Non précisé'})
-                            </span>
-                          </div>
-
-                          <div>
-                            <strong className="text-[#111827]">Matières :</strong>
-                            <div className="flex flex-wrap gap-1.5 mt-1">
-                              {p.subjects_details && p.subjects_details.length > 0 ? (
-                                p.subjects_details.map((s) => (
-                                  <span
-                                    key={s.id}
-                                    className="px-2 py-0.5 rounded-md bg-white border border-[#E5E7EB] text-[#111827] text-[11px] font-medium"
-                                  >
-                                    {s.name}
-                                  </span>
-                                ))
-                              ) : (
-                                <span className="text-[#4B5563] italic">Toutes matières</span>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1.5">
-                            <GraduationCap className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
-                            <span>
-                              <strong className="text-[#111827]">Niveaux :</strong> {p.levels_can_teach_display} &bull; <strong className="text-[#111827]">Rythme :</strong> {p.hours_per_week}h/semaine
-                            </span>
-                          </div>
-
-                          <div className="flex items-start gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-[#4B5563] shrink-0 mt-0.5" />
-                            <span>
-                              <strong className="text-[#111827]">Disponibilités :</strong> {p.availabilities || 'Non renseignées'}
-                            </span>
-                          </div>
-
-                          {p.profession_or_studies && (
-                            <div className="flex items-center gap-1.5">
-                              <Briefcase className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
-                              <span>
-                                <strong className="text-[#111827]">Profil :</strong> {p.profession_or_studies}
+                            {masked ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold">
+                                <Lock className="w-2.5 h-2.5" />
+                                Protégé
                               </span>
-                            </div>
-                          )}
-
-                          {p.experience && (
-                            <div className="pt-2 text-[#4B5563] italic border-t border-[#E5E7EB]">
-                              « {p.experience} »
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* 3. Pied d'action */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#E5E7EB] text-xs">
-                        <div className="flex items-center gap-1.5 text-[#0A6B74] font-semibold">
-                          <ShieldCheck className="w-4 h-4 shrink-0" />
-                          <span>Charte éthique signée</span>
-                        </div>
-
-                        {p.verification_status === 'PENDING' ? (
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleValidateVolunteer(p.id, 'REJECTED')}
-                              className="px-3 py-1.5 rounded-lg border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              Refuser
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleValidateVolunteer(p.id, 'VERIFIED')}
-                              className="px-3.5 py-1.5 rounded-lg bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                              Valider le profil
-                            </button>
+                            ) : (
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                                  isAvailable
+                                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                    : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
+                                }`}
+                              >
+                                {isAvailable ? 'Disponible' : 'En binôme'}
+                              </span>
+                            )}
                           </div>
-                        ) : (
-                          <span className="text-[#4B5563] text-xs font-medium">Dossier traité</span>
-                        )}
+
+                          <p className="text-xs text-[#4B5563]">{summaryText}</p>
+                        </div>
                       </div>
-                    </article>
+
+                      <ChevronRight className="w-4 h-4 text-[#4B5563] shrink-0" />
+                    </button>
                   );
                 })}
               </div>
@@ -2334,6 +2289,352 @@ export const CoordinatorDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* TIROIR LATÉRAL DE DÉTAILS BÉNÉVOLE */}
+      {selectedVolunteerDrawer && (() => {
+        const vp = selectedVolunteerDrawer;
+        const activePairings = getVolunteerActivePairings(vp.user);
+        const isAvailable = activePairings.length === 0;
+        const { masked, displayName, initials } = getVolunteerDisplayIdentity(vp);
+        const unmatchedRequestsList = requests.filter(isUnmatched);
+        const chosenAssignRequest =
+          unmatchedRequestsList.find((r) => r.id === drawerAssignRequestId) ||
+          unmatchedRequestsList[0] ||
+          null;
+        const officeCityLabel =
+          vp.origin_city_name || vp.user_details?.city || vp.user_details?.island_display || 'coordination';
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex justify-end bg-[#111827]/25 backdrop-blur-[2px]"
+            onClick={() => setSelectedVolunteerDrawer(null)}
+          >
+            <aside
+              id="volunteer-detail-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="volunteer-drawer-title"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg h-full bg-white border-l border-[#E5E7EB] shadow-[0_12px_40px_rgba(17,24,39,0.16)] flex flex-col justify-between overflow-hidden"
+            >
+              {/* En-tête du tiroir */}
+              <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#F5F5F7] flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {!masked && vp.user_details?.avatar_display ? (
+                    <img
+                      src={resolveUserAvatar(vp.user_details)}
+                      alt={displayName}
+                      className="w-12 h-12 rounded-full object-cover object-top border border-[#E5E7EB] bg-white shrink-0"
+                    />
+                  ) : (
+                    <div className="w-12 h-12 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] text-sm font-bold flex items-center justify-center shrink-0">
+                      {initials}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <h2 id="volunteer-drawer-title" className="font-display text-base sm:text-lg font-bold text-[#111827] truncate" title={displayName}>
+                      {displayName}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          vp.verification_status === 'VERIFIED'
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                            : vp.verification_status === 'REJECTED'
+                              ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                              : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                        }`}
+                      >
+                        {vp.verification_status === 'VERIFIED'
+                          ? 'Vérifié'
+                          : vp.verification_status === 'REJECTED'
+                            ? 'Refusé'
+                            : 'À valider'}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          isAvailable
+                            ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                            : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
+                        }`}
+                      >
+                        {isAvailable ? 'Disponible (0 binôme)' : `${activePairings.length} binôme(s)`}
+                      </span>
+                      {masked && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] text-[11px] font-semibold">
+                          <Lock className="w-3 h-3" />
+                          Hors commune
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedVolunteerDrawer(null)}
+                  aria-label="Fermer la fiche bénévole"
+                  className="p-2 rounded-full bg-white border border-[#E5E7EB] text-[#4B5563] hover:text-[#111827] hover:bg-[#F5F5F7] transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Contenu scrollable du tiroir */}
+              <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+                {/* 1. Identité & Contact (respecte le masquage hors commune) */}
+                <section className="space-y-2">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+                    Identité &amp; Coordonnées
+                  </h3>
+                  {masked ? (
+                    <div className="p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] flex items-start gap-2.5">
+                      <Lock className="w-4 h-4 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5">
+                        <div className="font-semibold">Coordonnées personnelles protégées hors commune</div>
+                        <p className="text-[11px]">
+                          Le nom complet, l&apos;e-mail et le téléphone ne sont visibles que par le bureau territorial d&apos;origine ou l&apos;administration nationale.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3.5 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] space-y-2 text-[#111827]">
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                        <span className="break-all font-medium">{vp.user_details?.email || 'Non renseigné'}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                        <span className="font-medium">{vp.user_details?.phone || 'Téléphone non renseigné'}</span>
+                      </div>
+                      {vp.profession_or_studies && (
+                        <div className="flex items-center gap-2">
+                          <Briefcase className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                          <span>{vp.profession_or_studies}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+
+                {/* 2. Origine vs Résidence */}
+                <section className="space-y-2">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+                    Origine territoriale &amp; Résidence actuelle
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="p-3 rounded-xl bg-white border border-[#E5E7EB] space-y-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold uppercase text-[#4B5563]">Ville d&apos;origine</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                            vp.origin_verified
+                              ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                              : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                          }`}
+                        >
+                          {vp.origin_verified ? 'Vérifiée' : 'À valider'}
+                        </span>
+                      </div>
+                      <div className="font-semibold text-[#111827]">
+                        {vp.origin_city_name || 'Non rattachée'}
+                      </div>
+                      {vp.origin_island_name && (
+                        <div className="text-[11px] text-[#4B5563]">{vp.origin_island_name}</div>
+                      )}
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] space-y-1">
+                      <span className="text-[10px] font-bold uppercase text-[#4B5563] block">
+                        Résidence actuelle
+                      </span>
+                      <div className="font-semibold text-[#111827]">
+                        {vp.current_city_name || vp.user_details?.city || 'Non précisée'}
+                      </div>
+                      <div className="text-[11px] text-[#4B5563]">
+                        {vp.user_details?.island_display || 'Localisation non précisée'}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 3. Matières, Niveaux, Disponibilités & Charte */}
+                <section className="space-y-2.5">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+                    Matières, disponibilités &amp; engagement
+                  </h3>
+                  <div className="p-3.5 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] space-y-3 text-[#4B5563]">
+                    <div>
+                      <span className="text-[11px] font-semibold text-[#111827] block mb-1.5">Matières enseignées</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {vp.subjects_details && vp.subjects_details.length > 0 ? (
+                          vp.subjects_details.map((s) => (
+                            <span
+                              key={s.id}
+                              className="px-2.5 py-0.5 rounded-md bg-white border border-[#E5E7EB] text-[#111827] text-[11px] font-medium"
+                            >
+                              {s.name}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="italic">Toutes matières</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[11px] font-semibold text-[#111827] block">Niveaux &amp; Rythme</span>
+                        <span>{vp.levels_can_teach_display} &bull; {vp.hours_per_week}h/semaine</span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] font-semibold text-[#111827] block">Langues</span>
+                        <span>{vp.languages || 'Français, Shicomori'}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] font-semibold text-[#111827] block">Disponibilités</span>
+                      <span>{vp.availabilities || 'Non renseignées'}</span>
+                    </div>
+
+                    {vp.experience && (
+                      <div className="pt-2 border-t border-[#E5E7EB] italic">
+                        « {vp.experience} »
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-[#E5E7EB] flex items-center gap-1.5 font-semibold text-[#065F46]">
+                      <ShieldCheck className="w-4 h-4 shrink-0" />
+                      <span>
+                        {vp.user_details?.safeguarding_signed === false
+                          ? 'Charte éthique en attente de signature'
+                          : 'Charte éthique & protection des mineurs signée'}
+                      </span>
+                    </div>
+                  </div>
+                </section>
+
+                {/* 4. Élève(s) accompagné(s) */}
+                <section className="space-y-2">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+                    Élève(s) accompagné(s) ({activePairings.length})
+                  </h3>
+                  {activePairings.length === 0 ? (
+                    <div className="p-3 rounded-xl bg-white border border-[#E5E7EB] text-[#4B5563]">
+                      Aucun binôme actif pour le moment.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {activePairings.map((ap) => (
+                        <div
+                          key={ap.id}
+                          className="p-3 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#111827] truncate">
+                              {ap.student_details?.first_name} {ap.student_details?.last_name} ({ap.student_details?.anonymous_code})
+                            </div>
+                            <div className="text-[11px] text-[#1E40AF]">
+                              {ap.subject_details?.name} &bull; {ap.weekly_frequency}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedVolunteerDrawer(null);
+                              setSelectedPairingForNotes(ap);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-white border border-[#BFDBFE] text-[#1E40AF] text-[11px] font-semibold hover:bg-[#EFF6FF] cursor-pointer shrink-0"
+                          >
+                            Carnet
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {/* Pied d'actions du tiroir : Attribuer, Dossier, Contacter le bureau */}
+              <div className="p-4 sm:p-5 border-t border-[#E5E7EB] bg-[#F5F5F7] space-y-3 text-xs">
+                {unmatchedRequestsList.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <select
+                      aria-label="Choisir un élève en attente à attribuer"
+                      value={chosenAssignRequest?.id || ''}
+                      onChange={(e) => setDrawerAssignRequestId(Number(e.target.value))}
+                      className="flex-1 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-white text-[#111827] text-xs focus:outline-none focus:border-[#0A6B74]"
+                    >
+                      {unmatchedRequestsList.map((ur) => (
+                        <option key={ur.id} value={ur.id}>
+                          {ur.student_details?.first_name} {ur.student_details?.last_name} ({ur.student_details?.anonymous_code}) — {ur.subjects_details?.map((s) => s.name).join(', ')}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!chosenAssignRequest) return;
+                        setSelectedVolunteerDrawer(null);
+                        void openMatching(chosenAssignRequest);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold cursor-pointer shrink-0"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Attribuer</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {vp.verification_status === 'PENDING' && canValidate ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void handleValidateVolunteer(vp.id, 'VERIFIED')}
+                          className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Valider le dossier</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleValidateVolunteer(vp.id, 'REJECTED')}
+                          className="px-3.5 py-2 rounded-full border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] font-semibold cursor-pointer"
+                        >
+                          Refuser
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedVolunteerDrawer(null);
+                          setActiveTab('requests');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F5F5F7] text-[#111827] font-semibold cursor-pointer"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-[#0A6B74]" />
+                        <span>Dossier ({vp.verification_status_display || vp.verification_status})</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <Link
+                    to="/contact"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F5F5F7] text-[#111827] font-semibold transition-colors"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-[#0A6B74]" />
+                    <span>Contacter le bureau ({officeCityLabel})</span>
+                  </Link>
+                </div>
+              </div>
+            </aside>
+          </div>
+        );
+      })()}
 
       <FamilyStudentIntakeModal
         isOpen={showIntakeModal}

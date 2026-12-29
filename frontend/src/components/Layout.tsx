@@ -39,7 +39,9 @@ export const Layout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isLoading } = useAuth();
-  const isStrictLightRoute = location.pathname.startsWith('/coordination');
+  const isStrictLightRoute =
+    location.pathname.startsWith('/coordination') ||
+    (location.pathname.startsWith('/dashboard') && user?.role === 'VOLUNTEER');
   const hasFullBleedHero =
     FULL_BLEED_HERO_ROUTES.includes(location.pathname) ||
     location.pathname.startsWith('/missions/');

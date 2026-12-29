@@ -20,6 +20,7 @@ import {
   PlusCircle,
   FileCheck,
   ChevronRight,
+  ChevronDown,
   MapPin,
   MessageSquare,
   Target,
@@ -39,6 +40,7 @@ import {
   BookMarked,
   Printer,
   Download,
+  BarChart3,
 } from 'lucide-react';
 
 const SESSION_ISSUE_OPTIONS = [
@@ -120,7 +122,8 @@ export const VolunteerDashboard: React.FC = () => {
   const [cancellationReason, setCancellationReason] = useState('');
   const [submittingCancel, setSubmittingCancel] = useState(false);
 
-  // Filtres onglet Séances
+  // Filtres onglet Séances & KPI repliable
+  const [showSessionsKpi, setShowSessionsKpi] = useState(false);
   const [sessionSearch, setSessionSearch] = useState('');
   const [sessionStatusFilter, setSessionStatusFilter] = useState<'ALL' | 'SCHEDULED' | 'NEEDS_REPORT' | 'COMPLETED' | 'CANCELLED'>('ALL');
   const [sessionPairingFilter, setSessionPairingFilter] = useState<number | 'ALL'>('ALL');
@@ -354,24 +357,72 @@ export const VolunteerDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 bg-[#F7FAFC] text-slate-600 text-sm">
-        <div className="w-8 h-8 border-[3px] border-[#0E7C86]/25 border-t-[#0E7C86] rounded-full animate-spin" />
+      <div className="jm-coord-light min-h-[60vh] flex flex-col items-center justify-center gap-3 bg-white text-[#4B5563] text-sm">
+        <div className="w-8 h-8 border-[3px] border-[#0A6B74]/25 border-t-[#0A6B74] rounded-full animate-spin" />
         <p className="font-medium">Chargement de votre portail bénévole...</p>
       </div>
     );
   }
 
-  const inputCls = 'w-full jm-apple-input px-3 py-2.5 text-sm';
+  const inputCls =
+    'w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E5E7EB] bg-white text-[#111827] placeholder:text-[#6B7280] focus:border-[#0A6B74] focus:outline-none transition-colors';
+
+  const renderKpiGrid = (compact = false) => (
+    <div className={`grid grid-cols-2 lg:grid-cols-4 ${compact ? 'gap-2.5' : 'gap-3'}`}>
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
+        <div className="flex items-center justify-between text-[#4B5563]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider">Volume de tutorat</span>
+          <Clock className="w-4 h-4 text-[#0A6B74] shrink-0" />
+        </div>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#0A6B74]`}>
+          {stats.totalHoursFormatted}
+        </div>
+        <p className="text-xs text-[#4B5563]">Heures dispensées</p>
+      </div>
+
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
+        <div className="flex items-center justify-between text-[#4B5563]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider">Séances réalisées</span>
+          <CheckCircle2 className="w-4 h-4 text-[#065F46] shrink-0" />
+        </div>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
+          {stats.completedCount}
+        </div>
+        <p className="text-xs text-[#4B5563]">Cours complétés</p>
+      </div>
+
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
+        <div className="flex items-center justify-between text-[#4B5563]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider">Élèves en suivi</span>
+          <GraduationCap className="w-4 h-4 text-[#111827] shrink-0" />
+        </div>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
+          {stats.activePairingsCount}
+        </div>
+        <p className="text-xs text-[#4B5563]">Binômes actifs</p>
+      </div>
+
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
+        <div className="flex items-center justify-between text-[#4B5563]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider">Assiduité moyenne</span>
+          <Award className="w-4 h-4 text-[#92400E] shrink-0" />
+        </div>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
+          {stats.attendanceRate}%
+        </div>
+        <p className="text-xs text-[#4B5563]">Présence en séance</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="jm-apple-canvas min-h-screen pb-16">
-      {/* ── BANDEAU HERO DU PORTAIL BÉNÉVOLE ── */}
-      <section className="relative bg-[#12355B] text-white overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
-          <div className="jm-hero-enter flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
-            {/* Profil & Badges */}
-            <div className="flex items-start gap-3 sm:gap-5">
+    <div className="jm-coord-light min-h-screen bg-white text-[#111827] pb-16">
+      {/* ── BANDEAU COMPACT EN MODE CLAIR STRICT (MAX 2 ACTIONS) ── */}
+      <header className="bg-white border-b border-[#E5E7EB]">
+        <div className="w-full px-3 sm:px-6 lg:px-8 py-3.5 sm:py-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            {/* Profil & Badges compacts */}
+            <div className="flex items-center gap-3 min-w-0">
               <Link
                 to="/profil"
                 title="Modifier mon profil et ma photo"
@@ -380,80 +431,87 @@ export const VolunteerDashboard: React.FC = () => {
                 <img
                   src={resolveUserAvatar(user)}
                   alt={`${user?.first_name || 'Bénévole'} ${user?.last_name || ''}`.trim()}
-                  className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl object-cover object-top shadow-md border-2 border-white/30 group-hover:border-[#FFB627] transition-colors bg-white"
+                  className="w-11 h-11 rounded-xl object-cover object-top border border-[#E5E7EB] group-hover:border-[#0A6B74] transition-colors bg-[#F5F5F7]"
                 />
                 <div
-                  className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-400 border-2 border-[#12355B] flex items-center justify-center"
+                  className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center"
                   title="Compte mentor actif"
                 >
-                  <Check className="w-3 h-3 text-[#12355B] stroke-[3]" />
+                  <Check className="w-2 h-2 text-white stroke-[3]" />
                 </div>
               </Link>
 
-              <div className="space-y-1.5 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-white/10 text-[#FFB627] border border-white/15">
-                    Portail Mentor &amp; Tuteur Bénévole
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h1 className="font-display text-lg sm:text-xl font-bold tracking-[-0.02em] text-[#111827] truncate" title={`Bonjour, ${user?.first_name || 'Bénévole'} ${user?.last_name || ''}`}>
+                    Bonjour, {user?.first_name || 'Bénévole'} {user?.last_name || ''}
+                  </h1>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F5F5F7] text-[#111827] border border-[#E5E7EB]">
+                    Portail Mentor
                   </span>
                   {profile?.verification_status === 'VERIFIED' ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-                      <ShieldCheck className="w-3 h-3 text-emerald-300" />
-                      Profil Certifié &amp; Validé
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+                      <ShieldCheck className="w-3 h-3" />
+                      Certifié
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                      <Clock className="w-3 h-3 text-amber-300" />
-                      Vérification en cours
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
+                      <Clock className="w-3 h-3" />
+                      En vérification
                     </span>
                   )}
-                  {user?.safeguarding_signed ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#0E7C86]/35 text-cyan-100 border border-cyan-300/30">
-                      <ShieldCheck className="w-3 h-3" />
-                      Charte éthique signée
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-100 border border-rose-300/30">
-                      <ShieldCheck className="w-3 h-3" />
-                      Charte éthique à signer
-                    </span>
-                  )}
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                      user?.safeguarding_signed
+                        ? 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
+                        : 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3 h-3" />
+                    {user?.safeguarding_signed ? 'Charte signée' : 'Charte à signer'}
+                  </span>
                 </div>
 
-                <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-white">
-                  Bonjour, {user?.first_name || 'Bénévole'} {user?.last_name || ''}
-                </h1>
-
-                <p className="text-xs sm:text-sm text-slate-200 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="break-all">{user?.email}</span>
+                <div className="text-xs text-[#4B5563] flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
+                  <span className="truncate max-w-[240px]" title={user?.email || ''}>
+                    {user?.email}
+                  </span>
                   {(user?.origin_city_name || user?.city) && (
-                    <span className="inline-flex items-center gap-1 text-[#FFB627]">
-                      <MapPin className="w-3 h-3" />
-                      {user?.origin_city_name ? `Origine : ${user.origin_city_name}` : `${user?.city} (${user?.island})`}
+                    <span
+                      className="inline-flex items-center gap-1 text-[#0A6B74] font-medium truncate max-w-[220px]"
+                      title={user?.origin_city_name ? `Origine : ${user.origin_city_name}` : `${user?.city} (${user?.island})`}
+                    >
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span className="truncate">
+                        {user?.origin_city_name ? `Origine : ${user.origin_city_name}` : `${user?.city} (${user?.island})`}
+                      </span>
                     </span>
                   )}
                   {profile?.profession_or_studies && (
-                    <span className="text-slate-300">• {profile.profession_or_studies}</span>
+                    <span className="text-[#4B5563] truncate max-w-[220px]" title={profile.profession_or_studies}>
+                      &bull; {profile.profession_or_studies}
+                    </span>
                   )}
-                </p>
+                </div>
               </div>
             </div>
 
-            {/* Actions rapides du header */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* 2 actions principales maximum */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleToggleAvailability}
                 disabled={updatingAvailability}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                   profile?.is_available_for_new_student
-                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-300/40 text-emerald-100'
-                    : 'bg-white/10 hover:bg-white/15 border-white/20 text-slate-200'
+                    ? 'bg-[#ECFDF5] hover:bg-[#D1FAE5] border-[#A7F3D0] text-[#065F46]'
+                    : 'bg-[#F5F5F7] hover:bg-[#E5E7EB]/60 border-[#E5E7EB] text-[#4B5563]'
                 }`}
                 title="Cliquer pour changer votre statut de disponibilité pour un nouvel élève"
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    profile?.is_available_for_new_student ? 'bg-emerald-400 animate-pulse' : 'bg-slate-400'
+                    profile?.is_available_for_new_student ? 'bg-[#065F46]' : 'bg-[#6B7280]'
                   }`}
                 />
                 <span>
@@ -463,46 +521,42 @@ export const VolunteerDashboard: React.FC = () => {
                 </span>
               </button>
 
-              {pairings.length > 0 && (
+              {pairings.length > 0 ? (
                 <button
                   type="button"
                   onClick={() => setShowScheduleModal(true)}
-                  className="jm-btn-shine inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs shadow-md transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4" />
+                  <PlusCircle className="w-4 h-4 shrink-0" />
                   <span>Planifier une séance</span>
                 </button>
-              )}
-
-              {user?.can_register_families && (
+              ) : user?.can_register_families ? (
                 <button
                   type="button"
                   onClick={() => setShowIntakeModal(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>Nouvelle inscription / Famille &amp; Élève</span>
+                  <PlusCircle className="w-4 h-4 shrink-0" />
+                  <span>Nouvelle inscription</span>
                 </button>
+              ) : (
+                <Link
+                  to="/missions"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors"
+                >
+                  <span>Voir les missions</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
               )}
-
-              <button
-                type="button"
-                onClick={handleRefresh}
-                className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 hover:text-white transition-colors cursor-pointer"
-                title="Actualiser les données"
-                aria-label="Actualiser les données"
-              >
-                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
-              </button>
             </div>
           </div>
         </div>
-        <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
-      </section>
+      </header>
 
       <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
-        {/* ── MENU LATÉRAL GAUCHE + CONTENU ── */}
+        {/* ── MENU LATÉRAL GAUCHE SIMPLIFIÉ (1 LIGNE / ITEM, SANS TRONCATURE) ── */}
         <DashboardSidebarLayout
+          variant="light-compact"
           title="Espace Mentor"
           subtitle={`${user?.first_name || ''} ${user?.last_name || ''}`.trim() || user?.email}
           navAriaLabel="Menu de l'espace mentor"
@@ -512,34 +566,30 @@ export const VolunteerDashboard: React.FC = () => {
             {
               id: 'overview',
               label: "Vue d'ensemble",
-              description: 'Résumé & actions rapides',
               icon: <Sparkles className="w-4 h-4" />,
             },
             {
               id: 'students',
-              label: 'Mes Élèves & Binômes',
-              description: 'Carnets & objectifs',
+              label: 'Élèves & Binômes',
               icon: <BookOpen className="w-4 h-4" />,
               count: stats.totalPairingsCount,
             },
             {
               id: 'sessions',
               label: 'Séances & Agenda',
-              description: 'Planning & comptes rendus',
               icon: <Calendar className="w-4 h-4" />,
-              badge: stats.pendingReportsCount > 0 ? `${stats.pendingReportsCount} à rédiger` : undefined,
+              count: sessions.length,
+              badge: stats.pendingReportsCount > 0 ? `${stats.pendingReportsCount} CR` : undefined,
               badgeTone: 'gold',
             },
             {
               id: 'toolkit',
               label: 'Boîte à Outils',
-              description: 'Guides & fiches méthode',
               icon: <BookMarked className="w-4 h-4" />,
             },
             {
               id: 'certificate',
               label: 'Attestation',
-              description: 'Justificatif officiel PDF',
               icon: <Award className="w-4 h-4" />,
             },
           ]}
@@ -547,35 +597,44 @@ export const VolunteerDashboard: React.FC = () => {
             <div className="space-y-2 text-xs">
               <Link
                 to="/missions"
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0E7C86] text-[#12355B] font-semibold transition-colors"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#0A6B74] text-[#111827] font-semibold transition-colors"
               >
                 <span>Missions ouvertes</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#0E7C86]" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#0A6B74]" />
               </Link>
               <Link
                 to="/configurer-profil"
-                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#0E7C86] text-[#12355B] font-semibold transition-colors"
+                className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#0A6B74] text-[#111827] font-semibold transition-colors"
               >
                 <span>Mon profil mentor</span>
-                <ChevronRight className="w-3.5 h-3.5 text-[#0E7C86]" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#0A6B74]" />
               </Link>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={refreshing}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-[#E5E7EB] hover:border-[#0A6B74] text-[#4B5563] hover:text-[#111827] font-semibold transition-colors cursor-pointer"
+              >
+                <span>Actualiser les données</span>
+                <RefreshCw className={`w-3.5 h-3.5 text-[#0A6B74] ${refreshing ? 'animate-spin' : ''}`} />
+              </button>
             </div>
           }
         >
 
         {/* ── BANDEAU D'ALERTE : COMPTE RENDU EN RETARD ── */}
         {stats.pendingReportsCount > 0 && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+          <div className="p-4 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-white border border-[#FDE68A] text-[#92400E] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
               </div>
               <div className="space-y-0.5">
-                <h3 className="font-bold text-sm text-[#12355B]">
+                <h3 className="font-bold text-sm text-[#111827]">
                   {stats.pendingReportsCount} compte{stats.pendingReportsCount > 1 ? 's' : ''} rendu{stats.pendingReportsCount > 1 ? 's' : ''} post-séance à compléter
                 </h3>
-                <p className="text-xs text-amber-900">
-                  Renseignez les notions travaillées et les progrès pour tenir informés la famille et le coordinateur pédagogique.
+                <p className="text-xs text-[#92400E]">
+                  Renseignez les notions travaillées et les progrès pour informer la famille et la coordination.
                 </p>
               </div>
             </div>
@@ -586,7 +645,7 @@ export const VolunteerDashboard: React.FC = () => {
                 const pending = stats.pastPendingReportSessions[0];
                 if (pending) setReportingSession(pending);
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs shadow-sm transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors shrink-0 cursor-pointer"
             >
               <FileCheck className="w-4 h-4" />
               <span>Compléter le compte rendu</span>
@@ -594,146 +653,100 @@ export const VolunteerDashboard: React.FC = () => {
           </div>
         )}
 
-        {/* ── CARTES KPI STATISTIQUES ── */}
-        <Reveal variant="up">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Volume de tutorat</span>
-                <Clock className="w-4 h-4 text-[#0E7C86] shrink-0" />
-              </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#0E7C86]">
-                {stats.totalHoursFormatted}
-              </div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Heures dispensées</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Séances réalisées</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">
-                {stats.completedCount}
-              </div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Cours complétés</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Élèves en suivi</span>
-                <GraduationCap className="w-4 h-4 text-[#12355B] shrink-0" />
-              </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">
-                {stats.activePairingsCount}
-              </div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Binômes actifs</p>
-            </div>
-
-            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 shadow-2xs space-y-1">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">Assiduité moyenne</span>
-                <Award className="w-4 h-4 text-[#FFB627] shrink-0" />
-              </div>
-              <div className="text-xl sm:text-3xl font-extrabold text-[#12355B]">
-                {stats.attendanceRate}%
-              </div>
-              <p className="text-[10.5px] sm:text-[11px] text-slate-500">Présence en séance</p>
-            </div>
-          </div>
-        </Reveal>
-
         {/* ══════════════════════════════════════════════════════════════ */}
         {/* ONGLET 1 : VUE D'ENSEMBLE                                      */}
         {/* ══════════════════════════════════════════════════════════════ */}
         {activeTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
+            {/* 4 KPI compacts */}
+            <Reveal variant="up">{renderKpiGrid()}</Reveal>
+
             {nextSession ? (
-              <div className="bg-white rounded-3xl border border-[#0E7C86]/35 overflow-hidden shadow-sm">
-                <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
-                <div className="p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-[#0E7C86] text-white">
-                        Prochaine séance
-                      </span>
-                      <span className="text-xs font-bold text-[#0A6B74]">
-                        {new Date(nextSession.scheduled_at).toLocaleDateString('fr-FR', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-
-                    <h3 className="font-display text-lg sm:text-xl font-bold text-[#12355B]">
-                      {nextSession.title}
-                    </h3>
-
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                      <span className="font-bold text-[#12355B]">
-                        Élève : {nextSession.pairing_details?.student_details?.first_name}{' '}
-                        {nextSession.pairing_details?.student_details?.last_name}
-                      </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#EAF7F8] text-[#0A6B74] border border-[#0E7C86]/25 font-semibold">
-                        {nextSession.pairing_details?.subject_details?.name}
-                      </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="flex items-center gap-1">
-                        {nextSession.mode === 'REMOTE' ? (
-                          <Video className="w-3.5 h-3.5 text-[#0E7C86]" />
-                        ) : (
-                          <MapPin className="w-3.5 h-3.5 text-[#0E7C86]" />
-                        )}
-                        {nextSession.location_or_link || 'WhatsApp / Visio'}
-                      </span>
-                    </div>
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#0A6B74] text-white">
+                      Prochaine séance
+                    </span>
+                    <span className="text-xs font-semibold text-[#0A6B74]">
+                      {new Date(nextSession.scheduled_at).toLocaleDateString('fr-FR', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    {nextSession.pairing_details && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPairingForNotes(nextSession.pairing_details!)}
-                          className="px-3.5 py-2 rounded-xl bg-[#EAF7F8] hover:bg-[#d8f1f3] border border-[#0E7C86]/25 text-[#0A6B74] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Carnet de liaison</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPairingForObjectives(nextSession.pairing_details!)}
-                          className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-[#12355B] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Target className="w-3.5 h-3.5 text-[#0E7C86]" />
-                          <span>Objectifs</span>
-                        </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('sessions')}
-                      className="px-4 py-2 rounded-xl bg-[#12355B] hover:bg-[#1B497A] text-white text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                  <h3 className="font-display text-lg font-bold text-[#111827] truncate" title={nextSession.title}>
+                    {nextSession.title}
+                  </h3>
+
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#4B5563]">
+                    <span className="font-semibold text-[#111827]">
+                      Élève : {nextSession.pairing_details?.student_details?.first_name}{' '}
+                      {nextSession.pairing_details?.student_details?.last_name}
+                    </span>
+                    <span aria-hidden="true">&bull;</span>
+                    <span className="px-2 py-0.5 rounded-md bg-[#F5F5F7] text-[#111827] border border-[#E5E7EB] font-semibold">
+                      {nextSession.pairing_details?.subject_details?.name}
+                    </span>
+                    <span aria-hidden="true">&bull;</span>
+                    <span
+                      className="inline-flex items-center gap-1 max-w-[240px] truncate"
+                      title={nextSession.location_or_link || 'WhatsApp / Visio'}
                     >
-                      <span>Gérer mes séances</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                      {nextSession.mode === 'REMOTE' ? (
+                        <Video className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                      ) : (
+                        <MapPin className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                      )}
+                      <span className="truncate">{nextSession.location_or_link || 'WhatsApp / Visio'}</span>
+                    </span>
                   </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {nextSession.pairing_details && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPairingForNotes(nextSession.pairing_details!)}
+                        className="px-3.5 py-2 rounded-xl bg-[#F5F5F7] hover:bg-[#E5E7EB]/60 border border-[#E5E7EB] text-[#111827] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-[#0A6B74]" />
+                        <span>Carnet de liaison</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPairingForObjectives(nextSession.pairing_details!)}
+                        className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#F5F5F7] border border-[#E5E7EB] text-[#111827] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Target className="w-3.5 h-3.5 text-[#0A6B74]" />
+                        <span>Objectifs</span>
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('sessions')}
+                    className="px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Gérer mes séances</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ) : (
-              <div className="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#EAF7F8] border border-[#0E7C86]/25 text-[#0E7C86] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#F5F5F7] border border-[#E5E7EB] text-[#0A6B74] flex items-center justify-center shrink-0">
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-display font-bold text-sm text-[#12355B]">Aucune séance à venir planifiée</h3>
-                    <p className="text-xs text-slate-600">
+                    <h3 className="font-display font-bold text-sm text-[#111827]">Aucune séance à venir planifiée</h3>
+                    <p className="text-xs text-[#4B5563]">
                       {pairings.length > 0
                         ? 'Planifiez votre prochain cours avec votre élève pour maintenir le rythme hebdomadaire.'
                         : 'Dès qu’un élève vous sera attribué par la coordination, vous pourrez planifier vos séances ici.'}
@@ -744,7 +757,7 @@ export const VolunteerDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowScheduleModal(true)}
-                    className="px-4 py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+                    className="px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
                   >
                     + Planifier une séance
                   </button>
@@ -752,18 +765,18 @@ export const VolunteerDashboard: React.FC = () => {
               </div>
             )}
 
-            {/* Mes Élèves Actifs (Aperçu rapide) */}
-            <div className="space-y-4">
+            {/* Mes Élèves Actifs (Cartes élève) */}
+            <div className="space-y-3.5">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-base sm:text-lg font-bold text-[#12355B] flex items-center gap-2">
-                  <GraduationCap className="w-5 h-5 text-[#0E7C86]" />
+                <h2 className="font-display text-base sm:text-lg font-bold text-[#111827] flex items-center gap-2">
+                  <GraduationCap className="w-5 h-5 text-[#0A6B74]" />
                   <span>Mes Élèves Accompagnés ({pairings.length})</span>
                 </h2>
                 {pairings.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('students')}
-                    className="text-xs font-bold text-[#0A6B74] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[#0A6B74] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <span>Voir tout</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -772,23 +785,23 @@ export const VolunteerDashboard: React.FC = () => {
               </div>
 
               {pairings.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-4 shadow-2xs">
-                  <HeartHandshake className="w-10 h-10 text-slate-300 mx-auto" />
-                  <h3 className="font-bold text-[#12355B] text-sm">En attente de mise en relation</h3>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                <div className="bg-white rounded-2xl border border-[#E5E7EB] p-8 text-center space-y-3">
+                  <HeartHandshake className="w-9 h-9 text-[#9CA3AF] mx-auto" />
+                  <h3 className="font-bold text-[#111827] text-sm">En attente de mise en relation</h3>
+                  <p className="text-xs text-[#4B5563] max-w-md mx-auto">
                     Votre profil bénévole est en cours d&apos;évaluation ou d&apos;appariement avec un élève dans vos matières.
                   </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     <Link
                       to="/missions"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs shadow-xs transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors"
                     >
                       <span>Voir les missions ouvertes</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </Link>
                     <Link
                       to="/configurer-profil"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-200 hover:bg-slate-50 text-[#12355B] font-bold text-xs transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#E5E7EB] hover:bg-[#F5F5F7] text-[#111827] font-semibold text-xs transition-colors"
                     >
                       <span>Modifier mon profil mentor</span>
                     </Link>
@@ -796,80 +809,88 @@ export const VolunteerDashboard: React.FC = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {pairings.map((p) => (
-                    <div
-                      key={p.id}
-                      className="bg-white rounded-3xl border border-slate-200 p-5 shadow-2xs hover:shadow-md transition-shadow space-y-4"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-12 h-12 rounded-2xl bg-[#12355B] text-[#FFB627] flex items-center justify-center font-extrabold text-base shrink-0">
-                            {p.student_details?.first_name?.[0] || 'E'}
+                  {pairings.map((p) => {
+                    const locLabel = `${p.student_details?.city || 'Ville non précisée'}${
+                      p.student_details?.island_display ? `, ${p.student_details.island_display}` : ''
+                    }`;
+                    return (
+                      <div
+                        key={p.id}
+                        className="bg-white rounded-2xl border border-[#E5E7EB] p-5 space-y-4 hover:border-[#D1D5DB] transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] flex items-center justify-center font-bold text-base shrink-0">
+                              {p.student_details?.first_name?.[0] || 'E'}
+                            </div>
+                            <div className="min-w-0">
+                              <h3
+                                className="font-display font-bold text-base text-[#111827] truncate"
+                                title={`${p.student_details?.first_name || ''} ${p.student_details?.last_name || ''}`.trim()}
+                              >
+                                {p.student_details?.first_name} {p.student_details?.last_name}
+                              </h3>
+                              <p className="text-xs text-[#0A6B74] font-mono truncate" title={`${p.student_details?.anonymous_code || ''} • ${p.student_details?.grade || ''}`}>
+                                {p.student_details?.anonymous_code} &bull; {p.student_details?.grade} ({p.student_details?.school_level_display || p.student_details?.school_level})
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <h3 className="font-display font-bold text-base text-[#12355B] leading-snug">
-                              {p.student_details?.first_name} {p.student_details?.last_name}
-                            </h3>
-                            <p className="text-xs text-[#0A6B74] font-mono">
-                              {p.student_details?.anonymous_code} • {p.student_details?.grade} ({p.student_details?.school_level_display || p.student_details?.school_level})
-                            </p>
+
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] shrink-0">
+                            {p.subject_details?.name}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#4B5563] bg-[#F5F5F7] p-3 rounded-xl border border-[#E5E7EB]">
+                          <div className="flex items-center gap-1.5 min-w-0" title={locLabel}>
+                            <MapPin className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                            <span className="truncate">{locLabel}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 min-w-0" title={`Rythme : ${p.weekly_frequency}`}>
+                            <Clock className="w-3.5 h-3.5 text-[#4B5563] shrink-0" />
+                            <span className="truncate">Rythme : {p.weekly_frequency}</span>
                           </div>
                         </div>
 
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EAF7F8] text-[#0A6B74] border border-[#0E7C86]/25 shrink-0">
-                          {p.subject_details?.name}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-[#F7FAFC] p-3 rounded-2xl border border-slate-200/80">
-                        <div className="flex items-center gap-1.5 truncate">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">{p.student_details?.city}, {p.student_details?.island_display}</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPairingForNotes(p)}
+                            className="py-2 px-3 rounded-xl bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" />
+                            <span>Carnet de liaison</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPairingForObjectives(p)}
+                            className="py-2 px-3 rounded-xl bg-white hover:bg-[#F5F5F7] text-[#111827] font-semibold text-xs border border-[#E5E7EB] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Target className="w-3.5 h-3.5 text-[#0A6B74]" />
+                            <span>Objectifs</span>
+                          </button>
                         </div>
-                        <div className="flex items-center gap-1.5 truncate">
-                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="truncate">Rythme : {p.weekly_frequency}</span>
-                        </div>
                       </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPairingForNotes(p)}
-                          className="py-2 px-3 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Carnet de liaison</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPairingForObjectives(p)}
-                          className="py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-[#12355B] font-bold text-xs border border-slate-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <Target className="w-3.5 h-3.5 text-[#0E7C86]" />
-                          <span>Objectifs</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
 
-            {/* Raccourcis professionnels */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            {/* 3 raccourcis bas */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('certificate')}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0E7C86] shadow-2xs hover:shadow-md cursor-pointer transition-all space-y-2 text-left group"
+                className="bg-white rounded-2xl p-5 border border-[#E5E7EB] hover:border-[#0A6B74] cursor-pointer transition-colors space-y-2 text-left group"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#EAF7F8] border border-[#0E7C86]/20 text-[#0E7C86] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#065F46] flex items-center justify-center">
                   <Award className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-sm text-[#12355B] group-hover:text-[#0A6B74] transition-colors">
+                <h4 className="font-bold text-sm text-[#111827] group-hover:text-[#0A6B74] transition-colors">
                   Attestation d&apos;Engagement Bénévole
                 </h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#4B5563]">
                   Générez et téléchargez votre justificatif officiel d&apos;heures de tutorat pour votre CV ou université.
                 </p>
               </button>
@@ -877,15 +898,15 @@ export const VolunteerDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('toolkit')}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0E7C86] shadow-2xs hover:shadow-md cursor-pointer transition-all space-y-2 text-left group"
+                className="bg-white rounded-2xl p-5 border border-[#E5E7EB] hover:border-[#0A6B74] cursor-pointer transition-colors space-y-2 text-left group"
               >
-                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-[#C97A00] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] flex items-center justify-center">
                   <BookMarked className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-sm text-[#12355B] group-hover:text-[#0A6B74] transition-colors">
+                <h4 className="font-bold text-sm text-[#111827] group-hover:text-[#0A6B74] transition-colors">
                   Boîte à Outils &amp; Méthodologie
                 </h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#4B5563]">
                   Accédez aux fiches méthodologiques, structure de séance et cadre de protection des mineurs.
                 </p>
               </button>
@@ -893,15 +914,15 @@ export const VolunteerDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('sessions')}
-                className="bg-white rounded-2xl p-5 border border-slate-200 hover:border-[#0E7C86] shadow-2xs hover:shadow-md cursor-pointer transition-all space-y-2 text-left group"
+                className="bg-white rounded-2xl p-5 border border-[#E5E7EB] hover:border-[#0A6B74] cursor-pointer transition-colors space-y-2 text-left group"
               >
-                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-200 text-[#12355B] flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] flex items-center justify-center">
                   <FileText className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-sm text-[#12355B] group-hover:text-[#0A6B74] transition-colors">
+                <h4 className="font-bold text-sm text-[#111827] group-hover:text-[#0A6B74] transition-colors">
                   Historique des Comptes Rendus
                 </h4>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-[#4B5563]">
                   Consultez l&apos;historique complet des notions travaillées et des bilans d&apos;assimilation des élèves.
                 </p>
               </button>
@@ -913,127 +934,191 @@ export const VolunteerDashboard: React.FC = () => {
         {/* ONGLET 2 : MES ÉLÈVES & BINÔMES DÉTAILLÉS                      */}
         {/* ══════════════════════════════════════════════════════════════ */}
         {activeTab === 'students' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-[#12355B]">
+                <h2 className="font-display text-lg font-bold text-[#111827]">
                   Élèves &amp; Binômes sous ma responsabilité ({pairings.length})
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-600">
-                  Accompagnement pédagogique individuel, suivi du carnet de liaison et atteinte des objectifs.
+                <p className="text-xs sm:text-sm text-[#4B5563]">
+                  Accompagnement individuel, localisation complète et synthèse de la dernière séance et du prochain objectif.
                 </p>
               </div>
 
-              {pairings.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowScheduleModal(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
-                >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>Programmer une séance</span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {user?.can_register_families && (
+                  <button
+                    type="button"
+                    onClick={() => setShowIntakeModal(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#F5F5F7] border border-[#E5E7EB] text-[#111827] text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <PlusCircle className="w-4 h-4 text-[#0A6B74]" />
+                    <span>Nouvelle inscription</span>
+                  </button>
+                )}
+                {pairings.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowScheduleModal(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors cursor-pointer"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    <span>Programmer une séance</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {pairings.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3 shadow-2xs">
-                <HeartHandshake className="w-10 h-10 text-slate-300 mx-auto" />
-                <h3 className="font-bold text-[#12355B] text-sm">
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-10 text-center space-y-3">
+                <HeartHandshake className="w-9 h-9 text-[#9CA3AF] mx-auto" />
+                <h3 className="font-bold text-[#111827] text-sm">
                   Aucun élève attribué pour le moment
                 </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                <p className="text-xs text-[#4B5563] max-w-md mx-auto">
                   Dès qu&apos;un élève nécessitant un soutien dans vos matières est validé par notre coordinateur, il apparaîtra ici.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-4">
                 {pairings.map((p) => {
-                  const studentSessions = sessions.filter((s) => s.pairing === p.id);
-                  const completedCount = studentSessions.filter((s) => s.status === 'COMPLETED').length;
+                  const studentSessions = sessions
+                    .filter((s) => s.pairing === p.id)
+                    .sort((a, b) => new Date(b.scheduled_at).getTime() - new Date(a.scheduled_at).getTime());
+                  const completedSessions = studentSessions.filter((s) => s.status === 'COMPLETED');
+                  const completedCount = completedSessions.length;
+                  const lastSession = completedSessions[0] || studentSessions[0] || null;
+                  const nextPlannedSession = studentSessions
+                    .filter((s) => s.status === 'SCHEDULED' && new Date(s.scheduled_at) >= new Date())
+                    .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())[0] || null;
+                  const fullLocality = `${p.student_details?.city || 'Ville non précisée'}${
+                    p.student_details?.island_display ? `, ${p.student_details.island_display}` : ''
+                  }`;
+                  const objectiveSummary =
+                    p.general_goals ||
+                    lastSession?.report?.next_steps ||
+                    (nextPlannedSession ? `Préparer : ${nextPlannedSession.title}` : 'Définir le prochain objectif pédagogique');
 
                   return (
-                    <div
+                    <article
                       key={p.id}
-                      className="bg-white rounded-3xl border border-slate-200 shadow-2xs p-5 sm:p-6 space-y-4 hover:shadow-md transition-shadow"
+                      className="bg-white rounded-2xl border border-[#E5E7EB] p-5 sm:p-6 hover:border-[#D1D5DB] transition-colors"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="w-12 h-12 rounded-2xl bg-[#12355B] text-[#FFB627] font-extrabold flex items-center justify-center text-lg shrink-0">
-                            {p.student_details?.first_name?.[0] || 'E'}
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        {/* Colonne principale élève & localité sans troncature */}
+                        <div className="lg:col-span-7 space-y-4">
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] font-bold flex items-center justify-center text-lg shrink-0">
+                                {p.student_details?.first_name?.[0] || 'E'}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h3 className="font-display font-bold text-base text-[#111827]">
+                                    {p.student_details?.first_name} {p.student_details?.last_name}
+                                  </h3>
+                                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+                                    {p.status_display}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#4B5563] font-mono mt-0.5">
+                                  Dossier : <span className="font-bold text-[#0A6B74]">{p.student_details?.anonymous_code}</span>
+                                </p>
+                              </div>
+                            </div>
+
+                            <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#F5F5F7] text-[#111827] border border-[#E5E7EB]">
+                              {p.subject_details?.name}
+                            </span>
                           </div>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-display font-bold text-base text-[#12355B]">
-                                {p.student_details?.first_name} {p.student_details?.last_name}
-                              </h3>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                {p.status_display}
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#4B5563] bg-[#F5F5F7] p-3.5 rounded-xl border border-[#E5E7EB]">
+                            <div>
+                              <span className="text-[10px] font-bold text-[#4B5563] block uppercase">Niveau &amp; Classe</span>
+                              <span className="font-semibold text-[#111827]">
+                                {p.student_details?.grade} ({p.student_details?.school_level_display || p.student_details?.school_level})
                               </span>
                             </div>
-                            <p className="text-xs text-slate-500 font-mono mt-0.5">
-                              Identifiant dossier : <span className="font-bold text-[#0A6B74]">{p.student_details?.anonymous_code}</span>
-                            </p>
+                            <div>
+                              <span className="text-[10px] font-bold text-[#4B5563] block uppercase">Localité complète</span>
+                              <span className="font-semibold text-[#111827] break-words">
+                                {fullLocality}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-[10px] font-bold text-[#4B5563] block uppercase">Rythme &amp; Volume</span>
+                              <span className="font-semibold text-[#111827]">
+                                {p.weekly_frequency} &bull; {completedCount} séance{completedCount > 1 ? 's' : ''}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPairingForNotes(p)}
+                              className="px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              <span>Carnet de liaison</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedPairingForObjectives(p)}
+                              className="px-4 py-2 rounded-full bg-white hover:bg-[#F5F5F7] text-[#111827] font-semibold text-xs border border-[#E5E7EB] transition-colors flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Target className="w-3.5 h-3.5 text-[#0A6B74]" />
+                              <span>Objectifs d&apos;apprentissage</span>
+                            </button>
                           </div>
                         </div>
 
-                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#EAF7F8] text-[#0A6B74] border border-[#0E7C86]/25">
-                          {p.subject_details?.name}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-slate-700 bg-[#F7FAFC] p-3.5 rounded-2xl border border-slate-200/80">
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase">Niveau &amp; Classe</span>
-                          <span className="font-bold text-[#12355B]">{p.student_details?.grade} ({p.student_details?.school_level_display || p.student_details?.school_level})</span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase">Localité</span>
-                          <span className="font-bold text-[#12355B] truncate block">
-                            {p.student_details?.city}, {p.student_details?.island_display}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] font-bold text-slate-500 block uppercase">Rythme fixé</span>
-                          <span className="font-bold text-[#12355B]">{p.weekly_frequency}</span>
-                        </div>
-                      </div>
-
-                      {p.general_goals && (
-                        <div className="text-xs space-y-1">
-                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                            Objectif global prioritaire :
-                          </span>
-                          <p className="text-[#12355B] bg-[#EAF7F8] p-3 rounded-xl border border-[#0E7C86]/20 italic text-xs leading-relaxed">
-                            « {p.general_goals} »
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-slate-100">
-                        <span>Séances réalisées pour ce binôme :</span>
-                        <span className="font-extrabold text-[#12355B]">{completedCount} séance{completedCount > 1 ? 's' : ''}</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPairingForNotes(p)}
-                          className="py-2.5 px-3 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                        {/* Résumé latéral compact : Dernière séance / Prochain objectif */}
+                        <aside
+                          aria-label="Synthèse dernière séance et prochain objectif"
+                          className="lg:col-span-5 bg-[#F5F5F7] rounded-xl border border-[#E5E7EB] p-4 space-y-3"
                         >
-                          <MessageSquare className="w-3.5 h-3.5" />
-                          <span>Carnet de liaison</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPairingForObjectives(p)}
-                          className="py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-[#12355B] font-bold text-xs border border-slate-300 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <Target className="w-3.5 h-3.5 text-[#0E7C86]" />
-                          <span>Objectifs</span>
-                        </button>
+                          <div className="space-y-1">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563] flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-[#0A6B74]" />
+                              Dernière séance
+                            </span>
+                            {lastSession ? (
+                              <div className="bg-white rounded-lg border border-[#E5E7EB] px-3 py-2 space-y-0.5">
+                                <div className="text-xs font-semibold text-[#111827] truncate" title={lastSession.title}>
+                                  {lastSession.title}
+                                </div>
+                                <div className="text-[11px] text-[#4B5563]">
+                                  {new Date(lastSession.scheduled_at).toLocaleDateString('fr-FR', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })}{' '}
+                                  &bull; {lastSession.status_display}
+                                </div>
+                              </div>
+                            ) : (
+                              <p className="text-xs text-[#4B5563] bg-white rounded-lg border border-[#E5E7EB] px-3 py-2">
+                                Aucune séance enregistrée pour ce binôme.
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="space-y-1">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[#4B5563] flex items-center gap-1.5">
+                              <Target className="w-3.5 h-3.5 text-[#0A6B74]" />
+                              Prochain objectif
+                            </span>
+                            <p
+                              className="text-xs text-[#111827] bg-white rounded-lg border border-[#E5E7EB] px-3 py-2 leading-relaxed line-clamp-2"
+                              title={objectiveSummary}
+                            >
+                              {objectiveSummary}
+                            </p>
+                          </div>
+                        </aside>
                       </div>
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -1045,17 +1130,53 @@ export const VolunteerDashboard: React.FC = () => {
         {/* ONGLET 3 : SÉANCES & AGENDA DÉTAILLÉ                           */}
         {/* ══════════════════════════════════════════════════════════════ */}
         {activeTab === 'sessions' && (
-          <div className="space-y-5">
-            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+          <div className="space-y-4">
+            {/* 4 KPI repliables / compacts au-dessus des filtres */}
+            <div className="bg-[#F5F5F7] border border-[#E5E7EB] rounded-2xl p-3 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4B5563]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#111827]">
+                    <BarChart3 className="w-3.5 h-3.5 text-[#0A6B74]" />
+                    Repères :
+                  </span>
+                  <span>
+                    <strong className="text-[#0A6B74]">{stats.totalHoursFormatted}</strong> tutorat
+                  </span>
+                  <span>
+                    <strong className="text-[#111827]">{stats.completedCount}</strong> réalisée(s)
+                  </span>
+                  <span>
+                    <strong className="text-[#111827]">{stats.activePairingsCount}</strong> élève(s)
+                  </span>
+                  <span>
+                    <strong className="text-[#111827]">{stats.attendanceRate}%</strong> assiduité
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  aria-expanded={showSessionsKpi}
+                  onClick={() => setShowSessionsKpi((prev) => !prev)}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#E5E7EB] hover:border-[#0A6B74] text-[#111827] text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <span>{showSessionsKpi ? 'Masquer les cartes KPI' : 'Déplier les 4 KPI'}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showSessionsKpi ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+
+              {showSessionsKpi && renderKpiGrid(true)}
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border border-[#E5E7EB] space-y-3.5">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="relative flex-1 max-w-md">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#4B5563] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Rechercher par élève ou sujet de séance..."
                     value={sessionSearch}
                     onChange={(e) => setSessionSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 border border-slate-300 bg-white rounded-xl text-xs sm:text-sm text-[#12355B] placeholder:text-slate-400 focus:border-[#0E7C86] focus:outline-none"
+                    className="w-full pl-9 pr-4 py-2 border border-[#E5E7EB] bg-white rounded-xl text-xs sm:text-sm text-[#111827] placeholder:text-[#6B7280] focus:border-[#0A6B74] focus:outline-none"
                   />
                 </div>
 
@@ -1064,7 +1185,7 @@ export const VolunteerDashboard: React.FC = () => {
                     <select
                       value={sessionPairingFilter}
                       onChange={(e) => setSessionPairingFilter(e.target.value === 'ALL' ? 'ALL' : Number(e.target.value))}
-                      className="text-xs py-2 px-3 border border-slate-300 rounded-xl bg-white text-[#12355B] focus:outline-none focus:border-[#0E7C86]"
+                      className="text-xs py-2 px-3 border border-[#E5E7EB] rounded-xl bg-white text-[#111827] focus:outline-none focus:border-[#0A6B74]"
                     >
                       <option value="ALL">Tous les élèves</option>
                       {pairings.map((p) => (
@@ -1078,7 +1199,7 @@ export const VolunteerDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowScheduleModal(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-xs transition-colors shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer"
                   >
                     <PlusCircle className="w-4 h-4" />
                     <span>Nouvelle séance</span>
@@ -1086,17 +1207,17 @@ export const VolunteerDashboard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F5F5F7] border border-[#E5E7EB] rounded-xl w-fit max-w-full">
                 {[
                   { key: 'ALL', label: 'Toutes les séances' },
-                  { key: 'SCHEDULED', label: 'À venir / Planifiées' },
+                  { key: 'SCHEDULED', label: 'À venir' },
                   {
                     key: 'NEEDS_REPORT',
-                    label: 'En attente de compte rendu',
+                    label: 'CR attendu',
                     count: stats.pendingReportsCount,
                   },
-                  { key: 'COMPLETED', label: 'Terminées & Validées' },
-                  { key: 'CANCELLED', label: 'Annulées / Absences' },
+                  { key: 'COMPLETED', label: 'Terminées' },
+                  { key: 'CANCELLED', label: 'Annulées' },
                 ].map((st) => {
                   const active = sessionStatusFilter === st.key;
                   return (
@@ -1104,15 +1225,15 @@ export const VolunteerDashboard: React.FC = () => {
                       key={st.key}
                       type="button"
                       onClick={() => setSessionStatusFilter(st.key as any)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shrink-0 flex items-center gap-1.5 cursor-pointer ${
                         active
-                          ? 'bg-[#12355B] text-white shadow-xs'
-                          : 'bg-[#F7FAFC] text-slate-600 hover:text-[#12355B] hover:bg-slate-100 border border-slate-200'
+                          ? 'bg-white text-[#111827] border border-[#E5E7EB] shadow-2xs'
+                          : 'text-[#4B5563] hover:text-[#111827]'
                       }`}
                     >
                       <span>{st.label}</span>
                       {st.count !== undefined && st.count > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#FFB627] text-[#12355B] font-extrabold">
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] font-bold">
                           {st.count}
                         </span>
                       )}
@@ -1123,95 +1244,125 @@ export const VolunteerDashboard: React.FC = () => {
             </div>
 
             {filteredSessions.length === 0 ? (
-              <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center text-xs sm:text-sm text-slate-500 space-y-2 shadow-2xs">
-                <Calendar className="w-8 h-8 text-slate-300 mx-auto" />
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] p-10 text-center text-xs sm:text-sm text-[#4B5563] space-y-2">
+                <Calendar className="w-8 h-8 text-[#9CA3AF] mx-auto" />
                 <p>Aucune séance ne correspond aux critères de recherche sélectionnés.</p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="bg-white rounded-2xl border border-[#E5E7EB] overflow-hidden divide-y divide-[#E5E7EB]">
+                {/* En-tête de colonnes alignées sur desktop */}
+                <div className="hidden md:grid md:grid-cols-12 gap-3 px-5 py-2.5 bg-[#F5F5F7] text-[11px] font-bold uppercase tracking-wider text-[#4B5563]">
+                  <div className="md:col-span-2">Date &amp; Heure</div>
+                  <div className="md:col-span-4">Séance &amp; Matière</div>
+                  <div className="md:col-span-2">Élève</div>
+                  <div className="md:col-span-2">Canal / Lieu</div>
+                  <div className="md:col-span-2 text-right">Action</div>
+                </div>
+
                 {filteredSessions.map((s) => {
                   const isPast = new Date(s.scheduled_at) < new Date();
                   const needsReport = isPast && s.status === 'SCHEDULED' && !s.report;
+                  const studentFullName = `${s.pairing_details?.student_details?.first_name || ''} ${s.pairing_details?.student_details?.last_name || ''}`.trim();
+                  const channelLabel = s.location_or_link || (s.mode === 'REMOTE' ? 'Visio WhatsApp' : 'Présentiel');
 
                   return (
                     <div
                       key={s.id}
-                      className={`rounded-2xl p-4 sm:p-5 border transition-all shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4 ${
-                        needsReport
-                          ? 'border-amber-300 bg-amber-50/70'
-                          : 'bg-white border-slate-200 hover:border-[#0E7C86]/40'
+                      className={`px-4 sm:px-5 py-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center transition-colors ${
+                        needsReport ? 'bg-[#FFFBEB]/60' : 'hover:bg-[#F5F5F7]/50'
                       }`}
                     >
-                      <div className="flex items-start gap-3.5">
-                        <div className="w-11 h-11 rounded-xl bg-[#F7FAFC] text-[#12355B] flex flex-col items-center justify-center shrink-0 border border-slate-200">
-                          <span className="text-[10px] uppercase font-bold text-[#0A6B74] leading-none">
+                      {/* Colonne Date */}
+                      <div className="md:col-span-2 flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#F5F5F7] text-[#111827] flex flex-col items-center justify-center shrink-0 border border-[#E5E7EB]">
+                          <span className="text-[9px] uppercase font-bold text-[#0A6B74] leading-none">
                             {new Date(s.scheduled_at).toLocaleDateString('fr-FR', { month: 'short' })}
                           </span>
-                          <span className="text-base font-extrabold text-[#12355B] leading-tight">
+                          <span className="text-sm font-bold text-[#111827] leading-tight">
                             {new Date(s.scheduled_at).getDate()}
                           </span>
                         </div>
-
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h4 className="font-bold text-sm text-[#12355B]">{s.title}</h4>
-                            <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                                s.status === 'COMPLETED'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : s.status === 'CANCELLED'
-                                    ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                    : needsReport
-                                      ? 'bg-amber-100 text-amber-900 border-amber-300 font-extrabold'
-                                      : 'bg-[#EAF7F8] text-[#0A6B74] border-[#0E7C86]/25'
-                              }`}
-                            >
-                              {needsReport ? 'Compte rendu requis' : s.status_display}
-                            </span>
+                        <div className="text-xs text-[#4B5563] min-w-0">
+                          <div className="font-semibold text-[#111827]">
+                            {new Date(s.scheduled_at).toLocaleTimeString('fr-FR', {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
                           </div>
-
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                            <span className="font-semibold text-[#12355B]">
-                              {s.pairing_details?.student_details?.first_name} {s.pairing_details?.student_details?.last_name}
-                            </span>
-                            <span className="text-slate-300">•</span>
-                            <span>{s.pairing_details?.subject_details?.name}</span>
-                            <span className="text-slate-300">•</span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3 text-slate-400" />
-                              {new Date(s.scheduled_at).toLocaleTimeString('fr-FR', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}{' '}
-                              ({s.duration_minutes} min)
-                            </span>
-                            <span className="text-slate-300">•</span>
-                            <span className="text-slate-700">{s.location_or_link || 'Visio WhatsApp'}</span>
-                          </div>
-
-                          {s.cancellation_reason && (
-                            <p className="text-[11px] text-[#D95338] italic">
-                              Motif : {s.cancellation_reason}
-                            </p>
-                          )}
+                          <div className="text-[11px]">{s.duration_minutes} min</div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 sm:self-end md:self-center shrink-0">
+                      {/* Colonne Séance, Matière & Statut */}
+                      <div className="md:col-span-4 min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <h4 className="font-semibold text-sm text-[#111827] truncate max-w-full" title={s.title}>
+                            {s.title}
+                          </h4>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded-md bg-[#F5F5F7] text-[#111827] border border-[#E5E7EB] text-[11px] font-medium">
+                            {s.pairing_details?.subject_details?.name || 'Matière'}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                              s.status === 'COMPLETED'
+                                ? 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                                : s.status === 'CANCELLED'
+                                  ? 'bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]'
+                                  : needsReport
+                                    ? 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'
+                                    : 'bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]'
+                            }`}
+                          >
+                            {needsReport ? 'Compte rendu requis' : s.status_display}
+                          </span>
+                        </div>
+                        {s.cancellation_reason && (
+                          <p className="text-[11px] text-[#991B1B] truncate" title={s.cancellation_reason}>
+                            Motif : {s.cancellation_reason}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Colonne Élève */}
+                      <div className="md:col-span-2 min-w-0">
+                        <span className="text-xs font-semibold text-[#111827] block truncate" title={studentFullName}>
+                          {studentFullName || 'Élève'}
+                        </span>
+                      </div>
+
+                      {/* Colonne Canal */}
+                      <div className="md:col-span-2 min-w-0">
+                        <span
+                          className="inline-flex items-center gap-1 text-xs text-[#4B5563] max-w-full truncate"
+                          title={channelLabel}
+                        >
+                          {s.mode === 'REMOTE' ? (
+                            <Video className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                          ) : (
+                            <MapPin className="w-3.5 h-3.5 text-[#0A6B74] shrink-0" />
+                          )}
+                          <span className="truncate">{channelLabel}</span>
+                        </span>
+                      </div>
+
+                      {/* Colonne Action */}
+                      <div className="md:col-span-2 flex md:justify-end">
                         {s.report ? (
                           <button
                             type="button"
                             onClick={() => setViewingReportSession(s)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F7FAFC] hover:bg-slate-100 border border-slate-300 text-[#12355B] text-xs font-bold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-[#F5F5F7] border border-[#E5E7EB] text-[#111827] text-xs font-semibold transition-colors cursor-pointer"
                           >
-                            <FileText className="w-3.5 h-3.5 text-[#0E7C86]" />
+                            <FileText className="w-3.5 h-3.5 text-[#0A6B74]" />
                             <span>Voir le bilan</span>
                           </button>
                         ) : needsReport ? (
                           <button
                             type="button"
                             onClick={() => setReportingSession(s)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold transition-colors cursor-pointer"
                           >
                             <FileCheck className="w-3.5 h-3.5" />
                             <span>Remplir le CR</span>
@@ -1220,7 +1371,7 @@ export const VolunteerDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setCancellingSession(s)}
-                            className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-[#D95338] hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+                            className="px-3 py-1.5 rounded-full text-xs font-semibold text-[#4B5563] hover:text-[#991B1B] hover:bg-[#FEF2F2] border border-[#E5E7EB] hover:border-[#FECACA] transition-colors cursor-pointer"
                           >
                             Modifier / Annuler
                           </button>
@@ -1361,7 +1512,7 @@ export const VolunteerDashboard: React.FC = () => {
                       setDownloadingCertificatePdf(false);
                     }
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#12355B] hover:bg-[#1B497A] disabled:opacity-60 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] disabled:opacity-60 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
                   <span>{downloadingCertificatePdf ? 'Génération...' : 'Télécharger en PDF'}</span>
@@ -1462,7 +1613,7 @@ export const VolunteerDashboard: React.FC = () => {
 
       {/* MODAL 1 : SAISIE DU COMPTE RENDU (F08) */}
       {reportingSession && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white border border-slate-200 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 space-y-5">
@@ -1708,7 +1859,7 @@ export const VolunteerDashboard: React.FC = () => {
 
       {/* MODAL 2 : CONSULTATION DU COMPTE RENDU */}
       {viewingReportSession && viewingReportSession.report && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white border border-slate-200 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 space-y-4 text-xs">
@@ -1830,7 +1981,7 @@ export const VolunteerDashboard: React.FC = () => {
 
       {/* MODAL 3 : PLANIFIER UNE SÉANCE (F07) */}
       {showScheduleModal && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white border border-slate-200 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 space-y-5">
@@ -1954,7 +2105,7 @@ export const VolunteerDashboard: React.FC = () => {
 
       {/* MODAL 4 : ANNULER / REPORTER UNE SÉANCE */}
       {cancellingSession && (
-        <div className="fixed inset-0 z-50 bg-[#12355B]/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#111827]/30 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="jm-hero-scale bg-white border border-slate-200 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
             <div className="h-1 w-full jm-logo-bar" aria-hidden="true" />
             <div className="p-6 space-y-4 text-xs">
