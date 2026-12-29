@@ -649,36 +649,41 @@ export const HomePage: React.FC = () => {
           </Reveal>
 
           {/* Grille responsive des chiffres clés : 1 col (<360px) -> 2x2 sur mobile/tablette/desktop */}
-          <div className="lg:col-span-7 min-w-0 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3.5 sm:gap-5">
+          <div
+            className="lg:col-span-7 min-w-0 grid grid-cols-1 min-[360px]:grid-cols-2 gap-3.5 sm:gap-5 items-stretch"
+            style={{ colorScheme: 'light' }}
+          >
             {displayedMetrics.map((m, idx) => {
               const style = metricStyles[idx % metricStyles.length];
               const Icon = getMetricIcon(m.icon, idx);
               const displayValue = formatStatValue(m.value);
               const indexLabel = String(idx + 1).padStart(2, '0');
               return (
-                <Reveal key={m.id} delay={idx * 60}>
-                  <article className="jm-apple-card p-4 sm:p-6 hover:opacity-95 transition-all h-full flex flex-col justify-between gap-3 sm:gap-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-5 h-0.5 rounded-full ${style.accentBar}`} aria-hidden="true" />
-                        <span className="font-mono text-[11px] font-semibold text-slate-400">
-                          {indexLabel}
-                        </span>
+                <Reveal key={m.id} delay={idx * 60} className="h-full">
+                  <article className="h-full bg-white text-[#1D1D1F] rounded-[20px] border border-[rgba(0,0,0,0.08)] shadow-none hover:-translate-y-0.5 hover:border-[rgba(0,0,0,0.14)] hover:shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition-all duration-200 p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
+                    <div className="space-y-3 sm:space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-5 h-0.5 rounded-full ${style.accentBar}`} aria-hidden="true" />
+                          <span className="font-sans tabular-nums text-[11px] font-semibold text-slate-500">
+                            {indexLabel}
+                          </span>
+                        </div>
+                        <Icon className={`w-4 h-4 shrink-0 ${style.accentText}`} aria-hidden="true" />
                       </div>
-                      <Icon className={`w-4 h-4 shrink-0 ${style.accentText}`} aria-hidden="true" />
-                    </div>
 
-                    <div className="space-y-1">
-                      <div className="font-serif text-3xl sm:text-4xl lg:text-[2.65rem] font-bold text-[#12355B] tracking-tight leading-none">
-                        <CountUpValue value={displayValue} />
+                      <div className="space-y-1.5">
+                        <div className="font-sans tabular-nums text-3xl sm:text-4xl lg:text-[2.65rem] font-bold text-[#12355B] tracking-[-0.03em] leading-none">
+                          <CountUpValue value={displayValue} />
+                        </div>
+                        <h3 className="text-xs sm:text-sm md:text-base font-bold text-[#12355B] leading-snug pt-0.5">
+                          {m.label}
+                        </h3>
                       </div>
-                      <h3 className="text-xs sm:text-sm md:text-base font-bold text-[#12355B] leading-snug pt-1">
-                        {m.label}
-                      </h3>
                     </div>
 
                     {m.description && (
-                      <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed border-t border-slate-100 pt-2.5">
+                      <p className="text-[11px] sm:text-xs text-[#4B5563] leading-relaxed border-t border-[rgba(0,0,0,0.06)] pt-3 min-[360px]:min-h-[2.75rem] sm:min-h-[3.25rem]">
                         {m.description}
                       </p>
                     )}
@@ -701,7 +706,7 @@ export const HomePage: React.FC = () => {
                 <img
                   src={siteSettings.director_photo || '/images/mentors-community.jpg'}
                   alt={siteSettings.director_name}
-                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover object-top border-2 border-[#FFB627] shadow-lg"
+                  className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover object-top border-2 border-[rgba(255,255,255,0.24)] shadow-[0_8px_24px_rgba(0,0,0,0.22)]"
                 />
                 <div className="space-y-1">
                   <p className="text-[11px] font-bold text-[#5EEAD4] uppercase tracking-[0.16em]">
@@ -716,12 +721,12 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-5 border-t border-white/15 pt-7 max-w-3xl mx-auto">
-                <h2 className="font-serif text-2xl sm:text-3xl lg:text-[2.15rem] font-semibold leading-snug text-white">
-                  « {siteSettings.director_quote} »
+              <div className="space-y-6 border-t border-white/10 pt-7 max-w-2xl mx-auto">
+                <h2 className="font-sans text-xl sm:text-2xl lg:text-[2rem] font-semibold tracking-[-0.02em] leading-snug text-white">
+                  {`«\u00A0${siteSettings.director_quote.trim().replace(/^«\s*|\s*»$/g, '')}\u00A0»`}
                 </h2>
 
-                <div className="space-y-3 text-sm sm:text-base text-slate-200 leading-relaxed">
+                <div className="space-y-3.5 max-w-2xl mx-auto text-center text-sm sm:text-base text-slate-200 leading-relaxed">
                   {siteSettings.director_message
                     .split(/\n{2,}/)
                     .map((p) => p.trim())
@@ -734,10 +739,10 @@ export const HomePage: React.FC = () => {
                 <div className="pt-2">
                   <Link
                     to="/a-propos"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#12355B] border border-white/25 text-xs font-bold transition-colors"
+                    className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#12355B] border border-white/25 hover:border-white text-xs sm:text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5EEAD4] focus-visible:ring-offset-2 focus-visible:ring-offset-[#12355B]"
                   >
                     <span>Notre histoire &amp; gouvernance</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
                   </Link>
                 </div>
               </div>

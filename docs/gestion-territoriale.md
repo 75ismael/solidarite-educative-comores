@@ -124,3 +124,19 @@ sudo systemctl reload nginx
 ./venv/bin/python backend/manage.py migrate accounts 0011
 ./venv/bin/python backend/manage.py migrate territories zero
 ```
+
+---
+
+## 6. Interfaces Frontend & Système de Design (Mode Clair Strict)
+
+- **Tokens globaux (`frontend/src/index.css`)** : verrouillage de `:root` en `color-scheme: light` (`--navbar-height: 74px`, `--jm-bg`, `--jm-surface`, `--jm-border`, `--jm-accent`) sans basculement sombre automatique système.
+- **Navigation & identité (`Navbar.tsx`, `BrandLogo.tsx`, `TerritorialBanner.tsx`)** :
+  - Barre supérieure en 3 zones sur fond translucide homogène (`backdrop-filter: saturate(180%) blur(16px)`), bordure inférieure `1px`, logo sans micro-sous-texte à hauteur `<= 64px`, liens plats sans capsule et menu compte déroulant unique (`Coordination` / espace du rôle, `Profil`, `Déconnexion`).
+  - Bandeau territorial `TerritorialBanner` affichant en permanence le rôle, l'île, la ville et le bureau de rattachement.
+- **Tableaux de bord & parcours adaptés** :
+  - `TerritoriesAdminTab.tsx` (intégré à `AdminControlDashboard.tsx`) : gestion des îles, villes, bureaux, responsables et dossiers non rattachés.
+  - `TerritorialManagerDashboard.tsx` : KPI territoriaux et gestion des rapports municipaux/insulaires.
+  - `CoordinatorDashboard.tsx` : mode clair strict (`.jm-coord-light`), sélecteur de portée (*Même ville* / *Autres villes de l'île* / *Toutes les îles*), vivier bénévole compact ouvrant un tiroir latéral de détails ancré sous la navbar, et tableau *Élèves & Demandes* optimisé (badges `À rattacher`, troncature matières `+N`).
+  - `VolunteerDashboard.tsx` : mode clair strict, en-tête/sidebar allégés et onglets hiérarchisés.
+  - `OriginResidenceSelector.tsx` : séparation explicite *Ville d'origine* vs *Résidence actuelle* dans `ProfilePage`, `RequestSupportPage`, `MentorProfileSetupPage` et `FamilyStudentIntakeModal`.
+  - `HomePage.tsx` : polissage des sections *« La mobilisation en chiffres »* et *« Message du directeur »*.

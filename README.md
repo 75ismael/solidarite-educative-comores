@@ -76,10 +76,13 @@ cd frontend && npm test && npm run build
 
 | Rôle | Code | Portail / Accès |
 | :--- | :--- | :--- |
-| **Administrateur** | `ADMIN` | Centre de Contrôle A à Z (`/dashboard`, `/admin-control`) + accès `/coordination` & `/admin/` |
+| **Administrateur (National)** | `ADMIN` | Centre de Contrôle A à Z (`/dashboard`, `/admin-control`) + onglet `Territoires & Bureaux`, `/coordination` & `/admin/` |
 | **Équipe Technique** | `TECH` | Centre de Contrôle A à Z (`/dashboard`, `/admin-control`) : serveur, services `systemd`, logs, maintenance |
-| **Coordinateur** | `COORDINATOR` | Espace Coordination (`/dashboard`, `/coordination`) : demandes, matching, binômes, alertes |
-| **Bénévole** | `VOLUNTEER` | Portail Bénévole : binômes, calendrier des séances, comptes rendus |
+| **Responsable Insulaire** | `ISLAND_MANAGER` | Bureau Insulaire (`/dashboard`) : supervision des villes, dossiers et bureaux municipaux de son île |
+| **Responsable Municipal** | `CITY_MANAGER` | Bureau Municipal (`/dashboard`) : élèves, mentors, validations et rapports de sa ville d'origine |
+| **Coordinateur** | `COORDINATOR` | Espace Coordination (`/dashboard`, `/coordination`) : demandes, vivier avec tiroir latéral, matching inter-territoires, alertes |
+| **Bénévole / Mentor** | `VOLUNTEER` | Portail Mentor : binômes, calendrier des séances, comptes rendus |
+| **Élève** | `STUDENT` | Espace Élève (`/dashboard`) : profil, mentor affecté et suivi de parcours |
 | **Parent / Enseignant** | `PARENT` / `TEACHER` | Espace Famille : suivi des élèves, séances et objectifs pédagogiques |
 | **Protection Mineurs** | `SAFEGUARDING_OFFICER` | Espace Protection (`/dashboard`) : traitement confidentiel des signalements (`SIG-XXXXXX`) |
 | **Responsable Financier** | `FINANCIAL_OFFICER` | Espace Finances (`/dashboard`) : gestion interne des dons (`/faire-un-don` public en promesse), dépenses et campagnes |
@@ -94,8 +97,10 @@ cd frontend && npm test && npm run build
   - Explorateur de journaux (`journalctl`, Django, Nginx) et journal d'audit persistant (`AdminAuditLog`).
   - Gestion complète des comptes/rôles (dont le statut de membre adhérent `is_association_member`) et CRUD complet du CMS en base de données (`SiteSettings` pour les sections de l'accueil et liens globaux, `HeroSlide` pour le diaporama multi-photos, `BoardMember` pour le Bureau de l'association, `Partner` avec téléversement de logo, `EmailCampaign` pour le Studio E-mails multi-catégories, articles, pages, indicateurs illustrés, témoignages, FAQ, jalons, messages de contact).
   - Mode maintenance activable en un clic (`SiteStatus`) avec notifications e-mail optionnelles en BCC, page `/maintenance` plein écran à engrenages animés et rechargement automatique des navigateurs.
+- **Gouvernance Territoriale à 3 niveaux (National / Insulaire / Municipal)** : couverture des trois îles (*Ngazidja*, *Ndzuwani*, *Mwali*), distinction entre **ville d'origine vérifiée** et **résidence actuelle**, cloisonnement API strict (`apps/territories/scoping.py`, `HTTP 403` hors ressort), matching intra-ville ou inter-territoires traçable, rattachement progressif des anciens dossiers et rapports municipaux vers les bureaux insulaires (voir [`docs/gestion-territoriale.md`](docs/gestion-territoriale.md)).
 - **Identité visuelle & Site vitrine CMS (100 % en base de données)** :
-  - **Barre de navigation transparente** (`Navbar`) sur l'ensemble des pages (mode clair ou sombre selon l'en-tête, verre givré au défilement) et logos transparents adaptatifs (`logo.png` / `logo-white.png` via `BrandLogo`).
+  - **Barre de navigation sobre et homogène** (`Navbar` + `BrandLogo`) : fond translucide `saturate(180%) blur(16px)` avec bordure inférieure fine `1px`, liens plats sans capsule avec indicateur actif discret, logo compact sans micro-sous-texte à hauteur `<= 64px` et menu compte déroulant unifié (`Coordination` / espace du rôle, `Profil`, `Déconnexion`).
+  - **Mode clair strict & ergonomie** : design système homogène sans basculement sombre automatique (`color-scheme: light`), page d'accueil soignée (*« La mobilisation en chiffres »* et *« Message du directeur »*), espace Coordination avec tiroir latéral de détails bénévole et espace Mentor clarifié.
   - **Page d'accueil administrable en base** : diaporama Hero multi-photos avec textes distincts par diapositive (`HeroSlide`) et barre de réseaux sociaux à droite (`Facebook`, `Instagram`, `TikTok`, `YouTube`), présentation *« C'est quoi JeMentore ? »* (`SiteSettings`), effectifs en grands chiffres (`KeyMetric`), message du directeur pleine largeur avec portrait, dernières actualités (`Article`), avis interactifs sans photo de fond avec navigation au clic (`Testimonial`), partenaires à défilement continu (`Partner`, partagés avec `/a-propos`) et bloc d'appel à participer.
   - **Gouvernance & Bureau de l'association** : gestion du statut de membre adhérent (`User.is_association_member`) et nomination des fonctions statutaires (*Président(e)*, *Secrétaire général(e)*, *Trésorier(ère)*… via `BoardMember`), affichées dynamiquement sur `/a-propos`.
   - **Profil, Photo & Coordonnées vérifiées (`/profil`)** : chaque utilisateur connecté peut modifier son profil, choisir ou téléverser sa photo (`User.avatar` / `avatar_url`, sinon avatar standard Femme/Homme/Neutre), et modifier son **adresse e-mail** ou son **numéro de téléphone** après validation par **code à 6 chiffres**.
@@ -134,6 +139,7 @@ Benevolat/
 ├── docs/
 │   ├── architecture.md            # Diagrammes UML Mermaid (Use Case, Classes, Séquence, Déploiement)
 │   ├── cahier-des-charges.tex     # Cahier des charges v2.0 validé et aligné avec la livraison
+│   ├── gestion-territoriale.md    # Architecture et déploiement territorial à 3 niveaux (Comores)
 │   └── pv-recette.md              # Procès-Verbal de Recette (tests de livraison production)
 ├── docker-compose.yml             # Déploiement conteneurisé alternatif (backend + frontend)
 ├── maintenance.sh                 # Activation / désactivation maintenance en CLI sur VPS
@@ -141,31 +147,33 @@ Benevolat/
 ├── backend/                       # Django 4.2 LTS + Django REST Framework + SimpleJWT
 │   ├── config/                    # Settings, URLs, WSGI
 │   └── apps/
-│       ├── accounts/              # Utilisateurs, RBAC, membres adhérents, avatars, OTP, changement e-mail/téléphone vérifié
+│       ├── accounts/              # Utilisateurs, RBAC, origine/résidence, membres adhérents, avatars, OTP, changement e-mail/téléphone vérifié
 │       ├── admin_dashboard/       # API monitoring serveur, systemd, logs, activité, audit
 │       ├── cms/                   # SiteSettings, HeroSlide, BoardMember (Bureau), Partner (logos), EmailCampaign, pages, articles, métriques, FAQ, témoignages, SiteStatus
 │       ├── core/                  # Middleware maintenance, pop-ups CMS (AnnouncementPopup), notifications (SMTP & OCI ONS), gestion d'erreurs ERR-XXXX, validateurs & throttling
 │       ├── finance/               # Promesses de dons publiques et gestion interne (dons, dépenses, campagnes)
-│       ├── matching/              # Binômes et moteur de correspondance
+│       ├── matching/              # Binômes, portée territoriale et moteur de correspondance
 │       ├── pedagogy/              # Matières, élèves, demandes, objectifs pédagogiques
-│       ├── safeguarding/          # Alertes et signalements confidentiels
+│       ├── safeguarding/          # Alertes et signalements confidentiels cloisonnés
 │       ├── sessions_track/        # Séances et comptes rendus
-│       └── volunteering/          # Profils bénévoles, missions publiques, candidatures
+│       ├── territories/           # Îles, villes, bureaux insulaires/municipaux, OfficeUser, scoping strict 403 & rapports
+│       └── volunteering/          # Profils bénévoles, origine vérifiée, missions publiques, candidatures
 └── frontend/                      # React 18 + Vite + TypeScript + Tailwind CSS
     ├── public/                    # Logos adaptatifs (logo.png, logo-white.png), maintenance.html
     └── src/
         ├── api/                   # Client Axios JWT + détection HTTP 503 maintenance
-        ├── components/            # Layout, Navbar, Footer, BrandLogo, composants UI
+        ├── components/            # Layout, Navbar (3 zones), BrandLogo, TerritorialBanner, OriginResidenceSelector, UI
         ├── context/               # AuthContext
         ├── pages/
-        │   ├── admin/             # Centre de Contrôle Admin & Technique (A à Z)
-        │   ├── auth/              # Connexion + OTP, réinitialisation mot de passe
-        │   ├── coordinator/       # Espace Coordination
-        │   ├── dashboard/         # DashboardRouter (aiguillage par rôle)
-        │   ├── family/            # Espace Famille
+        │   ├── admin/             # Centre de Contrôle Admin & Technique (inclut TerritoriesAdminTab)
+        │   ├── auth/              # Connexion + OTP, profil (/profil), réinitialisation mot de passe
+        │   ├── coordinator/       # Espace Coordination (mode clair strict, tiroir bénévole, portée territoriale)
+        │   ├── dashboard/         # DashboardRouter (aiguillage par rôle & niveau territorial)
+        │   ├── family/            # Espace Famille & Élève
         │   ├── public/            # Site vitrine CMS + page /maintenance plein écran
         │   ├── safeguarding/      # Espace Protection des mineurs
-        │   └── volunteer/         # Espace Bénévole
+        │   ├── territories/       # Tableau de bord des bureaux insulaires et municipaux
+        │   └── volunteer/         # Espace Mentor (mode clair strict)
         ├── types/                 # Interfaces TypeScript
         └── version.ts             # Version applicative synchronisée avec package.json
 ```
@@ -228,6 +236,7 @@ Vérifier la `crontab` active sur le serveur (`crontab -l`). La configuration co
 
 - Consulte [`CHANGELOG.md`](CHANGELOG.md) pour le détail des versions (`MAJEUR.MINEUR.CORRECTIF`).
 - Consulte [`DEPLOYMENT_GUIDE.md`](DEPLOYMENT_GUIDE.md) pour le flux Git (`main` + branches `feature/*`), la création des tags (`git tag -a vX.Y.Z`), le déploiement CI/CD et les tâches `cron`.
+- Consulte [`docs/gestion-territoriale.md`](docs/gestion-territoriale.md) pour l'organisation territoriale à 3 niveaux, le cloisonnement API et la procédure de migration sans perte de données.
 - Consulte [`docs/architecture.md`](docs/architecture.md) pour les diagrammes UML Mermaid complets (Cas d'utilisation, Classes, Séquence, Déploiement, Composants).
 - Consulte [`docs/cahier-des-charges.tex`](docs/cahier-des-charges.tex) pour le cahier des charges LaTeX v2.0 validé et mis à jour.
 - Consulte [`docs/pv-recette.md`](docs/pv-recette.md) pour le Procès-Verbal de Recette de mise en production.

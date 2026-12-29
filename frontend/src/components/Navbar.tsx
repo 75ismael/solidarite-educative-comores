@@ -101,10 +101,13 @@ const DIRECT_NAV_ITEMS = [
   { to: '/contact', label: 'Contact', mobileLabel: 'Contact & Relais locaux', Icon: PhoneCall, iconCls: 'text-slate-600' },
 ];
 
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E7C86] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
+
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<'about' | 'missions' | null>(null);
+  const [openMenu, setOpenMenu] = useState<'about' | 'missions' | 'account' | null>(null);
   const [mobileAboutOpen, setMobileAboutOpen] = useState(false);
   const [mobileMissionsOpen, setMobileMissionsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -212,91 +215,60 @@ export const Navbar: React.FC = () => {
       ? 'Espace Famille'
       : 'Mon compte';
 
-  const isDarkHeroRoute =
-    isCurrent('/') ||
-    isCurrent('/a-propos') ||
-    isCurrent('/programmes') ||
-    isCurrent('/faire-un-don') ||
-    isCurrent('/devenir-benevole') ||
-    isCurrent('/configurer-profil') ||
-    isCurrent('/publier-mission') ||
-    isCurrent('/charte-ethique') ||
-    isCurrent('/signalement-protection') ||
-    location.pathname.startsWith('/missions/');
-
-  const isAtTop = !scrolled && !mobileMenuOpen;
-  const isTransparent = isAtTop && isDarkHeroRoute;
-  const isLightTransparent = isAtTop && !isDarkHeroRoute;
-
-  const navPillCls = (active: boolean) =>
-    `inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+  const navLinkCls = (active: boolean) =>
+    `relative inline-flex items-center gap-1 py-2 rounded-md transition-colors duration-150 ${FOCUS_RING} ${
       active
-        ? 'bg-[var(--jm-segmented-active)] text-[var(--jm-text)] font-bold shadow-xs'
-        : isTransparent
-        ? 'text-white/95 hover:text-white hover:bg-white/15'
-        : 'text-[var(--jm-text-muted)] hover:text-[var(--jm-text)] hover:bg-[var(--jm-surface)]/75'
+        ? 'text-[#111827] font-semibold'
+        : 'text-[#374151] hover:text-[#111827] font-medium'
     }`;
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 w-full transition-all duration-300 ${
-        isTransparent
-          ? 'bg-gradient-to-b from-[#12355B]/65 via-[#12355B]/25 to-transparent'
-          : isLightTransparent
-          ? 'bg-transparent'
-          : 'border-b shadow-[var(--jm-shadow-sm)]'
+      className={`fixed top-0 left-0 right-0 z-40 w-full transition-shadow duration-200 ${
+        scrolled ? 'shadow-[0_1px_3px_rgba(15,23,42,0.06)]' : ''
       }`}
-      style={
-        !isTransparent && !isLightTransparent
-          ? {
-              background: 'var(--jm-surface-glass)',
-              backdropFilter: 'saturate(180%) blur(20px)',
-              WebkitBackdropFilter: 'saturate(180%) blur(20px)',
-              borderColor: 'var(--jm-border)',
-            }
-          : undefined
-      }
+      style={{
+        backgroundColor: 'rgba(255, 255, 255, 0.86)',
+        backdropFilter: 'saturate(180%) blur(16px)',
+        WebkitBackdropFilter: 'saturate(180%) blur(16px)',
+        borderBottom: '1px solid rgba(15, 23, 42, 0.08)',
+      }}
     >
       <nav aria-label="Navigation principale" className="relative" ref={navContainerRef}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div
-            className={`flex items-center justify-between gap-2 xl:gap-3 transition-all duration-300 ${
-              scrolled ? 'h-16' : 'h-[74px]'
+            className={`flex items-center justify-between gap-4 transition-[height] duration-200 ${
+              scrolled ? 'h-16' : 'h-16 sm:h-[74px]'
             }`}
           >
-            {/* 1. Logo officiel */}
+            {/* 1. Gauche : Logo JeMentore (micro-sous-texte masqué quand hauteur <= 64px) */}
             <Link
               to="/"
-              className="flex items-center min-w-0 shrink group py-1 rounded-xl focus-visible:ring-2 focus-visible:ring-[#0E7C86]"
+              className={`flex items-center min-w-0 shrink group py-1 rounded-xl ${FOCUS_RING}`}
             >
-              <BrandLogo
-                variant={isTransparent ? 'dark' : 'light'}
-                className="h-8 sm:h-10 xl:h-11 w-auto max-w-[145px] sm:max-w-none object-contain transition-transform duration-200 group-hover:scale-[1.03]"
-              />
+              {scrolled ? (
+                <BrandLogo variant="light" hideTagline className="h-8" />
+              ) : (
+                <>
+                  <BrandLogo variant="light" hideTagline className="sm:hidden h-8" />
+                  <BrandLogo
+                    variant="light"
+                    className="hidden sm:block h-10 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+                  />
+                </>
+              )}
             </Link>
 
-            {/* 2. Menu central Desktop en pilule */}
-            <div
-              className={`hidden lg:flex items-center gap-0.5 p-1 rounded-full text-xs xl:text-[13px] font-semibold whitespace-nowrap transition-colors duration-300 ${
-                isTransparent
-                  ? 'bg-white/15 backdrop-blur-md border border-white/25'
-                  : 'border'
-              }`}
-              style={
-                !isTransparent
-                  ? {
-                      backgroundColor: 'var(--jm-segmented-bg)',
-                      borderColor: 'var(--jm-border)',
-                      backdropFilter: isLightTransparent ? 'blur(14px)' : undefined,
-                    }
-                  : undefined
-              }
-            >
-              <Link to="/" className={navPillCls(isCurrent('/'))}>
-                {isCurrent('/') && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
-                )}
+            {/* 2. Centre : Liens en texte plat espacé avec indicateur actif discret */}
+            <div className="hidden lg:flex items-center gap-6 xl:gap-7 text-[13px] xl:text-sm whitespace-nowrap">
+              <Link to="/" className={navLinkCls(isCurrent('/'))}>
                 <span>Accueil</span>
+                {isCurrent('/') && (
+                  <span
+                    className="absolute inset-x-0.5 -bottom-0.5 h-[2px] rounded-full bg-[#0E7C86]"
+                    aria-hidden="true"
+                  />
+                )}
               </Link>
 
               {/* Dropdown "L'Association" */}
@@ -310,30 +282,29 @@ export const Navbar: React.FC = () => {
                   onClick={() => setOpenMenu((prev) => (prev === 'about' ? null : 'about'))}
                   aria-expanded={openMenu === 'about'}
                   aria-haspopup="true"
-                  className={`${navPillCls(isAboutActive || openMenu === 'about')} cursor-pointer`}
+                  className={`${navLinkCls(isAboutActive || openMenu === 'about')} cursor-pointer`}
                 >
-                  {isAboutActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
-                  )}
                   <span>L'Association</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      openMenu === 'about'
-                        ? 'rotate-180 text-[#0E7C86]'
-                        : isTransparent && !isAboutActive
-                        ? 'text-white/80'
-                        : 'text-slate-500'
+                      openMenu === 'about' ? 'rotate-180 text-[#0E7C86]' : 'text-slate-500'
                     }`}
+                    aria-hidden="true"
                   />
+                  {isAboutActive && (
+                    <span
+                      className="absolute inset-x-0.5 -bottom-0.5 h-[2px] rounded-full bg-[#0E7C86]"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
 
                 {openMenu === 'about' && (
                   <div
                     role="menu"
-                    className="jm-dropdown-in jm-apple-card absolute left-0 mt-2.5 w-80 shadow-[var(--jm-shadow-md)] overflow-hidden z-50"
+                    className="jm-dropdown-in absolute left-0 mt-2.5 w-80 rounded-2xl bg-white border border-[rgba(15,23,42,0.08)] shadow-[0_12px_32px_rgba(15,23,42,0.12)] overflow-hidden z-50"
                   >
-                    <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
-                    <div className="p-2.5 space-y-1">
+                    <div className="p-2 space-y-0.5">
                       {ABOUT_LINKS.map((sub, idx) => {
                         const SubIcon = sub.Icon;
                         return (
@@ -343,7 +314,7 @@ export const Navbar: React.FC = () => {
                               to={sub.to}
                               onClick={() => setOpenMenu(null)}
                               role="menuitem"
-                              className={`flex items-center justify-between gap-3 p-2.5 rounded-2xl ${sub.hoverRow} transition-colors group`}
+                              className={`flex items-center justify-between gap-3 p-2.5 rounded-xl ${sub.hoverRow} transition-colors group ${FOCUS_RING}`}
                             >
                               <div className="flex items-start gap-3">
                                 <div
@@ -381,30 +352,29 @@ export const Navbar: React.FC = () => {
                   onClick={() => setOpenMenu((prev) => (prev === 'missions' ? null : 'missions'))}
                   aria-expanded={openMenu === 'missions'}
                   aria-haspopup="true"
-                  className={`${navPillCls(isMissionsActive || openMenu === 'missions')} cursor-pointer`}
+                  className={`${navLinkCls(isMissionsActive || openMenu === 'missions')} cursor-pointer`}
                 >
-                  {isMissionsActive && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
-                  )}
                   <span>Missions</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                      openMenu === 'missions'
-                        ? 'rotate-180 text-[#0E7C86]'
-                        : isTransparent && !isMissionsActive
-                        ? 'text-white/80'
-                        : 'text-slate-500'
+                      openMenu === 'missions' ? 'rotate-180 text-[#0E7C86]' : 'text-slate-500'
                     }`}
+                    aria-hidden="true"
                   />
+                  {isMissionsActive && (
+                    <span
+                      className="absolute inset-x-0.5 -bottom-0.5 h-[2px] rounded-full bg-[#0E7C86]"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
 
                 {openMenu === 'missions' && (
                   <div
                     role="menu"
-                    className="jm-dropdown-in jm-apple-card absolute left-0 mt-2.5 w-80 shadow-[var(--jm-shadow-md)] overflow-hidden z-50"
+                    className="jm-dropdown-in absolute left-0 mt-2.5 w-80 rounded-2xl bg-white border border-[rgba(15,23,42,0.08)] shadow-[0_12px_32px_rgba(15,23,42,0.12)] overflow-hidden z-50"
                   >
-                    <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
-                    <div className="p-2.5 space-y-1">
+                    <div className="p-2 space-y-0.5">
                       {MISSION_LINKS.map((sub) => {
                         const SubIcon = sub.Icon;
                         return (
@@ -413,7 +383,7 @@ export const Navbar: React.FC = () => {
                             to={sub.to}
                             onClick={() => setOpenMenu(null)}
                             role="menuitem"
-                            className={`flex items-center justify-between gap-3 p-2.5 rounded-2xl ${sub.hoverRow} transition-colors group`}
+                            className={`flex items-center justify-between gap-3 p-2.5 rounded-xl ${sub.hoverRow} transition-colors group ${FOCUS_RING}`}
                           >
                             <div className="flex items-start gap-3">
                               <div
@@ -439,131 +409,145 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
 
-              {DIRECT_NAV_ITEMS.map((item) => (
-                <Link key={item.to} to={item.to} className={navPillCls(isCurrent(item.to))}>
-                  {isCurrent(item.to) && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0E7C86]" aria-hidden="true" />
-                  )}
-                  <span>{item.label}</span>
-                </Link>
-              ))}
+              {DIRECT_NAV_ITEMS.map((item) => {
+                const active = isCurrent(item.to);
+                return (
+                  <Link key={item.to} to={item.to} className={navLinkCls(active)}>
+                    <span>{item.label}</span>
+                    {active && (
+                      <span
+                        className="absolute inset-x-0.5 -bottom-0.5 h-[2px] rounded-full bg-[#0E7C86]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
             </div>
 
-            {/* 3. Actions Desktop (Droite) : Don, Mon compte */}
-            <div className="hidden lg:flex items-center gap-1.5 xl:gap-2 shrink-0 whitespace-nowrap">
+            {/* 3. Droite Desktop : CTA "Faire un don" + Menu compte unique (ou "Mon compte") */}
+            <div className="hidden lg:flex items-center gap-2.5 shrink-0 whitespace-nowrap">
               <Link
                 to="/faire-un-don"
-                className={`group inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-full border-2 font-semibold text-xs transition-all active:scale-[0.98] ${
-                  isTransparent
-                    ? 'border-white/40 bg-white/10 backdrop-blur-md hover:bg-white/20 hover:border-[#FFB627] text-white'
-                    : 'border-[#12355B]/15 hover:border-[#F26B4F] hover:bg-[#FFF4F1] text-[#12355B]'
-                }`}
+                className={`group inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white font-semibold text-xs shadow-xs transition-all active:scale-[0.98] ${FOCUS_RING}`}
                 title="Soutenir l'action bénévole"
               >
-                <Heart className="w-3.5 h-3.5 text-[#F26B4F] fill-[#F26B4F] transition-transform group-hover:scale-110" />
-                <span className="hidden xl:inline">Faire un don</span>
-                <span className="xl:hidden">Don</span>
+                <Heart
+                  className="w-3.5 h-3.5 text-[#FFB627] fill-[#FFB627] transition-transform group-hover:scale-110"
+                  aria-hidden="true"
+                />
+                <span>Faire un don</span>
               </Link>
 
               {isAuthenticated ? (
-                <div className="flex items-center gap-1">
-                  <Link
-                    to="/profil"
-                    title="Modifier mon profil et ma photo"
-                    aria-label="Mon profil"
-                    className={`inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                      isCurrent('/profil')
-                        ? 'bg-white text-[#12355B] shadow-xs'
-                        : isTransparent
-                        ? 'bg-white/15 backdrop-blur-md border border-white/25 text-white hover:bg-white/25'
-                        : 'bg-slate-100 hover:bg-slate-200 text-[#12355B]'
-                    }`}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setOpenMenu((prev) => (prev === 'account' ? null : 'account'))}
+                    aria-expanded={openMenu === 'account'}
+                    aria-haspopup="menu"
+                    aria-label="Menu du compte"
+                    className={`inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-[rgba(15,23,42,0.12)] bg-white/90 hover:bg-white text-[#111827] text-xs font-semibold transition-colors cursor-pointer ${FOCUS_RING}`}
                   >
                     <img
                       src={resolveUserAvatar(user)}
                       alt={user?.first_name || user?.username || 'Profil'}
-                      className="w-6 h-6 rounded-full object-cover object-top border border-[#0E7C86] bg-white"
+                      className="w-6 h-6 rounded-full object-cover object-top border border-slate-200 bg-white"
                     />
-                    <span className="hidden xl:inline">Profil</span>
-                  </Link>
-                  <Link
-                    to="/dashboard"
-                    className={`inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white font-semibold text-xs shadow-xs transition-colors ${
-                      isTransparent ? 'border border-white/25' : ''
-                    }`}
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-[#FFB627]" />
-                    <span className="hidden xl:inline">{dashboardLabel}</span>
-                    <span className="xl:hidden">Espace</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    title="Se déconnecter"
-                    aria-label="Se déconnecter"
-                    className={`p-2 rounded-full transition-colors cursor-pointer ${
-                      isTransparent
-                        ? 'text-white/85 hover:text-[#FFB627] hover:bg-white/15'
-                        : 'text-slate-500 hover:text-[#D95338] hover:bg-[#FFF4F1]'
-                    }`}
-                  >
-                    <LogOut className="w-4 h-4" />
+                    <span className="max-w-[120px] truncate">
+                      {user?.first_name?.trim() || dashboardLabel}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+                        openMenu === 'account' ? 'rotate-180 text-[#0E7C86]' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
                   </button>
+
+                  {openMenu === 'account' && (
+                    <div
+                      role="menu"
+                      aria-label="Options du compte"
+                      className="jm-dropdown-in absolute right-0 mt-2.5 w-60 rounded-2xl bg-white border border-[rgba(15,23,42,0.08)] shadow-[0_12px_32px_rgba(15,23,42,0.12)] overflow-hidden z-50 p-1.5"
+                    >
+                      <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                        <div className="text-xs font-bold text-[#111827] truncate">
+                          {[user?.first_name, user?.last_name].filter(Boolean).join(' ') ||
+                            user?.username ||
+                            'Compte membre'}
+                        </div>
+                        <div className="text-[11px] font-medium text-[#0A6B74] truncate">
+                          {dashboardLabel}
+                        </div>
+                      </div>
+
+                      <Link
+                        to="/dashboard"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#111827] hover:bg-slate-50 transition-colors ${FOCUS_RING}`}
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-[#0A6B74] shrink-0" aria-hidden="true" />
+                        <span>{dashboardLabel}</span>
+                      </Link>
+
+                      <Link
+                        to="/profil"
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#111827] hover:bg-slate-50 transition-colors ${FOCUS_RING}`}
+                      >
+                        <UserIcon className="w-4 h-4 text-slate-600 shrink-0" aria-hidden="true" />
+                        <span>Profil</span>
+                      </Link>
+
+                      <div className="my-1 border-t border-slate-100" />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpenMenu(null);
+                          handleLogout();
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] transition-colors cursor-pointer text-left ${FOCUS_RING}`}
+                      >
+                        <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span>Déconnexion</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <Link
                   to="/login"
-                  className={`inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-full font-semibold text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[rgba(15,23,42,0.14)] font-semibold text-xs transition-colors ${FOCUS_RING} ${
                     isCurrent('/login')
-                      ? 'bg-[#12355B] text-white shadow-xs'
-                      : isTransparent
-                      ? 'bg-white/15 backdrop-blur-md border border-white/25 hover:bg-white text-white hover:text-[#12355B]'
-                      : 'bg-slate-100 hover:bg-[#12355B] text-[#12355B] hover:text-white'
+                      ? 'bg-[#F3F4F6] text-[#111827] border-[rgba(15,23,42,0.25)]'
+                      : 'bg-white/85 hover:bg-white text-[#111827]'
                   }`}
                 >
-                  <UserIcon className="w-3.5 h-3.5" />
+                  <UserIcon className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                   <span>Mon compte</span>
                 </Link>
               )}
             </div>
 
             {/* 4. Actions Mobile & Tablette (< 1024px) */}
-            <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex lg:hidden items-center gap-2 shrink-0">
               <Link
                 to="/faire-un-don"
-                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border-2 text-xs font-bold transition-colors ${
-                  isTransparent
-                    ? 'border-white/40 bg-white/10 backdrop-blur-md text-white hover:border-[#FFB627]'
-                    : 'border-[#12355B]/15 hover:border-[#F26B4F] text-[#12355B]'
-                }`}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#12355B] hover:bg-[#0F2C4D] text-white text-xs font-semibold transition-colors ${FOCUS_RING}`}
               >
-                <Heart className="w-3 h-3 text-[#F26B4F] fill-[#F26B4F]" />
+                <Heart className="w-3 h-3 text-[#FFB627] fill-[#FFB627]" aria-hidden="true" />
                 <span>Don</span>
-              </Link>
-
-              <Link
-                to={isAuthenticated ? '/dashboard' : '/login'}
-                aria-label={isAuthenticated ? dashboardLabel : 'Mon compte'}
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#12355B] text-white text-xs font-semibold ${
-                  isTransparent ? 'border border-white/25' : ''
-                }`}
-              >
-                {isAuthenticated ? (
-                  <LayoutDashboard className="w-3.5 h-3.5 text-[#FFB627]" />
-                ) : (
-                  <UserIcon className="w-3.5 h-3.5 text-[#FFB627]" />
-                )}
-                <span>{isAuthenticated ? 'Espace' : 'Compte'}</span>
               </Link>
 
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                  isTransparent
-                    ? 'text-white bg-white/15 backdrop-blur-md border-white/25 hover:bg-white/25'
-                    : 'text-[#12355B] hover:bg-slate-100 border-slate-200'
-                }`}
+                className={`p-2 rounded-xl border border-[rgba(15,23,42,0.14)] bg-white/85 hover:bg-white text-[#111827] transition-colors cursor-pointer ${FOCUS_RING}`}
                 aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
                 aria-expanded={mobileMenuOpen}
               >
@@ -573,19 +557,11 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Liseré 4 couleurs du logo */}
-        <div
-          className={`h-[2px] w-full jm-logo-bar transition-opacity duration-300 ${
-            isAtTop ? 'opacity-0' : 'opacity-90'
-          }`}
-          aria-hidden="true"
-        />
-
         {/* ── 5. Menu Mobile & Tablette ── */}
         {mobileMenuOpen && (
           <div className="lg:hidden">
             <div
-              className="fixed inset-x-0 bottom-0 top-16 sm:top-[74px] bg-[#12355B]/45 backdrop-blur-xs z-40"
+              className="fixed inset-x-0 bottom-0 top-16 bg-[#12355B]/45 backdrop-blur-xs z-40"
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />

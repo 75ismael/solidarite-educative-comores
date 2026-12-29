@@ -417,6 +417,24 @@ export const CoordinatorDashboard: React.FC = () => {
     return { masked, displayName, initials };
   };
 
+  const formatDistinctPersonName = (rawName?: string | null): string => {
+    const trimmed = (rawName || '').trim();
+    if (!trimmed) return '';
+    const words = trimmed.split(/\s+/);
+    if (words.length >= 2 && words.every((w) => w.toLowerCase() === words[0].toLowerCase())) {
+      return words[0];
+    }
+    if (words.length >= 2 && words.length % 2 === 0) {
+      const half = words.length / 2;
+      const firstHalf = words.slice(0, half).join(' ');
+      const secondHalf = words.slice(half).join(' ');
+      if (firstHalf.toLowerCase() === secondHalf.toLowerCase()) {
+        return firstHalf;
+      }
+    }
+    return trimmed;
+  };
+
   const countUnmatched = requests.filter(isUnmatched).length;
   const countMatched = requests.filter(isMatched).length;
   const countReassignment = requests.filter(isReassignment).length;
@@ -558,8 +576,8 @@ export const CoordinatorDashboard: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#111827] mt-1">
                 {requests.length}
               </div>
-              <span className="text-xs text-[#92400E] font-medium block mt-1">
-                {countUnmatched} sans tuteur &bull; {countReassignment} chgt
+              <span className="text-xs text-[#92400E] font-medium block mt-1 whitespace-nowrap">
+                {countUnmatched} sans tuteur &bull; {countReassignment} changement{countReassignment > 1 ? 's' : ''}
               </span>
             </button>
 
@@ -744,16 +762,16 @@ export const CoordinatorDashboard: React.FC = () => {
             </div>
 
             {/* Search & Multi-Filters Toolbar */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-[#F5F5F7] p-3.5 rounded-2xl border border-[#E5E7EB] space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Nom, prénom, code ELV, ville..."
                     value={requestSearch}
                     onChange={(e) => setRequestSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 bg-white text-[#12355B] placeholder:text-slate-400 focus:outline-none focus:border-[#0E7C86]"
+                    className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E5E7EB] bg-white text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0A6B74]"
                   />
                 </div>
 
@@ -938,23 +956,23 @@ export const CoordinatorDashboard: React.FC = () => {
               )}
             </div>
 
-            {/* Vue Desktop Tableau */}
-            <div className="hidden md:block bg-white rounded-2xl border border-slate-200 w-full overflow-hidden shadow-2xs">
+            {/* Vue Desktop Tableau (mode clair strict) */}
+            <div className="hidden md:block bg-white rounded-2xl border border-[#E5E7EB] w-full overflow-hidden">
               <div className="w-full overflow-x-auto">
-                <table className="w-full table-auto text-left text-xs sm:text-sm">
-                  <thead className="bg-[#F7FAFC] text-[#12355B] uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+                <table className="w-full table-auto text-left text-xs sm:text-sm border-collapse">
+                  <thead className="bg-[#F5F5F7] text-[#4B5563] uppercase text-[11px] font-bold tracking-wider border-b border-[#E5E7EB]">
                     <tr>
-                      <th className="py-3.5 px-4">Élève &amp; Code</th>
-                      <th className="py-3.5 px-4">Niveau / Classe</th>
-                      <th className="py-3.5 px-4">Matières &amp; Ville</th>
-                      <th className="py-3.5 px-4">Statut d&apos;attribution</th>
-                      <th className="py-3.5 px-4 text-right">Actions</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Élève &amp; Code</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Niveau / Classe</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Matières &amp; Ville</th>
+                      <th className="py-3.5 px-4 whitespace-nowrap">Statut d&apos;attribution</th>
+                      <th className="py-3.5 px-4 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-slate-700">
+                  <tbody className="divide-y divide-[#E5E7EB] text-[#4B5563]">
                     {filteredRequests.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-10 text-center text-xs text-slate-500">
+                        <td colSpan={5} className="py-10 text-center text-xs text-[#4B5563]">
                           Aucune demande d&apos;élève ne correspond aux critères sélectionnés.
                         </td>
                       </tr>
@@ -963,45 +981,80 @@ export const CoordinatorDashboard: React.FC = () => {
                         const pairing = getPairingForRequest(r);
                         const reassignmentPending = isReassignment(r);
                         const matched = isMatched(r);
+                        const creatorDisplay = formatDistinctPersonName(r.created_by_name);
+                        const allSubjects = r.subjects_details?.map((s) => s.name) || [];
+                        const visibleSubjects = allSubjects.slice(0, 3);
+                        const extraSubjectsCount = Math.max(0, allSubjects.length - 3);
+                        const fullSubjectsTitle = allSubjects.length > 0 ? allSubjects.join(', ') : 'Général';
 
                         return (
                           <tr
                             key={r.id}
-                            className={`hover:bg-slate-50/80 transition-colors ${
-                              reassignmentPending ? 'bg-amber-50/40 border-l-4 border-l-amber-500' : ''
+                            className={`transition-colors ${
+                              reassignmentPending ? 'bg-[#FFFBEB]/60 hover:bg-[#FFFBEB]' : 'bg-white hover:bg-[#F5F5F7]/70'
                             }`}
                           >
                             <td className="py-3.5 px-4">
-                              <div className="font-bold text-[#12355B] text-sm">
+                              <div className="font-bold text-[#111827] text-sm whitespace-nowrap">
                                 {r.student_details?.first_name} {r.student_details?.last_name}
                               </div>
-                              <div className="font-mono text-xs text-[#0A6B74] font-semibold mt-0.5">
+                              <div className="font-mono text-xs text-[#0A6B74] font-semibold mt-0.5 whitespace-nowrap">
                                 {r.student_details?.anonymous_code}
                               </div>
-                              {r.created_by_name && r.intake_channel && r.intake_channel !== 'ONLINE' && (
-                                <div className="text-[10.5px] text-slate-500 mt-0.5">
-                                  {r.intake_channel_display || r.intake_channel} • par {r.created_by_name}
+                              {creatorDisplay && r.intake_channel && r.intake_channel !== 'ONLINE' && (
+                                <div className="text-[11px] text-[#4B5563] mt-0.5 whitespace-nowrap">
+                                  {r.intake_channel_display || r.intake_channel} &bull; par {creatorDisplay}
                                 </div>
                               )}
                             </td>
 
-                            <td className="py-3.5 px-4">
-                              <span className="font-semibold text-[#12355B]">{r.student_details?.grade}</span>
-                              <span className="text-xs text-slate-500 block">
-                                {r.student_details?.school_level_display}
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              <span className="font-semibold text-[#111827] whitespace-nowrap">
+                                {r.student_details?.grade}
+                                {r.student_details?.school_level_display ? ` (${r.student_details.school_level_display})` : ''}
                               </span>
                             </td>
 
-                            <td className="py-3.5 px-4 space-y-1">
-                              <div className="font-medium text-[#12355B]">
-                                {r.subjects_details?.map((s) => s.name).join(', ') || 'Général'}
+                            <td className="py-3.5 px-4 space-y-1.5">
+                              <div className="flex flex-wrap items-center gap-1" title={fullSubjectsTitle}>
+                                {visibleSubjects.length > 0 ? (
+                                  <>
+                                    {visibleSubjects.map((subjName, idx) => (
+                                      <span
+                                        key={`${subjName}-${idx}`}
+                                        className="px-2 py-0.5 rounded-md bg-[#F5F5F7] border border-[#E5E7EB] text-[#111827] text-[11px] font-medium whitespace-nowrap"
+                                      >
+                                        {subjName}
+                                      </span>
+                                    ))}
+                                    {extraSubjectsCount > 0 && (
+                                      <span
+                                        title={fullSubjectsTitle}
+                                        className="px-2 py-0.5 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E40AF] text-[11px] font-semibold whitespace-nowrap"
+                                      >
+                                        +{extraSubjectsCount}
+                                      </span>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span className="font-medium text-[#111827]">Général</span>
+                                )}
                               </div>
-                              <div className="text-xs text-slate-500 flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-slate-400" />
-                                <span>
-                                  Origine : {r.student_details?.origin_city_name || 'Non rattachée'}
-                                  {r.student_details?.origin_island_name ? ` (${r.student_details.origin_island_name.split(' ')[0]})` : ''}
-                                  {' • '}Rés. : {r.student_details?.city}
+                              <div className="text-xs text-[#4B5563] flex flex-wrap items-center gap-1.5">
+                                <MapPin className="w-3 h-3 text-[#4B5563] shrink-0" />
+                                {r.student_details?.origin_city_name ? (
+                                  <span className="whitespace-nowrap">
+                                    Origine : <strong className="font-medium text-[#111827]">{r.student_details.origin_city_name}</strong>
+                                    {r.student_details.origin_island_name ? ` (${r.student_details.origin_island_name.split(' ')[0]})` : ''}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] text-[10.5px] font-semibold whitespace-nowrap">
+                                    À rattacher
+                                  </span>
+                                )}
+                                <span aria-hidden="true">&bull;</span>
+                                <span className="whitespace-nowrap">
+                                  Rés. : {r.student_details?.city || 'Non précisée'}
                                 </span>
                               </div>
                             </td>
@@ -1009,104 +1062,104 @@ export const CoordinatorDashboard: React.FC = () => {
                             <td className="py-3.5 px-4">
                               {reassignmentPending ? (
                                 <div className="space-y-1.5 max-w-xs">
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-900 border border-rose-200">
-                                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA] whitespace-nowrap">
+                                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                     Changement de tuteur demandé
                                   </span>
                                   {(pairing?.change_reason || r.change_reason) && (
-                                    <div className="text-[11px] text-rose-900 bg-rose-50/90 p-2 rounded-xl border border-rose-200/80 leading-snug">
+                                    <div className="text-[11px] text-[#991B1B] bg-[#FEF2F2] p-2 rounded-xl border border-[#FECACA] leading-snug">
                                       <strong>Motif :</strong> « {pairing?.change_reason || r.change_reason} »
                                     </div>
                                   )}
                                   {pairing?.volunteer_details && (
-                                    <div className="text-[11px] text-slate-500">
-                                      Tuteur actuel : <span className="font-medium text-slate-700">{pairing.volunteer_details.first_name} {pairing.volunteer_details.last_name}</span>
+                                    <div className="text-[11px] text-[#4B5563]">
+                                      Tuteur actuel : <span className="font-medium text-[#111827]">{pairing.volunteer_details.first_name} {pairing.volunteer_details.last_name}</span>
                                     </div>
                                   )}
                                 </div>
                               ) : matched ? (
                                 <div className="space-y-1">
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] whitespace-nowrap">
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                                     En binôme actif
                                   </span>
                                   {pairing?.volunteer_details && (
-                                    <div className="text-xs text-slate-700">
-                                      Tuteur : <strong className="text-[#12355B]">{pairing.volunteer_details.first_name} {pairing.volunteer_details.last_name}</strong>
+                                    <div className="text-xs text-[#4B5563] whitespace-nowrap">
+                                      Tuteur : <strong className="text-[#111827]">{pairing.volunteer_details.first_name} {pairing.volunteer_details.last_name}</strong>
                                     </div>
                                   )}
                                   {pairing?.weekly_frequency && (
-                                    <div className="text-[11px] text-slate-500">{pairing.weekly_frequency}</div>
+                                    <div className="text-[11px] text-[#4B5563] whitespace-nowrap">{pairing.weekly_frequency}</div>
                                   )}
                                 </div>
                               ) : (
                                 <div className="space-y-1">
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                                    <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A] whitespace-nowrap">
+                                    <Clock className="w-3.5 h-3.5 shrink-0" />
                                     Sans tuteur (En attente)
                                   </span>
-                                  <div className="text-[11px] text-slate-500">
-                                    Urgence : <span className="font-medium text-slate-700">{r.urgency_display}</span>
+                                  <div className="text-[11px] text-[#4B5563] whitespace-nowrap">
+                                    Urgence : <span className="font-medium text-[#111827]">{r.urgency_display}</span>
                                   </div>
                                 </div>
                               )}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right">
-                              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                              {canValidate && r.student_details?.registration_status === 'PENDING' && r.student_details?.origin_city && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleValidateStudent(r.student_details.id, 'VALIDATED')}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5" />
-                                  <span>Valider origine</span>
-                                </button>
-                              )}
-                              {reassignmentPending ? (
-                                <button
-                                  type="button"
-                                  onClick={() => openReassignForRequest(r)}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                                  title="Réattribuer cet élève à un nouveau bénévole"
-                                >
-                                  <UserCheck className="w-3.5 h-3.5" />
-                                  <span>Réassigner en priorité</span>
-                                </button>
-                              ) : matched ? (
-                                <div className="flex items-center justify-end gap-2">
-                                  {pairing && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setSelectedPairingForNotes(pairing)}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EAF7F8] text-[#0A6B74] hover:bg-[#d8f1f3] text-xs font-bold border border-[#0E7C86]/25 transition-colors cursor-pointer"
-                                      title="Consulter le carnet de liaison"
-                                    >
-                                      <MessageSquare className="w-3.5 h-3.5" />
-                                      <span>Échanges</span>
-                                    </button>
-                                  )}
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5 flex-nowrap">
+                                {canValidate && r.student_details?.registration_status === 'PENDING' && r.student_details?.origin_city && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleValidateStudent(r.student_details.id, 'VALIDATED')}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>Valider origine</span>
+                                  </button>
+                                )}
+                                {reassignmentPending ? (
                                   <button
                                     type="button"
                                     onClick={() => openReassignForRequest(r)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition-colors cursor-pointer"
-                                    title="Changer le bénévole pour ce binôme"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                                    title="Réattribuer cet élève à un nouveau bénévole"
                                   >
                                     <UserCheck className="w-3.5 h-3.5" />
-                                    <span>Changer</span>
+                                    <span>Réassigner en priorité</span>
                                   </button>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => openMatching(r)}
-                                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0E7C86] hover:bg-[#0A6B74] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                                >
-                                  <Sparkles className="w-3.5 h-3.5" />
-                                  <span>Trouver un bénévole</span>
-                                </button>
-                              )}
+                                ) : matched ? (
+                                  <>
+                                    {pairing && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSelectedPairingForNotes(pairing)}
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#EFF6FF] text-[#1E40AF] hover:bg-[#DBEAFE] text-xs font-semibold border border-[#BFDBFE] whitespace-nowrap transition-colors cursor-pointer"
+                                        title="Consulter le carnet de liaison"
+                                      >
+                                        <MessageSquare className="w-3.5 h-3.5" />
+                                        <span>Échanges</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => openReassignForRequest(r)}
+                                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white text-[#111827] hover:bg-[#F5F5F7] text-xs font-semibold border border-[#E5E7EB] whitespace-nowrap transition-colors cursor-pointer"
+                                      title="Changer le bénévole pour ce binôme"
+                                    >
+                                      <UserCheck className="w-3.5 h-3.5" />
+                                      <span>Changer</span>
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => openMatching(r)}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    <span>Trouver un bénévole</span>
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -2303,10 +2356,19 @@ export const CoordinatorDashboard: React.FC = () => {
           null;
         const officeCityLabel =
           vp.origin_city_name || vp.user_details?.city || vp.user_details?.island_display || 'coordination';
+        const hasUnassignedOriginWhileVerified =
+          vp.verification_status === 'VERIFIED' && !vp.origin_city && !vp.origin_city_name;
+        const canAssignButtonActive = isAvailable && !masked;
 
         return (
           <div
-            className="fixed inset-0 z-50 flex justify-end bg-[#111827]/25 backdrop-blur-[2px]"
+            data-testid="volunteer-drawer-backdrop"
+            className="fixed inset-x-0 bottom-0 z-30 flex justify-end backdrop-blur-[2px]"
+            style={{
+              top: 'var(--navbar-height, 74px)',
+              height: 'calc(100vh - var(--navbar-height, 74px))',
+              backgroundColor: 'rgba(15, 23, 42, 0.25)',
+            }}
             onClick={() => setSelectedVolunteerDrawer(null)}
           >
             <aside
@@ -2318,8 +2380,8 @@ export const CoordinatorDashboard: React.FC = () => {
               className="w-full max-w-lg h-full bg-white border-l border-[#E5E7EB] shadow-[0_12px_40px_rgba(17,24,39,0.16)] flex flex-col justify-between overflow-hidden"
             >
               {/* En-tête du tiroir */}
-              <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#F5F5F7] flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="px-5 py-4 border-b border-[#E5E7EB] bg-[#F5F5F7] flex items-start justify-between gap-3 shrink-0">
+                <div className="flex items-start gap-3 min-w-0">
                   {!masked && vp.user_details?.avatar_display ? (
                     <img
                       src={resolveUserAvatar(vp.user_details)}
@@ -2332,7 +2394,7 @@ export const CoordinatorDashboard: React.FC = () => {
                     </div>
                   )}
                   <div className="min-w-0">
-                    <h2 id="volunteer-drawer-title" className="font-display text-base sm:text-lg font-bold text-[#111827] truncate" title={displayName}>
+                    <h2 id="volunteer-drawer-title" className="font-display text-base sm:text-lg font-bold text-[#111827] leading-snug break-words">
                       {displayName}
                     </h2>
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -2456,6 +2518,11 @@ export const CoordinatorDashboard: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                  {hasUnassignedOriginWhileVerified && (
+                    <p className="text-[11px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-xl px-3 py-2">
+                      Profil vérifié avec ville d&apos;origine non rattachée : rattachement territorial à compléter.
+                    </p>
+                  )}
                 </section>
 
                 {/* 3. Matières, Niveaux, Disponibilités & Charte */}
@@ -2556,71 +2623,63 @@ export const CoordinatorDashboard: React.FC = () => {
                 </section>
               </div>
 
-              {/* Pied d'actions du tiroir : Attribuer, Dossier, Contacter le bureau */}
-              <div className="p-4 sm:p-5 border-t border-[#E5E7EB] bg-[#F5F5F7] space-y-3 text-xs">
-                {unmatchedRequestsList.length > 0 && (
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <select
-                      aria-label="Choisir un élève en attente à attribuer"
-                      value={chosenAssignRequest?.id || ''}
-                      onChange={(e) => setDrawerAssignRequestId(Number(e.target.value))}
-                      className="flex-1 px-3 py-2 rounded-xl border border-[#E5E7EB] bg-white text-[#111827] text-xs focus:outline-none focus:border-[#0A6B74]"
-                    >
-                      {unmatchedRequestsList.map((ur) => (
-                        <option key={ur.id} value={ur.id}>
-                          {ur.student_details?.first_name} {ur.student_details?.last_name} ({ur.student_details?.anonymous_code}) — {ur.subjects_details?.map((s) => s.name).join(', ')}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (!chosenAssignRequest) return;
-                        setSelectedVolunteerDrawer(null);
-                        void openMatching(chosenAssignRequest);
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold cursor-pointer shrink-0"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Attribuer</span>
-                    </button>
-                  </div>
+              {/* Pied d'actions du tiroir : Attribuer un élève en tête, puis Dossier et Contacter le bureau */}
+              <div className="p-4 sm:p-5 border-t border-[#E5E7EB] bg-[#F5F5F7] space-y-3 text-xs shrink-0">
+                {canAssignButtonActive && unmatchedRequestsList.length > 0 && (
+                  <select
+                    aria-label="Choisir un élève en attente à attribuer"
+                    value={chosenAssignRequest?.id || ''}
+                    onChange={(e) => setDrawerAssignRequestId(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E5E7EB] bg-white text-[#111827] text-xs focus:outline-none focus:border-[#0A6B74]"
+                  >
+                    {unmatchedRequestsList.map((ur) => (
+                      <option key={ur.id} value={ur.id}>
+                        {ur.student_details?.first_name} {ur.student_details?.last_name} ({ur.student_details?.anonymous_code}) — {ur.subjects_details?.map((s) => s.name).join(', ')}
+                      </option>
+                    ))}
+                  </select>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {vp.verification_status === 'PENDING' && canValidate ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => void handleValidateVolunteer(vp.id, 'VERIFIED')}
-                          className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Valider le dossier</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleValidateVolunteer(vp.id, 'REJECTED')}
-                          className="px-3.5 py-2 rounded-full border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] font-semibold cursor-pointer"
-                        >
-                          Refuser
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedVolunteerDrawer(null);
-                          setActiveTab('requests');
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F5F5F7] text-[#111827] font-semibold cursor-pointer"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 text-[#0A6B74]" />
-                        <span>Dossier ({vp.verification_status_display || vp.verification_status})</span>
-                      </button>
-                    )}
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={!canAssignButtonActive}
+                    onClick={() => {
+                      if (!canAssignButtonActive) return;
+                      if (chosenAssignRequest) {
+                        setSelectedVolunteerDrawer(null);
+                        void openMatching(chosenAssignRequest);
+                      } else {
+                        setSelectedVolunteerDrawer(null);
+                        setActiveTab('requests');
+                      }
+                    }}
+                    title={
+                      masked
+                        ? 'Attribution directe indisponible sur un profil protégé hors commune'
+                        : !isAvailable
+                          ? 'Ce mentor accompagne déjà un élève'
+                          : chosenAssignRequest
+                            ? 'Ouvrir l’attribution avec l’élève sélectionné'
+                            : 'Voir les demandes en attente pour attribuer un élève'
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Attribuer un élève</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedVolunteerDrawer(null);
+                      setActiveTab('requests');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F5F5F7] text-[#111827] font-semibold cursor-pointer"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#0A6B74]" />
+                    <span>Dossier</span>
+                  </button>
 
                   <Link
                     to="/contact"
@@ -2629,6 +2688,26 @@ export const CoordinatorDashboard: React.FC = () => {
                     <Building2 className="w-3.5 h-3.5 text-[#0A6B74]" />
                     <span>Contacter le bureau ({officeCityLabel})</span>
                   </Link>
+
+                  {vp.verification_status === 'PENDING' && canValidate && (
+                    <div className="w-full flex flex-wrap items-center gap-2 pt-1 border-t border-[#E5E7EB]">
+                      <button
+                        type="button"
+                        onClick={() => void handleValidateVolunteer(vp.id, 'VERIFIED')}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Valider le profil</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleValidateVolunteer(vp.id, 'REJECTED')}
+                        className="px-3.5 py-1.5 rounded-full border border-[#FECACA] bg-white text-[#991B1B] hover:bg-[#FEF2F2] font-semibold cursor-pointer"
+                      >
+                        Refuser
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </aside>

@@ -5,6 +5,7 @@
 @layer base {
   :root {
     color-scheme: light;
+    --navbar-height: 74px;
     --jm-bg: #F5F5F7;
     --jm-surface: #FFFFFF;
     --jm-surface-subtle: #FBFBFD;

@@ -60,7 +60,18 @@
 
 ---
 
-## 5. Décision de livraison
+## 5. Gouvernance Territoriale & Ergonomie UI
+
+| ID | Scénario testé | Résultat attendu | Statut (OK / KO) | Commentaire |
+| :--- | :--- | :--- | :--- | :--- |
+| TERR-01 | Cloisonnement Bureau Municipal (`CITY_MANAGER`) | Consultation limitée aux élèves/mentors ayant `origin_city` vérifiée de la ville ; rejet `403` sur tout filtre `island_id`/`city_id` hors ressort | [ ] | |
+| TERR-02 | Périmètre Bureau Insulaire (`ISLAND_MANAGER`) | Accès à toutes les villes de son île, visa des rapports municipaux et rejet `403` sur les autres îles | [ ] | |
+| TERR-03 | Rattachement des anciens dossiers (`ADMIN`) | Liste `unassigned-origins` consultable ; aucune ville d'origine attribuée automatiquement sans validation manuelle | [ ] | |
+| TERR-04 | Interface Coordination, Mentor & Navbar | Rendu clair lisible sur `CoordinatorDashboard` (tiroir latéral bénévole sous navbar), `VolunteerDashboard`, `HomePage` et menu compte unique dans `Navbar` | [ ] | |
+
+---
+
+## 6. Décision de livraison
 
 * [ ] **Validé sans réserve**
 * [ ] **Validé avec réserves mineures** (voir commentaires ci-dessus)

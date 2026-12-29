@@ -1,7 +1,7 @@
 # Architecture & Conception UML — JeMentore (`solidarite-educative-comores`)
 
-> **Date de génération :** 25 décembre 2026  
-> **Source de vérité :** Analyse directe du dépôt (`backend/`, `frontend/`, `docker-compose.yml`, `.github/workflows/main.yml`, `DEPLOYMENT_GUIDE.md`).  
+> **Date de mise à jour :** 29 décembre 2026  
+> **Source de vérité :** Analyse directe du dépôt (`backend/`, `frontend/`, `docker-compose.yml`, `.github/workflows/main.yml`, `DEPLOYMENT_GUIDE.md`, `docs/gestion-territoriale.md`).  
 > **Convention :** Tout élément marqué `[CIBLE]` ou `[VPS - hors dépôt]` correspond soit à une évolution recommandée non encore implémentée, soit à une brique d'infrastructure résidant sur le serveur OCI (`eu-paris-1`) hors du dépôt Git.
 
 ---
@@ -685,9 +685,9 @@ flowchart TB
     subgraph API["Couche API DRF (backend/config/ & apps/*/views.py)"]
         URL_ROOT["config/urls.py + handlers JSON 404/500"]
         MW["core/middleware.py\n(MaintenanceMiddleware HTTP 503)"]
-        PERMS["accounts/permissions.py\n(IsAdminOrTech, IsAdminOrCoordinator,\nIsSafeguardingOfficer, IsFinancialOfficer)"]
-        GUARDS["core/exceptions.py (ERR-XXXX),\ncore/validators.py (Pillow), core/throttling.py"]
-        VIEWS["Vues & Serializers DRF\n(accounts, pedagogy, volunteering, matching,\nsessions_track, safeguarding, finance, cms, core, admin_dashboard)"]
+        PERMS["accounts/permissions.py & territories/permissions.py\n(IsAdminOrTech, IsAdminOrCoordinator,\nIsSafeguardingOfficer, IsFinancialOfficer, Scoping 403)"]
+        GUARDS["core/exceptions.py (ERR-XXXX),\ncore/validators.py (Pillow), core/throttling.py,\nterritories/scoping.py (Origine vérifiée)"]
+        VIEWS["Vues & Serializers DRF\n(accounts, territories, pedagogy, volunteering, matching,\nsessions_track, safeguarding, finance, cms, core, admin_dashboard)"]
 
         URL_ROOT --> MW
         MW --> VIEWS

@@ -1,7 +1,7 @@
 # Guide Architecture, Reprise en Main & Audit de Sécurité — JeMentore (`solidarite-educative-comores`)
 
-> **Date de l'audit :** 25 décembre 2026  
-> **Périmètre analysé :** Dépôt complet (`backend/` Django REST Framework, `frontend/` React/Vite, `frontend/nginx.conf`, `docker-compose.yml`, `.github/workflows/main.yml`, `backend/.env.example`).  
+> **Date de mise à jour :** 29 décembre 2026  
+> **Périmètre analysé :** Dépôt complet (`backend/` Django REST Framework, `frontend/` React/Vite, `frontend/nginx.conf`, `docker-compose.yml`, `.github/workflows/main.yml`, `backend/.env.example`, `docs/gestion-territoriale.md`).  
 > **Règle de lecture :** Chaque constat ci-dessous distingue explicitement **ce qui est prouvé dans le code** (avec fichier et lignes exacts) de **ce qui doit être contrôlé directement sur le VPS OCI (`eu-paris-1`)**.
 
 ---
@@ -60,6 +60,7 @@ flowchart LR
 | [backend/apps/volunteering/](backend/apps/volunteering/) | Profils bénévoles (`VolunteerProfile`), appels à bénévoles (`PublicMission`), candidatures (`MissionApplication`), attestation PDF. |
 | [backend/apps/matching/](backend/apps/matching/) | Binômes (`Pairing`), historique (`PairingHistory`), carnet de liaison (`LiaisonNote`), moteur de suggestion, réattribution. |
 | [backend/apps/sessions_track/](backend/apps/sessions_track/) | Séances planifiées (`TutoringSession`) et comptes rendus (`SessionReport`). |
+| [backend/apps/territories/](backend/apps/territories/) | Îles (`Island`), villes (`City`), bureaux insulaires/municipaux (`Office`, `OfficeUser`), rapports (`TerritorialReport`) et cloisonnement strict `scoping.py` (`403` hors périmètre). |
 | [backend/apps/safeguarding/](backend/apps/safeguarding/) | Alertes (`Alert`) et signalements confidentiels protection des mineurs (`ConfidentialReport`). |
 | [backend/apps/finance/](backend/apps/finance/) | Dons (`Donation` — création publique forcée en `PLEDGED`, gestion interne uniquement), dépenses (`Expense`), campagnes (`FinancialCampaign`). |
 | [backend/apps/admin_dashboard/](backend/apps/admin_dashboard/) | Centre de contrôle 360° réservé `ADMIN`/`TECH` : stats CPU/RAM/DB, services `systemd`, lecture logs, journal d'audit `AdminAuditLog`. |
@@ -72,8 +73,10 @@ flowchart LR
 | [frontend/src/api/client.ts](frontend/src/api/client.ts) | Client Axios (`baseURL: /api`, timeout 30s), injection `Bearer`, refresh JWT sur `401`, redirection `/maintenance` sur `503`, remontée erreurs `>=500`/réseau. |
 | [frontend/src/context/AuthContext.tsx](frontend/src/context/AuthContext.tsx) | État d'authentification global (`user`, `login`, `logout`, `updateUser`), synchro `/auth/me/`. |
 | [frontend/src/utils/errorBus.ts](frontend/src/utils/errorBus.ts) & [ErrorToaster.tsx](frontend/src/components/ErrorToaster.tsx) | Parsing sûr des erreurs (filtre le HTML 502/504/500), bus de notifications et toasts accessibles. |
+| [frontend/src/components/Navbar.tsx](frontend/src/components/Navbar.tsx) | Barre de navigation supérieure en 3 zones (logo adaptatif, liens plats, CTA don + menu compte déroulant). |
 | [frontend/src/components/Layout.tsx](frontend/src/components/Layout.tsx) | Structure commune (`Navbar`, `AnnouncementPopup`, `<Outlet />`, `Footer`, polling statut maintenance). |
-| [frontend/src/pages/dashboard/DashboardRouter.tsx](frontend/src/pages/dashboard/DashboardRouter.tsx) | Routage du tableau de bord selon `user.role` (`ADMIN`/`TECH`, `VOLUNTEER`, `PARENT`/`TEACHER`, `COORDINATOR`, `SAFEGUARDING_OFFICER`, `FINANCIAL_OFFICER`). |
+| [frontend/src/pages/dashboard/DashboardRouter.tsx](frontend/src/pages/dashboard/DashboardRouter.tsx) | Routage du tableau de bord selon `user.role` (`ADMIN`/`TECH`, `ISLAND_MANAGER`, `CITY_MANAGER`, `STUDENT`, `VOLUNTEER`, `PARENT`/`TEACHER`, `COORDINATOR`, `SAFEGUARDING_OFFICER`, `FINANCIAL_OFFICER`). |
+| [frontend/src/pages/territories/TerritorialManagerDashboard.tsx](frontend/src/pages/territories/TerritorialManagerDashboard.tsx) & [TerritoriesAdminTab.tsx](frontend/src/pages/admin/components/TerritoriesAdminTab.tsx) | Tableaux de bord territoriaux, gestion des bureaux/responsables et rattachement d'origine. |
 
 ---
 
