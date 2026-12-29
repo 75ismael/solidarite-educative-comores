@@ -4,11 +4,11 @@
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --jm-bg: #F5F5F7;
     --jm-surface: #FFFFFF;
     --jm-surface-subtle: #FBFBFD;
-    --jm-surface-glass: rgba(255, 255, 255, 0.78);
+    --jm-surface-glass: rgba(255, 255, 255, 0.82);
     --jm-text: #1D1D1F;
     --jm-text-muted: #515862;
     --jm-border: rgba(15, 23, 42, 0.11);
@@ -30,36 +30,6 @@
     --jm-status-cross-border: #BFDBFE;
     --jm-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
     --jm-shadow-md: 0 4px 20px rgba(15, 23, 42, 0.06), 0 12px 32px rgba(15, 23, 42, 0.05);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --jm-bg: #0D1117;
-      --jm-surface: #161B22;
-      --jm-surface-subtle: #1C232D;
-      --jm-surface-glass: rgba(22, 27, 34, 0.78);
-      --jm-text: #F5F5F7;
-      --jm-text-muted: #A1AAB8;
-      --jm-border: rgba(240, 246, 252, 0.14);
-      --jm-border-strong: rgba(240, 246, 252, 0.24);
-      --jm-accent: #2CC0CC;
-      --jm-accent-hover: #47D1DC;
-      --jm-accent-soft: rgba(44, 192, 204, 0.16);
-      --jm-accent-contrast: #081316;
-      --jm-segmented-bg: rgba(255, 255, 255, 0.09);
-      --jm-segmented-active: #252E3A;
-      --jm-status-verified-bg: rgba(16, 185, 129, 0.16);
-      --jm-status-verified-text: #6EE7B7;
-      --jm-status-verified-border: rgba(110, 231, 183, 0.3);
-      --jm-status-pending-bg: rgba(245, 158, 11, 0.16);
-      --jm-status-pending-text: #FCD34D;
-      --jm-status-pending-border: rgba(252, 211, 77, 0.3);
-      --jm-status-cross-bg: rgba(59, 130, 246, 0.18);
-      --jm-status-cross-text: #93C5FD;
-      --jm-status-cross-border: rgba(147, 197, 253, 0.3);
-      --jm-shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.32);
-      --jm-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
-    }
   }
 
   .dark {
@@ -293,25 +263,6 @@
   background-color: var(--jm-surface-subtle);
 }
 
-/* Adaptation cohérente clair/sombre pour les cartes & sections héritées dans le canevas Apple */
-@media (prefers-color-scheme: dark) {
-  .jm-apple-canvas .bg-white {
-    background-color: var(--jm-surface);
-  }
-  .jm-apple-canvas :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100) {
-    background-color: var(--jm-surface-subtle);
-  }
-  .jm-apple-canvas :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300) {
-    border-color: var(--jm-border);
-  }
-  .jm-apple-canvas .jm-apple-card .text-\[\#12355B\]:not([class*="bg-[#FFB627]"]):not([class*="bg-amber-"]):not([class*="bg-emerald-"]):not([class*="bg-white"]) {
-    color: var(--jm-text);
-  }
-  .jm-apple-canvas .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700) {
-    color: var(--jm-text-muted);
-  }
-}
-
 .dark .jm-apple-canvas .bg-white {
   background-color: var(--jm-surface);
 }
@@ -360,61 +311,6 @@
   --jm-shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
   background-color: #FFFFFF;
   color: #111827;
-}
-
-@media (prefers-color-scheme: dark) {
-  .jm-coord-light,
-  .jm-apple-canvas .jm-coord-light {
-    color-scheme: light;
-    --jm-bg: #FFFFFF;
-    --jm-surface: #FFFFFF;
-    --jm-surface-subtle: #F5F5F7;
-    --jm-surface-glass: rgba(255, 255, 255, 0.9);
-    --jm-text: #111827;
-    --jm-text-muted: #4B5563;
-    --jm-border: #E5E7EB;
-    --jm-border-strong: #D1D5DB;
-    --jm-accent: #0A6B74;
-    --jm-accent-hover: #08565E;
-    --jm-accent-soft: rgba(10, 107, 116, 0.08);
-    --jm-accent-contrast: #FFFFFF;
-    --jm-segmented-bg: #F5F5F7;
-    --jm-segmented-active: #FFFFFF;
-    --jm-status-verified-bg: #ECFDF5;
-    --jm-status-verified-text: #065F46;
-    --jm-status-verified-border: #A7F3D0;
-    --jm-status-pending-bg: #FFFBEB;
-    --jm-status-pending-text: #92400E;
-    --jm-status-pending-border: #FDE68A;
-    --jm-status-cross-bg: #EFF6FF;
-    --jm-status-cross-text: #1E40AF;
-    --jm-status-cross-border: #BFDBFE;
-    --jm-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
-    --jm-shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
-    background-color: #FFFFFF;
-    color: #111827;
-  }
-
-  .jm-coord-light .bg-white,
-  .jm-apple-canvas .jm-coord-light .bg-white {
-    background-color: #FFFFFF;
-  }
-  .jm-coord-light :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100),
-  .jm-apple-canvas .jm-coord-light :is(.bg-\[\#FAF9F6\], .bg-\[\#F7FAFC\], .bg-\[\#F7F5F0\], .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70, .bg-slate-100) {
-    background-color: #F5F5F7;
-  }
-  .jm-coord-light :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300),
-  .jm-apple-canvas .jm-coord-light :is(.border-slate-200, .border-slate-200\/80, .border-slate-200\/90, .border-slate-100, .border-slate-300) {
-    border-color: #E5E7EB;
-  }
-  .jm-coord-light .jm-apple-card .text-\[\#12355B\]:not([class*="bg-white"]),
-  .jm-apple-canvas .jm-coord-light .jm-apple-card .text-\[\#12355B\]:not([class*="bg-white"]) {
-    color: #111827;
-  }
-  .jm-coord-light .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700),
-  .jm-apple-canvas .jm-coord-light .jm-apple-card :is(.text-slate-600, .text-slate-500, .text-slate-700) {
-    color: #4B5563;
-  }
 }
 
 .dark .jm-coord-light .bg-white,

@@ -437,7 +437,7 @@ export const DonationsTab: React.FC = () => {
                 filtered.map((don) => (
                   <tr
                     key={don.id}
-                    className="odd:bg-white even:bg-slate-50/70 hover:bg-[#EAF7F8]/45 transition-colors"
+                    className="bg-white hover:bg-[#F5F5F7]/70 transition-colors"
                   >
                     <td className="px-3 py-2.5 border-t border-[var(--jm-border)] text-center font-mono text-[11px] font-semibold text-slate-500">
                       #{don.id}
