@@ -430,15 +430,15 @@ export const TerritoriesAdminTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Sous-navigation Segmented Control & Filtres territoriaux autorisés */}
-      <div className="jm-apple-card p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="jm-apple-segmented" role="tablist" aria-label="Vues territoriales">
+      <div className="jm-apple-card p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="jm-apple-segmented !flex-nowrap overflow-x-auto no-scrollbar max-w-full" role="tablist" aria-label="Vues territoriales">
             <button
               type="button"
               role="tab"
               aria-selected={subTab === 'stats'}
               onClick={() => setSubTab('stats')}
-              className={`jm-apple-segment ${subTab === 'stats' ? 'jm-apple-segment-active' : ''}`}
+              className={`jm-apple-segment shrink-0 whitespace-nowrap ${subTab === 'stats' ? 'jm-apple-segment-active' : ''}`}
             >
               Statistiques territoriales
             </button>
@@ -447,7 +447,7 @@ export const TerritoriesAdminTab: React.FC = () => {
               role="tab"
               aria-selected={subTab === 'offices'}
               onClick={() => setSubTab('offices')}
-              className={`jm-apple-segment ${subTab === 'offices' ? 'jm-apple-segment-active' : ''}`}
+              className={`jm-apple-segment shrink-0 whitespace-nowrap ${subTab === 'offices' ? 'jm-apple-segment-active' : ''}`}
             >
               Bureaux &amp; Responsables ({offices.length})
             </button>
@@ -456,7 +456,7 @@ export const TerritoriesAdminTab: React.FC = () => {
               role="tab"
               aria-selected={subTab === 'reports'}
               onClick={() => setSubTab('reports')}
-              className={`jm-apple-segment ${subTab === 'reports' ? 'jm-apple-segment-active' : ''}`}
+              className={`jm-apple-segment shrink-0 whitespace-nowrap ${subTab === 'reports' ? 'jm-apple-segment-active' : ''}`}
             >
               Rapports ({reports.length})
             </button>
@@ -466,7 +466,7 @@ export const TerritoriesAdminTab: React.FC = () => {
                 role="tab"
                 aria-selected={subTab === 'unassigned'}
                 onClick={() => setSubTab('unassigned')}
-                className={`jm-apple-segment ${subTab === 'unassigned' ? 'jm-apple-segment-active' : ''}`}
+                className={`jm-apple-segment shrink-0 whitespace-nowrap ${subTab === 'unassigned' ? 'jm-apple-segment-active' : ''}`}
               >
                 Origines à rattacher ({dashboard.summary.unassigned_students_count + dashboard.summary.unassigned_mentors_count})
               </button>
@@ -476,7 +476,7 @@ export const TerritoriesAdminTab: React.FC = () => {
           <button
             type="button"
             onClick={() => void loadAll()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0"
             style={{
               backgroundColor: 'var(--jm-surface-subtle)',
               border: '1px solid var(--jm-border)',
@@ -537,56 +537,56 @@ export const TerritoriesAdminTab: React.FC = () => {
 
       {/* 1. STATISTIQUES */}
       {subTab === 'stats' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="jm-apple-card p-5 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
+        <div className="space-y-4 sm:space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1 sm:space-y-1.5 min-w-0">
+              <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
                 <span>Élèves {isMunicipalLevel ? 'de la ville' : isIslandLevel ? "de l'île" : 'nationaux'}</span>
-                <GraduationCap className="w-4 h-4" style={{ color: 'var(--jm-accent)' }} />
+                <GraduationCap className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               </div>
-              <div className="text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
+              <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                 {dashboard.summary.total_students}
               </div>
-              <p className="text-xs jm-apple-muted">
+              <p className="text-[11px] sm:text-xs jm-apple-muted leading-snug">
                 {dashboard.summary.validated_students} validés • {dashboard.summary.pending_validation_students} en attente
               </p>
             </div>
 
-            <div className="jm-apple-card p-5 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1 sm:space-y-1.5 min-w-0">
+              <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
                 <span>Accompagnement</span>
-                <HeartHandshake className="w-4 h-4" style={{ color: 'var(--jm-accent)' }} />
+                <HeartHandshake className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               </div>
-              <div className="text-3xl font-display font-bold" style={{ color: 'var(--jm-accent)' }}>
+              <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-accent)' }}>
                 {dashboard.summary.mentored_students}
               </div>
-              <p className="text-xs jm-apple-muted">
+              <p className="text-[11px] sm:text-xs jm-apple-muted leading-snug">
                 {dashboard.summary.students_without_mentor} sans mentor • {dashboard.summary.cross_territory_pairings} hors commune
               </p>
             </div>
 
-            <div className="jm-apple-card p-5 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1 sm:space-y-1.5 min-w-0">
+              <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
                 <span>Mentors</span>
-                <Users className="w-4 h-4" style={{ color: 'var(--jm-accent)' }} />
+                <Users className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               </div>
-              <div className="text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
+              <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                 {dashboard.summary.total_mentors}
               </div>
-              <p className="text-xs jm-apple-muted">
+              <p className="text-[11px] sm:text-xs jm-apple-muted leading-snug">
                 {dashboard.summary.verified_mentors} vérifiés • {dashboard.summary.available_mentors} disponibles
               </p>
             </div>
 
-            <div className="jm-apple-card p-5 space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
+            <div className="jm-apple-card p-3.5 sm:p-5 space-y-1 sm:space-y-1.5 min-w-0">
+              <div className="flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
                 <span>Séances réalisées</span>
-                <Building2 className="w-4 h-4" style={{ color: 'var(--jm-accent)' }} />
+                <Building2 className="w-4 h-4 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               </div>
-              <div className="text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
+              <div className="text-2xl sm:text-3xl font-display font-bold" style={{ color: 'var(--jm-text)' }}>
                 {dashboard.sessions_stats.completed} / {dashboard.sessions_stats.total}
               </div>
-              <p className="text-xs jm-apple-muted">
+              <p className="text-[11px] sm:text-xs jm-apple-muted leading-snug">
                 {dashboard.summary.active_offices} bureau(x) actif(s)
               </p>
             </div>

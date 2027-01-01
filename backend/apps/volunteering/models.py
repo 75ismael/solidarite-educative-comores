@@ -14,6 +14,19 @@ class VolunteerProfile(models.Model):
         LYCEE = 'LYCEE', 'Lycée'
         TOUS = 'TOUS', 'Tous niveaux'
 
+    class MentorType(models.TextChoices):
+        PAIR_ELEVE = 'pair_eleve', 'Élève pair (lycée / collège)'
+        ETUDIANT = 'etudiant', 'Étudiant(e)'
+        DIPLOME_PRO = 'diplome_pro', 'Diplômé(e) / Professionnel(le)'
+
+    class InstitutionType(models.TextChoices):
+        NONE = '', 'Aucun rattachement'
+        LYCEE = 'LYCEE', 'Lycée'
+        UNIVERSITE = 'UNIVERSITE', 'Université / Grande école'
+        ENTREPRISE = 'ENTREPRISE', 'Entreprise / Organisation'
+        ASSOCIATION = 'ASSOCIATION', 'Association / Collectif'
+        AUTRE = 'AUTRE', 'Autre établissement'
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -66,6 +79,35 @@ class VolunteerProfile(models.Model):
     )
     verification_notes = models.TextField('Notes du coordinateur (vérification)', blank=True)
     is_available_for_new_student = models.BooleanField('Disponible pour un nouvel élève', default=True)
+    mentor_type = models.CharField(
+        'Type de mentorat',
+        max_length=20,
+        choices=MentorType.choices,
+        default=MentorType.ETUDIANT,
+        db_index=True,
+    )
+    institution_name = models.CharField('Établissement / Institution', max_length=200, blank=True)
+    institution_type = models.CharField(
+        "Type d'établissement",
+        max_length=20,
+        choices=InstitutionType.choices,
+        blank=True,
+        default=InstitutionType.NONE,
+    )
+    institution_verified = models.BooleanField('Rattachement institutionnel vérifié', default=False)
+    share_hours_with_institution = models.BooleanField(
+        "Partager le volume d'heures validées avec mon établissement",
+        default=False,
+    )
+    allow_bonus_attestation = models.BooleanField(
+        "Autoriser la génération de relevés / attestations pour bonification",
+        default=False,
+    )
+    consent_updated_at = models.DateTimeField(
+        'Dernière mise à jour du consentement institutionnel',
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

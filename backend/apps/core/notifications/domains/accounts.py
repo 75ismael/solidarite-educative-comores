@@ -18,7 +18,13 @@ from ..transports.email import send_templated_email
 
 
 @never_break
-def send_registration_confirmation(user, token=None, expiry_hours=24, notify_admin=True):
+def send_registration_confirmation(
+    user,
+    token=None,
+    expiry_hours=24,
+    notify_admin=True,
+    require_password_setup=False,
+):
     """Confirmation d'inscription avec lien à durée configurable + alerte optionnelle à l'équipe."""
     if not user or not user.email:
         return 0
@@ -64,6 +70,35 @@ def send_registration_confirmation(user, token=None, expiry_hours=24, notify_adm
                 recipient_emails=[get_coordination_recipient()],
                 spec=admin_spec,
                 reply_to=[user.email],
+            )
+    elif require_password_setup:
+        subject = "[JeMentore] Activez votre espace famille et définissez votre mot de passe"
+        spec = dict(
+            greeting=f"Bonjour {full_name},",
+            intro=[
+                "Votre demande de soutien scolaire a bien été enregistrée sur JeMentore !",
+                f"Un espace famille en attente d'activation a été créé pour l'adresse : {user.email}",
+                f"Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail, définir votre mot de passe et accéder au suivi de votre dossier (lien valable {duration_label}).",
+            ],
+            cta=("Activer mon espace et définir mon mot de passe", confirm_url),
+            outro=[
+                "Si vous ne trouvez pas ce message plus tard, pensez à vérifier votre dossier Courrier indésirable / Spams.",
+                "Bien cordialement,",
+            ],
+            signature="L'équipe JeMentore (jementore.fr)",
+            preheader="Activez votre espace famille et choisissez votre mot de passe.",
+        )
+        if notify_admin:
+            admin_spec = dict(
+                greeting="Nouveau compte famille créé via demande de soutien :",
+                details=[("Nom", full_name), ("Rôle", role), ("E-mail", user.email)],
+                footer="Notification interne.",
+            )
+            notify_internal(
+                'admin',
+                subject=f"[JeMentore - Admin] Nouveau compte créé : {full_name} ({role})",
+                recipient_emails=[get_admin_recipient()],
+                spec=admin_spec,
             )
     else:
         subject = "[JeMentore] Confirmez votre adresse e-mail — Espace Famille"

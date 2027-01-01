@@ -230,3 +230,243 @@ class FamilyStudentIntakeTests(TestCase):
         self.assertEqual(res_notif.data['created_count'], 1)
         self.assertTrue(res_notif.data['send_welcome_notifications'])
         self.assertGreater(len(mail.outbox), 0)
+
+
+class PublicSupportRequestActivationTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.client = APIClient()
+        self.math, _ = Subject.objects.get_or_create(
+            name='Mathématiques',
+            defaults={'category': 'Sciences', 'is_active': True},
+        )
+        self.existing_parent = User.objects.create_user(
+            email='parent_existant@test.km',
+            username='parent_existant',
+            password='Password123!',
+            first_name='Mounira',
+            last_name='Said',
+            role=User.Role.PARENT,
+            email_verified=True,
+        )
+
+    def test_check_email_detects_existing_and_new_accounts(self):
+        res_exists = self.client.post(
+            '/api/auth/check-email/',
+            {'email': '  PARENT_EXISTANT@test.km '},
+            format='json',
+        )
+        self.assertEqual(res_exists.status_code, status.HTTP_200_OK)
+        self.assertTrue(res_exists.data['exists'])
+
+        res_new = self.client.post(
+            '/api/auth/check-email/',
+            {'email': 'nouveau.parent@test.km'},
+            format='json',
+        )
+        self.assertEqual(res_new.status_code, status.HTTP_200_OK)
+        self.assertFalse(res_new.data['exists'])
+
+    def test_check_email_drf_throttling(self):
+        from django.test import override_settings
+        from rest_framework.throttling import ScopedRateThrottle
+        from apps.accounts.views import CheckEmailView
+
+        self.assertEqual(CheckEmailView.throttle_scope, 'auth')
+        with override_settings(
+            REST_FRAMEWORK={
+                'DEFAULT_AUTHENTICATION_CLASSES': (
+                    'rest_framework_simplejwt.authentication.JWTAuthentication',
+                ),
+                'DEFAULT_THROTTLE_CLASSES': (
+                    'rest_framework.throttling.ScopedRateThrottle',
+                ),
+                'DEFAULT_THROTTLE_RATES': {
+                    'auth': '2/min',
+                },
+            }
+        ):
+            # Force reload of throttle rates on ScopedRateThrottle
+            old_rates = ScopedRateThrottle.THROTTLE_RATES
+            ScopedRateThrottle.THROTTLE_RATES = {'auth': '2/min'}
+            try:
+                r1 = self.client.post('/api/auth/check-email/', {'email': 'a@test.km'}, format='json')
+                r2 = self.client.post('/api/auth/check-email/', {'email': 'b@test.km'}, format='json')
+                r3 = self.client.post('/api/auth/check-email/', {'email': 'c@test.km'}, format='json')
+                self.assertEqual(r1.status_code, status.HTTP_200_OK)
+                self.assertEqual(r2.status_code, status.HTTP_200_OK)
+                self.assertEqual(r3.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+            finally:
+                ScopedRateThrottle.THROTTLE_RATES = old_rates
+
+    def test_public_request_without_password_creates_pending_parent_sends_48h_link_and_activates_with_password(self):
+        import re
+        from urllib.parse import unquote
+        from django.utils import timezone
+        from apps.accounts.models import EmailConfirmationToken
+
+        mail.outbox.clear()
+
+        # 1. E-mail déjà existant refusé en création publique (409)
+        conflict_res = self.client.post(
+            '/api/pedagogy/public-request/',
+            {
+                'parent_full_name': 'Mounira Said',
+                'parent_email': 'parent_existant@test.km',
+                'parent_phone': '+269 321 00 00',
+                'student_first_name': 'Nassim',
+                'student_last_name': 'Said',
+                'school_level': 'COLLEGE',
+                'grade': '3ème',
+                'island': 'NGAZIDJA',
+                'city': 'Moroni',
+                'subjects_ids': [self.math.id],
+                'difficulties_description': 'Besoin de soutien en algèbre pour préparer le brevet.',
+                'parental_consent_granted': True,
+            },
+            format='json',
+        )
+        self.assertEqual(conflict_res.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(conflict_res.data['code'], 'EMAIL_EXISTS')
+
+        # 2. Nouvel e-mail sans mot de passe -> compte parent en attente + élève rattaché + e-mail 48h
+        res = self.client.post(
+            '/api/pedagogy/public-request/',
+            {
+                'parent_full_name': 'Fatima Mohamed',
+                'parent_email': 'fatima.nouvelle@test.km',
+                'parent_phone': '+269 321 11 22',
+                'student_first_name': 'Amina',
+                'student_last_name': 'Mohamed',
+                'school_level': 'COLLEGE',
+                'grade': '4ème',
+                'island': 'NGAZIDJA',
+                'city': 'Moroni',
+                'subjects_ids': [self.math.id],
+                'format_preference': 'REMOTE',
+                'urgency': 'EXAM',
+                'difficulties_description': 'Difficultés en calcul littéral et géométrie depuis ce trimestre.',
+                'parental_consent_granted': True,
+                'device_id': 'dev-parent-1',
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(res.data['requires_activation'])
+        self.assertEqual(res.data['activation_expiry_hours'], 48)
+        anon_code = res.data['student']['anonymous_code']
+        self.assertTrue(anon_code.startswith('ELV-'))
+
+        parent = User.objects.get(email='fatima.nouvelle@test.km')
+        self.assertEqual(parent.role, User.Role.PARENT)
+        self.assertFalse(parent.email_verified)
+        self.assertFalse(parent.has_usable_password())
+
+        student = Student.objects.get(anonymous_code=anon_code)
+        self.assertEqual(student.parent_id, parent.id)
+        self.assertTrue(SupportRequest.objects.filter(student=student, requested_by=parent).exists())
+
+        token_obj = EmailConfirmationToken.objects.filter(user=parent).first()
+        self.assertIsNotNone(token_obj)
+        hours_remaining = (token_obj.expires_at - timezone.now()).total_seconds() / 3600.0
+        self.assertGreater(hours_remaining, 47.0)
+        self.assertLessEqual(hours_remaining, 48.1)
+
+        # 3. Renvoi du lien d'activation (1er envoi OK, 2e envoi dans les 60s bloqué en 429)
+        mail.outbox.clear()
+        resend_ok = self.client.post(
+            '/api/auth/resend-activation/',
+            {'email': 'fatima.nouvelle@test.km', 'device_id': 'dev-parent-1'},
+            format='json',
+        )
+        self.assertEqual(resend_ok.status_code, status.HTTP_200_OK)
+        self.assertEqual(resend_ok.data['cooldown_seconds'], 60)
+        self.assertGreaterEqual(len(mail.outbox), 1)
+
+        resend_throttled = self.client.post(
+            '/api/auth/resend-activation/',
+            {'email': 'fatima.nouvelle@test.km', 'device_id': 'dev-parent-1'},
+            format='json',
+        )
+        self.assertEqual(resend_throttled.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertEqual(resend_throttled.data['code'], 'RESEND_COOLDOWN')
+        self.assertGreater(resend_throttled.data['retry_after_seconds'], 0)
+
+        # Extraire le jeton signé du dernier e-mail d'activation
+        activation_email = mail.outbox[-1]
+        match = re.search(r'/confirmer-inscription\?token=([^\s"<]+)', activation_email.body)
+        self.assertIsNotNone(match)
+        signed_token = unquote(match.group(1))
+        self.assertIn(':', signed_token)
+
+        # 4. Vérification du lien -> demande la création du mot de passe sans consommer le jeton
+        step1 = self.client.post(
+            '/api/auth/confirm-email/',
+            {'token': signed_token, 'device_id': 'dev-parent-1'},
+            format='json',
+        )
+        self.assertEqual(step1.status_code, status.HTTP_200_OK)
+        self.assertTrue(step1.data['requires_password_setup'])
+        self.assertEqual(step1.data['email'], 'fatima.nouvelle@test.km')
+
+        # 5. Définition du mot de passe -> activation du compte, connexion JWT et élève toujours rattaché
+        step2 = self.client.post(
+            '/api/auth/confirm-email/',
+            {
+                'token': signed_token,
+                'password': 'MonSuperMotDePasse2026',
+                'confirm_password': 'MonSuperMotDePasse2026',
+                'device_id': 'dev-parent-1',
+            },
+            format='json',
+        )
+        self.assertEqual(step2.status_code, status.HTTP_200_OK)
+        self.assertIn('access', step2.data)
+        self.assertTrue(step2.data['user']['email_verified'])
+
+        parent.refresh_from_db()
+        self.assertTrue(parent.email_verified)
+        self.assertTrue(parent.has_usable_password())
+
+        # L'élève reste bien rattaché et visible dans l'espace parent (et scoping préservé)
+        other_student = Student.objects.create(
+            first_name='Autre',
+            last_name='Eleve',
+            school_level='COLLEGE',
+            grade='5ème',
+            island='NGAZIDJA',
+            city='Moroni',
+            parent=self.existing_parent,
+            parental_consent_granted=True,
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {step2.data['access']}")
+        students_res = self.client.get('/api/pedagogy/students/')
+        self.assertEqual(students_res.status_code, status.HTTP_200_OK)
+        student_items = students_res.data.get('results', students_res.data)
+        self.assertTrue(any(s['anonymous_code'] == anon_code for s in student_items))
+        self.assertFalse(any(s['anonymous_code'] == other_student.anonymous_code for s in student_items))
+
+        # Connexion classique possible avec le mot de passe défini
+        self.client.credentials()
+        login_res = self.client.post(
+            '/api/auth/login/',
+            {
+                'email': 'fatima.nouvelle@test.km',
+                'password': 'MonSuperMotDePasse2026',
+                'device_id': 'dev-parent-1',
+            },
+            format='json',
+        )
+        self.assertEqual(login_res.status_code, status.HTTP_200_OK)
+        self.assertIn('access', login_res.data)
+
+        # Le lien déjà utilisé ne peut pas être réutilisé
+        reuse_res = self.client.post(
+            '/api/auth/confirm-email/',
+            {'token': signed_token, 'device_id': 'dev-parent-1'},
+            format='json',
+        )
+        self.assertEqual(reuse_res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(reuse_res.data['code'], 'TOKEN_ALREADY_USED')

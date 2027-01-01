@@ -175,6 +175,8 @@ export interface User {
   created_by?: number | null;
   safeguarding_signed: boolean;
   mentor_profile_completed?: boolean;
+  has_active_pairing?: boolean;
+  identity_locked?: boolean;
   avatar?: string | null;
   avatar_url?: string;
   avatar_display?: string;
@@ -259,6 +261,9 @@ export interface SupportRequest {
   updated_at: string;
 }
 
+export type MentorType = 'pair_eleve' | 'etudiant' | 'diplome_pro';
+export type InstitutionType = '' | 'LYCEE' | 'UNIVERSITE' | 'ENTREPRISE' | 'ASSOCIATION' | 'AUTRE';
+
 export interface VolunteerProfile {
   id: number;
   user: number;
@@ -275,6 +280,15 @@ export interface VolunteerProfile {
   verification_status: 'PENDING' | 'VERIFIED' | 'REJECTED';
   verification_status_display: string;
   is_available_for_new_student: boolean;
+  mentor_type?: MentorType;
+  mentor_type_display?: string;
+  institution_name?: string;
+  institution_type?: InstitutionType;
+  institution_type_display?: string;
+  institution_verified?: boolean;
+  share_hours_with_institution?: boolean;
+  allow_bonus_attestation?: boolean;
+  consent_updated_at?: string | null;
   origin_city?: number | null;
   origin_city_name?: string;
   origin_island_code?: string;

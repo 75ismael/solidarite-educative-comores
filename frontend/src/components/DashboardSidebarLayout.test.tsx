@@ -15,6 +15,7 @@ describe('DashboardSidebarLayout', () => {
         subtitle="Pilotage"
         activeId="requests"
         onSelect={onSelect}
+        sidebarFooter={<div>Lien raccourci mobile</div>}
         items={[
           { id: 'requests', label: 'Élèves & Demandes', icon: <BookOpen />, count: 4 },
           { id: 'volunteers', label: 'Vivier Bénévoles', icon: <Users />, count: 12, badge: '2' },
@@ -27,15 +28,19 @@ describe('DashboardSidebarLayout', () => {
     );
 
     const nav = screen.getByRole('navigation');
-    expect(nav.className).toContain('grid-cols-2');
-    expect(nav.className).not.toContain('no-scrollbar');
+    expect(nav.className).toContain('overflow-x-auto');
+    expect(nav.className).toContain('lg:flex-col');
+
+    const shortcutsBtn = screen.getByRole('button', { name: /Afficher les raccourcis/i });
+    await user.click(shortcutsBtn);
+    expect(screen.getByText('Lien raccourci mobile')).toBeInTheDocument();
 
     const aside = nav.closest('aside');
     const rootWrapper = aside?.parentElement;
     const contentZone = screen.getByText('Contenu actif').closest('section');
 
     expect(rootWrapper?.className).toContain('flex');
-    expect(rootWrapper?.className).toContain('min-h-screen');
+    expect(rootWrapper?.className).toContain('lg:min-h-screen');
     expect(rootWrapper?.className).toContain('w-full');
     expect(aside?.className).toContain('shrink-0');
     expect(aside?.className).toContain('lg:w-64');
@@ -54,5 +59,9 @@ describe('DashboardSidebarLayout', () => {
 
     await user.click(screen.getByRole('button', { name: /Alertes de suivi/i }));
     expect(onSelect).toHaveBeenCalledWith('alerts');
+
+    const activeBtn = screen.getByRole('button', { name: /Élèves & Demandes/i });
+    expect(activeBtn.className).toContain('bg-[#0A6B74]/10');
+    expect(activeBtn.className).not.toContain('bg-[#12355B]');
   });
 });

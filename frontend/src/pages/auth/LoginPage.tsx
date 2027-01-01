@@ -32,9 +32,12 @@ export const LoginPage: React.FC = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectUrl = searchParams.get('redirect') || '/dashboard';
+  const rawRedirect = (searchParams.get('redirect') || '').trim();
+  const redirectUrl =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/dashboard';
 
-  const [email, setEmail] = useState('');
+  const initialEmailParam = (searchParams.get('email') || '').trim();
+  const [email, setEmail] = useState(initialEmailParam);
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -52,6 +55,13 @@ export const LoginPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const paramEmail = (searchParams.get('email') || '').trim();
+    if (paramEmail) {
+      setEmail((prev) => prev || paramEmail);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;

@@ -5,6 +5,8 @@ from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import update_last_login
+from django.core import signing
+from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import validate_email
 from django.utils import timezone
@@ -79,8 +81,64 @@ def _get_security_durations():
         return 24, 10
 
 
+ACTIVATION_TOKEN_SALT = 'email-activation'
+ACTIVATION_EXPIRY_HOURS = 48
+
+
+def _sign_activation_token(token_uuid) -> str:
+    signer = signing.TimestampSigner(salt=ACTIVATION_TOKEN_SALT)
+    return signer.sign(str(token_uuid))
+
+
+def _unsign_activation_token(raw_token: str, max_age_seconds: int = ACTIVATION_EXPIRY_HOURS * 3600):
+    if ':' in raw_token:
+        signer = signing.TimestampSigner(salt=ACTIVATION_TOKEN_SALT)
+        unsigned = signer.unsign(raw_token, max_age=max_age_seconds)
+        return uuid.UUID(unsigned)
+    return uuid.UUID(raw_token)
+
+
+def issue_signed_activation_token(
+    user,
+    *,
+    device_id: str = '',
+    expiry_hours: int = ACTIVATION_EXPIRY_HOURS,
+    notify_admin: bool = True,
+    require_password_setup: bool = True,
+):
+    now = timezone.now()
+    EmailConfirmationToken.objects.filter(
+        user=user,
+        used_at__isnull=True,
+        expires_at__gt=now,
+    ).update(expires_at=now)
+    token_obj = EmailConfirmationToken.objects.create(
+        user=user,
+        device_id=(device_id or '')[:120],
+        expires_at=now + timedelta(hours=expiry_hours),
+    )
+    signed_token = _sign_activation_token(token_obj.token)
+    send_registration_confirmation(
+        user,
+        token=signed_token,
+        expiry_hours=expiry_hours,
+        notify_admin=notify_admin,
+        require_password_setup=require_password_setup,
+    )
+    return token_obj, signed_token, expiry_hours
+
+
 def _issue_confirmation_token(user, device_id='', notify_admin=True):
     confirm_hours, _ = _get_security_durations()
+    if not user.has_usable_password():
+        token_obj, _, hours = issue_signed_activation_token(
+            user,
+            device_id=device_id,
+            expiry_hours=ACTIVATION_EXPIRY_HOURS,
+            notify_admin=notify_admin,
+            require_password_setup=True,
+        )
+        return token_obj, hours
     token_obj = EmailConfirmationToken.objects.create(
         user=user,
         device_id=(device_id or '')[:120],
@@ -239,8 +297,25 @@ class ConfirmEmailView(APIView):
             )
 
         try:
-            token_uuid = uuid.UUID(token_val)
-        except ValueError:
+            token_uuid = _unsign_activation_token(token_val)
+        except signing.SignatureExpired:
+            expired_email = ''
+            raw_prefix = token_val.split(':', 1)[0]
+            try:
+                tok = EmailConfirmationToken.objects.select_related('user').filter(token=uuid.UUID(raw_prefix)).first()
+                if tok:
+                    expired_email = tok.user.email
+            except Exception:
+                pass
+            return Response(
+                {
+                    'detail': "Ce lien d'activation a expiré (validité 48h). Demandez un nouveau lien ci-dessous.",
+                    'code': 'TOKEN_EXPIRED',
+                    'email': expired_email,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except (ValueError, signing.BadSignature):
             return Response(
                 {'detail': 'Lien de confirmation invalide.', 'code': 'TOKEN_INVALID'},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -274,8 +349,40 @@ class ConfirmEmailView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user.email_verified = True
-        user.save(update_fields=['email_verified'])
+        needs_password_setup = not user.has_usable_password()
+        if needs_password_setup:
+            if 'password' not in request.data:
+                return Response(
+                    {
+                        'requires_password_setup': True,
+                        'email': user.email,
+                        'first_name': user.first_name,
+                        'detail': 'Veuillez définir votre mot de passe pour activer votre espace famille.',
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+            password = request.data.get('password') or ''
+            confirm_password = request.data.get('confirm_password')
+            if len(password) < 6:
+                return Response(
+                    {'detail': 'Le mot de passe doit comporter au moins 6 caractères.', 'code': 'PASSWORD_TOO_SHORT'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if confirm_password is not None and password != confirm_password:
+                return Response(
+                    {'detail': 'Les deux mots de passe ne correspondent pas.', 'code': 'PASSWORD_MISMATCH'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            user.set_password(password)
+            user.email_verified = True
+            user.is_active = True
+            user.save(update_fields=['password', 'email_verified', 'is_active'])
+        else:
+            user.email_verified = True
+            user.is_active = True
+            user.save(update_fields=['email_verified', 'is_active'])
+
         token_obj.used_at = timezone.now()
         token_obj.save(update_fields=['used_at'])
 
@@ -285,8 +392,87 @@ class ConfirmEmailView(APIView):
             _register_trusted_device(user, device_id, request)
 
         payload = _issue_tokens_for_user(user)
-        payload['detail'] = 'Adresse e-mail confirmée avec succès ! Redirection vers votre espace...'
+        payload['detail'] = (
+            'Compte activé et mot de passe enregistré avec succès ! Redirection vers votre espace famille...'
+            if needs_password_setup
+            else 'Adresse e-mail confirmée avec succès ! Redirection vers votre espace...'
+        )
         return Response(payload, status=status.HTTP_200_OK)
+
+
+class ResendActivationView(APIView):
+    """Renvoie un lien d'activation signé (48h) avec limitation de 60 secondes entre deux envois."""
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = 'auth'
+    RESEND_COOLDOWN_SECONDS = 60
+
+    def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        device_id = (request.data.get('device_id') or '').strip()[:120]
+
+        if not email:
+            return Response(
+                {'detail': 'Veuillez saisir votre adresse e-mail.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            return Response(
+                {'detail': 'Veuillez saisir une adresse e-mail valide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user and user.email_verified:
+            return Response(
+                {
+                    'detail': 'Cette adresse e-mail est déjà activée. Vous pouvez vous connecter directement.',
+                    'already_verified': True,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        now_ts = timezone.now().timestamp()
+        cooldown_key = f'resend_activation:{email}'
+        last_sent_ts = cache.get(cooldown_key)
+        if last_sent_ts is not None:
+            elapsed = now_ts - float(last_sent_ts)
+            if elapsed < self.RESEND_COOLDOWN_SECONDS:
+                wait_seconds = max(1, int(self.RESEND_COOLDOWN_SECONDS - elapsed + 0.999))
+                return Response(
+                    {
+                        'detail': f"Veuillez patienter encore {wait_seconds} seconde(s) avant de renvoyer l'e-mail d'activation.",
+                        'code': 'RESEND_COOLDOWN',
+                        'retry_after_seconds': wait_seconds,
+                    },
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                    headers={'Retry-After': str(wait_seconds)},
+                )
+
+        if user and not user.email_verified:
+            issue_signed_activation_token(
+                user,
+                device_id=device_id,
+                expiry_hours=ACTIVATION_EXPIRY_HOURS,
+                notify_admin=False,
+                require_password_setup=not user.has_usable_password(),
+            )
+
+        cache.set(cooldown_key, now_ts, timeout=self.RESEND_COOLDOWN_SECONDS)
+        return Response(
+            {
+                'detail': (
+                    f"Si un compte en attente d'activation correspond à {email}, un nouveau lien "
+                    f"vient d'être envoyé (valable {ACTIVATION_EXPIRY_HOURS}h)."
+                ),
+                'cooldown_seconds': self.RESEND_COOLDOWN_SECONDS,
+                'activation_expiry_hours': ACTIVATION_EXPIRY_HOURS,
+            },
+            status=status.HTTP_200_OK,
+        )
 
 
 class ResendConfirmationView(APIView):
@@ -727,6 +913,12 @@ class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
                     {'detail': 'Vous ne pouvez pas modifier votre propre rôle ou statut de compte.'},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+        old_identity = {
+            'first_name': target.first_name,
+            'last_name': target.last_name,
+            'gender': target.gender,
+            'birth_date': str(target.birth_date or ''),
+        }
         response = super().update(request, *args, **kwargs)
         target.refresh_from_db()
         if not target.is_active:
@@ -740,6 +932,25 @@ class ManageUserDetailView(generics.RetrieveUpdateDestroyAPIView):
                 status='OK',
                 details=f"role={target.role}, active={target.is_active}, verified={target.is_verified}",
             )
+            new_identity = {
+                'first_name': target.first_name,
+                'last_name': target.last_name,
+                'gender': target.gender,
+                'birth_date': str(target.birth_date or ''),
+            }
+            changed_identity = [
+                f"{k}: '{old_identity[k]}' -> '{new_identity[k]}'"
+                for k in old_identity
+                if old_identity[k] != new_identity[k]
+            ]
+            if changed_identity:
+                record_admin_audit(
+                    request,
+                    action='user.identity_update',
+                    target=target.email,
+                    status='OK',
+                    details='; '.join(changed_identity),
+                )
         except Exception:
             pass
         return response

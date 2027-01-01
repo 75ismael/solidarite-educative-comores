@@ -79,10 +79,10 @@ export const SafeguardingDashboard: React.FC = () => {
       {/* En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
+        <div className="w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-9 relative z-10">
           <div className="jm-hero-enter space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-xs font-bold">
-              <Lock className="w-3.5 h-3.5 text-[#F26B4F]" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-[11px] sm:text-xs font-bold">
+              <Lock className="w-3.5 h-3.5 text-[#F26B4F] shrink-0" />
               <span>Espace Restreint — Référent Protection des Mineurs</span>
             </div>
             <h1 className="font-display text-xl sm:text-3xl font-bold tracking-tight text-white">
@@ -96,7 +96,7 @@ export const SafeguardingDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-4 sm:space-y-6">
         {/* Barre KPI */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">

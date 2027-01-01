@@ -368,49 +368,49 @@ export const VolunteerDashboard: React.FC = () => {
     'w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E5E7EB] bg-white text-[#111827] placeholder:text-[#6B7280] focus:border-[#0A6B74] focus:outline-none transition-colors';
 
   const renderKpiGrid = (compact = false) => (
-    <div className={`grid grid-cols-2 lg:grid-cols-4 ${compact ? 'gap-2.5' : 'gap-3'}`}>
-      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
-        <div className="flex items-center justify-between text-[#4B5563]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">Volume de tutorat</span>
-          <Clock className="w-4 h-4 text-[#0A6B74] shrink-0" />
+    <div className={`grid grid-cols-2 lg:grid-cols-4 ${compact ? 'gap-2 sm:gap-2.5' : 'gap-2.5 sm:gap-3'}`}>
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'} space-y-1 min-w-0`}>
+        <div className="flex items-center justify-between gap-1 text-[#4B5563]">
+          <span className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider">Volume de tutorat</span>
+          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0A6B74] shrink-0" />
         </div>
-        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#0A6B74]`}>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-xl sm:text-3xl'} font-bold tracking-tight text-[#0A6B74]`}>
           {stats.totalHoursFormatted}
         </div>
-        <p className="text-xs text-[#4B5563]">Heures dispensées</p>
+        <p className="text-[11px] sm:text-xs text-[#4B5563]">Heures dispensées</p>
       </div>
 
-      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
-        <div className="flex items-center justify-between text-[#4B5563]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">Séances réalisées</span>
-          <CheckCircle2 className="w-4 h-4 text-[#065F46] shrink-0" />
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'} space-y-1 min-w-0`}>
+        <div className="flex items-center justify-between gap-1 text-[#4B5563]">
+          <span className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider">Séances réalisées</span>
+          <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#065F46] shrink-0" />
         </div>
-        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
           {stats.completedCount}
         </div>
-        <p className="text-xs text-[#4B5563]">Cours complétés</p>
+        <p className="text-[11px] sm:text-xs text-[#4B5563]">Cours complétés</p>
       </div>
 
-      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
-        <div className="flex items-center justify-between text-[#4B5563]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">Élèves en suivi</span>
-          <GraduationCap className="w-4 h-4 text-[#111827] shrink-0" />
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'} space-y-1 min-w-0`}>
+        <div className="flex items-center justify-between gap-1 text-[#4B5563]">
+          <span className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider">Élèves en suivi</span>
+          <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#111827] shrink-0" />
         </div>
-        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
           {stats.activePairingsCount}
         </div>
-        <p className="text-xs text-[#4B5563]">Binômes actifs</p>
+        <p className="text-[11px] sm:text-xs text-[#4B5563]">Binômes actifs</p>
       </div>
 
-      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3.5' : 'p-4'} space-y-1`}>
-        <div className="flex items-center justify-between text-[#4B5563]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider">Assiduité moyenne</span>
-          <Award className="w-4 h-4 text-[#92400E] shrink-0" />
+      <div className={`bg-white rounded-2xl border border-[#E5E7EB] ${compact ? 'p-3 sm:p-3.5' : 'p-3 sm:p-4'} space-y-1 min-w-0`}>
+        <div className="flex items-center justify-between gap-1 text-[#4B5563]">
+          <span className="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider">Assiduité moyenne</span>
+          <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#92400E] shrink-0" />
         </div>
-        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
+        <div className={`${compact ? 'text-xl sm:text-2xl' : 'text-xl sm:text-3xl'} font-bold tracking-tight text-[#111827]`}>
           {stats.attendanceRate}%
         </div>
-        <p className="text-xs text-[#4B5563]">Présence en séance</p>
+        <p className="text-[11px] sm:text-xs text-[#4B5563]">Présence en séance</p>
       </div>
     </div>
   );
@@ -497,12 +497,12 @@ export const VolunteerDashboard: React.FC = () => {
             </div>
 
             {/* 2 actions principales maximum */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleToggleAvailability}
                 disabled={updatingAvailability}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                   profile?.is_available_for_new_student
                     ? 'bg-[#ECFDF5] hover:bg-[#D1FAE5] border-[#A7F3D0] text-[#065F46]'
                     : 'bg-[#F5F5F7] hover:bg-[#E5E7EB]/60 border-[#E5E7EB] text-[#4B5563]'
@@ -525,7 +525,7 @@ export const VolunteerDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowScheduleModal(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4 shrink-0" />
                   <span>Planifier une séance</span>
@@ -534,7 +534,7 @@ export const VolunteerDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowIntakeModal(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4 shrink-0" />
                   <span>Nouvelle inscription</span>
@@ -542,7 +542,7 @@ export const VolunteerDashboard: React.FC = () => {
               ) : (
                 <Link
                   to="/missions"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#0A6B74] hover:bg-[#08565E] text-white font-semibold text-xs transition-colors"
                 >
                   <span>Voir les missions</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -553,7 +553,7 @@ export const VolunteerDashboard: React.FC = () => {
         </div>
       </header>
 
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-6 space-y-5 sm:space-y-6">
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
         {/* ── MENU LATÉRAL GAUCHE SIMPLIFIÉ (1 LIGNE / ITEM, SANS TRONCATURE) ── */}
         <DashboardSidebarLayout
           variant="light-compact"

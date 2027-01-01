@@ -387,6 +387,14 @@ export const HomePage: React.FC = () => {
     setActiveTestimonialIdx((prev) => (prev + 1) % displayedTestimonials.length);
   };
 
+  const getHeroImagePosition = (imageUrl?: string, idx = 0): string => {
+    const src = (imageUrl || '').toLowerCase();
+    if (src.includes('online-tutoring')) return 'object-[65%_12%] sm:object-[center_12%]';
+    if (src.includes('collaborative-learning')) return 'object-[center_20%]';
+    if (src.includes('hero-mentoring')) return 'object-[center_10%]';
+    return idx === 0 ? 'object-[center_15%]' : 'object-[center_20%]';
+  };
+
   return (
     <div className="text-[#12355B] w-full max-w-full overflow-x-hidden [overflow-x:clip]">
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -395,7 +403,7 @@ export const HomePage: React.FC = () => {
       <section
         onMouseEnter={() => setHeroPaused(true)}
         onMouseLeave={() => setHeroPaused(false)}
-        className="relative w-full max-w-full overflow-hidden bg-[#12355B] min-h-[600px] sm:h-[620px] lg:h-[660px] py-20 sm:py-0 flex items-center [contain:layout_paint]"
+        className="relative mt-16 sm:mt-[74px] w-full max-w-full overflow-hidden bg-[#12355B] min-h-[540px] sm:h-[580px] lg:h-[620px] pt-10 pb-20 sm:py-0 flex items-center [contain:layout_paint]"
       >
         {displayedSlides.map((slide, idx) => (
           <img
@@ -403,7 +411,10 @@ export const HomePage: React.FC = () => {
             src={slide.image_url || '/images/hero-mentoring.jpg'}
             alt={slide.title}
             decoding="async"
-            className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none will-change-[opacity] transition-opacity duration-700 ease-out ${
+            className={`absolute inset-0 w-full h-full object-cover ${getHeroImagePosition(
+              slide.image_url,
+              idx
+            )} pointer-events-none select-none will-change-[opacity] transition-opacity duration-700 ease-out ${
               idx === safeSlideIdx ? 'opacity-100' : 'opacity-0'
             }`}
           />

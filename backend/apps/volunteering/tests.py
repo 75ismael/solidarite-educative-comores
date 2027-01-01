@@ -272,3 +272,284 @@ class MentorOnboardingAndMissionApplicationTests(TestCase):
         )
         self.assertEqual(closed_res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("n'est plus ouverte", str(closed_res.data))
+
+
+class InstitutionalSharingAndMultiProfileTests(TestCase):
+    def setUp(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.pedagogy.models import Student
+        from apps.matching.models import Pairing
+        from apps.sessions_track.models import TutoringSession, SessionReport
+
+        self.timezone = timezone
+        self.timedelta = timedelta
+        self.Student = Student
+        self.Pairing = Pairing
+        self.TutoringSession = TutoringSession
+        self.SessionReport = SessionReport
+
+        self.client = APIClient()
+        self.coordinator = User.objects.create_user(
+            username='coord_inst',
+            email='coord_inst@test.km',
+            password='password123',
+            role=User.Role.COORDINATOR,
+            email_verified=True,
+        )
+        self.volunteer_user = User.objects.create_user(
+            username='mentor_etudiant',
+            email='mentor_etudiant@test.km',
+            password='password123',
+            first_name='Fatima',
+            last_name='Hassani',
+            role=User.Role.VOLUNTEER,
+            email_verified=True,
+        )
+        self.subject, _ = Subject.objects.get_or_create(
+            name='Mathématiques',
+            defaults={'category': 'Sciences'},
+        )
+        self.profile = VolunteerProfile.objects.create(
+            user=self.volunteer_user,
+            verification_status=VolunteerProfile.VerificationStatus.VERIFIED,
+            mentor_type=VolunteerProfile.MentorType.ETUDIANT,
+            institution_name='Université des Comores',
+            institution_type=VolunteerProfile.InstitutionType.UNIVERSITE,
+        )
+        self.profile.subjects.add(self.subject)
+
+        self.other_volunteer = User.objects.create_user(
+            username='mentor_pro',
+            email='mentor_pro@test.km',
+            password='password123',
+            first_name='Karim',
+            last_name='Madi',
+            role=User.Role.VOLUNTEER,
+            email_verified=True,
+        )
+        self.other_profile = VolunteerProfile.objects.create(
+            user=self.other_volunteer,
+            verification_status=VolunteerProfile.VerificationStatus.VERIFIED,
+            mentor_type=VolunteerProfile.MentorType.DIPLOME_PRO,
+        )
+
+    def test_profile_mentor_type_institution_verification_and_consent_tampering_blocked(self):
+        from apps.admin_dashboard.models import AdminAuditLog
+
+        self.client.force_authenticate(user=self.volunteer_user)
+        res = self.client.patch(
+            '/api/volunteering/profile/me/',
+            {
+                'mentor_type': 'pair_eleve',
+                'institution_name': 'Lycée Saïd Mohamed Cheikh',
+                'institution_type': 'LYCEE',
+                'institution_verified': True,  # Doit rester ignoré côté bénévole
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.mentor_type, 'pair_eleve')
+        self.assertEqual(self.profile.institution_name, 'Lycée Saïd Mohamed Cheikh')
+        self.assertFalse(self.profile.institution_verified)
+
+        # Le coordinateur valide l'établissement mais ne peut pas forcer le consentement du mentor
+        self.client.force_authenticate(user=self.coordinator)
+        coord_res = self.client.patch(
+            f'/api/volunteering/profiles/{self.profile.id}/',
+            {
+                'institution_verified': True,
+                'share_hours_with_institution': True,
+                'allow_bonus_attestation': True,
+            },
+            format='json',
+        )
+        self.assertEqual(coord_res.status_code, status.HTTP_200_OK)
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.institution_verified)
+        self.assertFalse(self.profile.share_hours_with_institution)
+        self.assertFalse(self.profile.allow_bonus_attestation)
+
+        # Si le mentor modifie le nom d'établissement, institution_verified est réinitialisé à False
+        self.client.force_authenticate(user=self.volunteer_user)
+        edit_res = self.client.patch(
+            '/api/volunteering/profile/me/',
+            {
+                'institution_name': 'Université de Ngazidja',
+                'share_hours_with_institution': True,
+                'allow_bonus_attestation': True,
+            },
+            format='json',
+        )
+        self.assertEqual(edit_res.status_code, status.HTTP_200_OK)
+        self.profile.refresh_from_db()
+        self.assertFalse(self.profile.institution_verified)
+        self.assertTrue(self.profile.share_hours_with_institution)
+        self.assertTrue(self.profile.allow_bonus_attestation)
+        self.assertIsNotNone(self.profile.consent_updated_at)
+        self.assertTrue(
+            AdminAuditLog.objects.filter(
+                action='volunteering.institutional_consent.update',
+                actor=self.volunteer_user,
+            ).exists()
+        )
+
+    def test_institutional_statement_requires_consent_and_respects_immediate_revocation(self):
+        from apps.admin_dashboard.models import AdminAuditLog
+
+        # Consentement partiel (manque allow_bonus_attestation) -> refus 403
+        self.profile.share_hours_with_institution = True
+        self.profile.allow_bonus_attestation = False
+        self.profile.save()
+
+        self.client.force_authenticate(user=self.coordinator)
+        denied_res = self.client.get(
+            f'/api/volunteering/profiles/{self.profile.id}/institutional-statement/'
+        )
+        self.assertEqual(denied_res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(denied_res.data['code'], 'INSTITUTIONAL_CONSENT_REQUIRED')
+        self.assertTrue(
+            AdminAuditLog.objects.filter(
+                action='volunteering.institutional_statement.denied',
+                target=f'volunteer_profile:#{self.profile.id}',
+            ).exists()
+        )
+
+        # Activation des deux consentements par le bénévole
+        self.client.force_authenticate(user=self.volunteer_user)
+        self.client.patch(
+            '/api/volunteering/profile/me/',
+            {'share_hours_with_institution': True, 'allow_bonus_attestation': True},
+            format='json',
+        )
+
+        self.client.force_authenticate(user=self.coordinator)
+        ok_res = self.client.get(
+            f'/api/volunteering/profiles/{self.profile.id}/institutional-statement/'
+        )
+        self.assertEqual(ok_res.status_code, status.HTTP_200_OK)
+
+        # Révocation immédiate par le bénévole -> blocage immédiat côté coordination
+        self.client.force_authenticate(user=self.volunteer_user)
+        revoke_res = self.client.patch(
+            '/api/volunteering/profile/me/',
+            {'share_hours_with_institution': False},
+            format='json',
+        )
+        self.assertEqual(revoke_res.status_code, status.HTTP_200_OK)
+
+        self.client.force_authenticate(user=self.coordinator)
+        after_revoke = self.client.get(
+            f'/api/volunteering/profiles/{self.profile.id}/institutional-statement/'
+        )
+        self.assertEqual(after_revoke.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_institutional_statement_counts_only_validated_sessions_and_excludes_minor_identity(self):
+        from apps.admin_dashboard.models import AdminAuditLog
+
+        self.profile.share_hours_with_institution = True
+        self.profile.allow_bonus_attestation = True
+        self.profile.institution_verified = True
+        self.profile.save()
+
+        parent = User.objects.create_user(
+            username='parent_priv',
+            email='parent_priv@test.km',
+            password='password123',
+            role=User.Role.PARENT,
+        )
+        student = self.Student.objects.create(
+            first_name='MinaConfidentielle',
+            last_name='AliConfidentiel',
+            school_level=self.Student.SchoolLevel.COLLEGE,
+            grade='3ème',
+            city='Moroni',
+            parent=parent,
+            parental_consent_granted=True,
+        )
+        pairing = self.Pairing.objects.create(
+            student=student,
+            volunteer=self.volunteer_user,
+            coordinator=self.coordinator,
+            subject=self.subject,
+        )
+        now = self.timezone.now()
+
+        # 1. Séance réalisée + compte rendu -> comptabilisée (75 min)
+        s_valid = self.TutoringSession.objects.create(
+            pairing=pairing,
+            title='Fractions et proportionnalité',
+            scheduled_at=now - self.timedelta(days=2),
+            duration_minutes=90,
+            status=self.TutoringSession.Status.COMPLETED,
+        )
+        self.SessionReport.objects.create(
+            session=s_valid,
+            duration_actual_minutes=75,
+            topics_covered='Fractions simples',
+        )
+        # 2. Séance COMPLETED sans compte rendu -> ignorée
+        self.TutoringSession.objects.create(
+            pairing=pairing,
+            title='Séance sans CR',
+            scheduled_at=now - self.timedelta(days=1),
+            duration_minutes=120,
+            status=self.TutoringSession.Status.COMPLETED,
+        )
+        # 3. Séance SCHEDULED -> ignorée
+        self.TutoringSession.objects.create(
+            pairing=pairing,
+            title='Séance future',
+            scheduled_at=now + self.timedelta(days=2),
+            duration_minutes=60,
+            status=self.TutoringSession.Status.SCHEDULED,
+        )
+
+        # Un utilisateur non-manager (ex. le parent ou un bénévole) ne peut pas appeler l'endpoint coordination
+        self.client.force_authenticate(user=parent)
+        self.assertEqual(
+            self.client.get(f'/api/volunteering/profiles/{self.profile.id}/institutional-statement/').status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.client.force_authenticate(user=self.coordinator)
+        # Filtrage vivier par mentor_type
+        list_res = self.client.get('/api/volunteering/profiles/?mentor_type=etudiant')
+        self.assertEqual(list_res.status_code, status.HTTP_200_OK)
+        items = list_res.data.get('results', list_res.data) if isinstance(list_res.data, dict) else list_res.data
+        list_ids = [item['id'] for item in items]
+        self.assertIn(self.profile.id, list_ids)
+        self.assertNotIn(self.other_profile.id, list_ids)
+
+        # Relevé JSON agrégé
+        json_res = self.client.get(
+            f'/api/volunteering/profiles/{self.profile.id}/institutional-statement/'
+        )
+        self.assertEqual(json_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(json_res.data['engagement']['validated_sessions_count'], 1)
+        self.assertEqual(json_res.data['engagement']['total_minutes'], 75)
+        self.assertEqual(json_res.data['engagement']['total_hours'], 1.25)
+        self.assertEqual(json_res.data['engagement']['subjects'], ['Mathématiques'])
+        self.assertEqual(json_res.data['engagement']['levels_covered'], ['Collège'])
+        body_text = json_res.content.decode('utf-8')
+        self.assertNotIn('MinaConfidentielle', body_text)
+        self.assertNotIn('AliConfidentiel', body_text)
+        self.assertNotIn(student.anonymous_code, body_text)
+
+        # Relevé PDF + journalisation d'audit
+        pdf_res = self.client.get(
+            f'/api/volunteering/profiles/{self.profile.id}/institutional-statement/?export=pdf'
+        )
+        self.assertEqual(pdf_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(pdf_res['Content-Type'], 'application/pdf')
+        self.assertTrue(pdf_res.content.startswith(b'%PDF'))
+        self.assertNotIn(b'MinaConfidentielle', pdf_res.content)
+        self.assertNotIn(b'AliConfidentiel', pdf_res.content)
+        self.assertNotIn(student.anonymous_code.encode('utf-8'), pdf_res.content)
+        self.assertTrue(
+            AdminAuditLog.objects.filter(
+                action='volunteering.institutional_statement.export',
+                target=f'volunteer_profile:#{self.profile.id}',
+            ).exists()
+        )

@@ -100,8 +100,8 @@ export const FamilyDashboard: React.FC = () => {
       {/* En-tête JeMentore */}
       <section className="relative bg-[#12355B] text-white overflow-hidden">
         <div className="absolute inset-0 pointer-events-none jm-dot-grid opacity-25" aria-hidden="true" />
-        <div className="w-full px-3 sm:px-6 lg:px-8 py-6 sm:py-10 relative z-10">
-          <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-9 relative z-10">
+          <div className="jm-hero-enter flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
             <div className="space-y-1.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold uppercase tracking-wider text-[#FFB627]">
                 Espace Famille &amp; Parents
@@ -116,7 +116,7 @@ export const FamilyDashboard: React.FC = () => {
 
             <Link
               to="/demande-soutien"
-              className="jm-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0"
+              className="jm-btn-shine w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 sm:py-3 rounded-full bg-[#FFB627] hover:bg-[#F0A412] text-[#12355B] font-bold text-xs sm:text-sm shadow-md transition-all shrink-0"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Inscrire un autre enfant</span>
@@ -126,8 +126,8 @@ export const FamilyDashboard: React.FC = () => {
         <div className="h-[3px] w-full jm-logo-bar" aria-hidden="true" />
       </section>
 
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-6 sm:space-y-8">
-        <TerritorialBanner user={user} />
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-8 space-y-5 sm:space-y-8">
+        <TerritorialBanner user={user} variant="compact-light" />
         {/* Barre KPI */}
         <Reveal variant="up">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

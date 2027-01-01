@@ -8,7 +8,10 @@ from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdminOrCoordinator
 from apps.admin_dashboard.services import record_admin_audit
-from apps.core.pdf import generate_volunteer_certificate_pdf
+from apps.core.pdf import (
+    generate_institutional_engagement_statement_pdf,
+    generate_volunteer_certificate_pdf,
+)
 from apps.core.throttling import WriteOnlyScopedRateThrottle
 from apps.matching.models import Pairing
 from apps.sessions_track.models import TutoringSession
@@ -46,6 +49,9 @@ class VolunteerProfileMeView(APIView):
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    def patch(self, request):
+        return self.put(request)
+
 class VolunteerProfileListView(generics.ListAPIView):
     queryset = VolunteerProfile.objects.all()
     serializer_class = VolunteerProfileSerializer
@@ -67,6 +73,9 @@ class VolunteerProfileListView(generics.ListAPIView):
         status_param = self.request.query_params.get('status')
         if status_param:
             qs = qs.filter(verification_status=status_param)
+        mentor_type_param = self.request.query_params.get('mentor_type')
+        if mentor_type_param:
+            qs = qs.filter(mentor_type=mentor_type_param)
         return qs
 
 from apps.core.emails import (
@@ -315,3 +324,150 @@ class VolunteerCertificatePDFView(APIView):
         response = HttpResponse(pdf_bytes, content_type='application/pdf')
         response['Content-Disposition'] = 'attachment; filename="attestation-engagement-jementore.pdf"'
         return response
+
+
+class VolunteerInstitutionalStatementView(APIView):
+    """
+    Génère un relevé d'engagement vérifié (JSON ou PDF) pour partage avec l'établissement /
+    l'institution du mentor.
+    - Exige les droits de coordination / validation territoriale dans le ressort.
+    - Exige un consentement opt-in actif (`share_hours_with_institution` et `allow_bonus_attestation`).
+    - Agrège uniquement les séances réalisées avec compte rendu validé.
+    - N'expose aucune donnée nominative d'élève mineur.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        scope = get_user_territorial_scope(request.user)
+        if not scope.is_manager:
+            raise PermissionDenied("Accès réservé à la coordination et aux responsables territoriaux.")
+
+        profile = (
+            scope_volunteer_profiles_queryset(
+                request.user,
+                VolunteerProfile.objects.select_related('user', 'origin_city__island'),
+            )
+            .filter(pk=pk)
+            .first()
+        )
+        if not profile:
+            return Response(
+                {'detail': 'Profil bénévole introuvable dans votre périmètre territorial.'},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if not (profile.share_hours_with_institution and profile.allow_bonus_attestation):
+            record_admin_audit(
+                request,
+                action='volunteering.institutional_statement.denied',
+                target=f'volunteer_profile:#{profile.id}',
+                status='ERROR',
+                details='missing_or_revoked_institutional_consent',
+            )
+            return Response(
+                {
+                    'code': 'INSTITUTIONAL_CONSENT_REQUIRED',
+                    'detail': (
+                        "Le partage institutionnel ou l'autorisation de relevé n'est pas actif "
+                        "pour ce mentor (ou a été révoqué)."
+                    ),
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        validated_sessions = list(
+            TutoringSession.objects.filter(
+                pairing__volunteer=profile.user,
+                status=TutoringSession.Status.COMPLETED,
+                report__isnull=False,
+            )
+            .select_related('report', 'pairing__subject', 'pairing__student')
+            .order_by('scheduled_at')
+        )
+
+        total_minutes = 0
+        subjects_set: set[str] = set()
+        levels_set: set[str] = set()
+        for sess in validated_sessions:
+            report = getattr(sess, 'report', None)
+            actual = getattr(report, 'duration_actual_minutes', None) if report else None
+            total_minutes += int(actual or sess.duration_minutes or 90)
+            if sess.pairing and sess.pairing.subject_id:
+                subjects_set.add(sess.pairing.subject.name)
+            if sess.pairing and sess.pairing.student_id:
+                levels_set.add(sess.pairing.student.get_school_level_display())
+
+        subjects = sorted(subjects_set)
+        levels_covered = sorted(levels_set)
+        total_hours = round(total_minutes / 60.0, 2)
+        period_start = validated_sessions[0].scheduled_at.date().isoformat() if validated_sessions else None
+        period_end = validated_sessions[-1].scheduled_at.date().isoformat() if validated_sessions else None
+        today = timezone.localdate()
+        ref_code = f'JM-INST-{today.year}-{profile.user_id:05d}'
+        full_name = f'{profile.user.first_name} {profile.user.last_name}'.strip() or profile.user.email
+
+        output_mode = (request.query_params.get('export') or '').strip().lower()
+        record_admin_audit(
+            request,
+            action='volunteering.institutional_statement.export',
+            target=f'volunteer_profile:#{profile.id}',
+            status='OK',
+            details=(
+                f'mode={output_mode or "json"}, sessions={len(validated_sessions)}, '
+                f'total_hours={total_hours}, institution={profile.institution_name or ""}'
+            ),
+        )
+
+        if output_mode == 'pdf':
+            pdf_bytes = generate_institutional_engagement_statement_pdf(
+                full_name=full_name,
+                mentor_type_label=profile.get_mentor_type_display(),
+                institution_name=profile.institution_name or '',
+                institution_type_label=profile.get_institution_type_display() if profile.institution_type else '',
+                institution_verified=bool(profile.institution_verified),
+                user_id=profile.user_id,
+                total_minutes=total_minutes,
+                validated_sessions=len(validated_sessions),
+                subjects=subjects,
+                levels_covered=levels_covered,
+                issued_on=today,
+            )
+            response = HttpResponse(pdf_bytes, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="releve-engagement-{ref_code}.pdf"'
+            return response
+
+        return Response(
+            {
+                'reference_code': ref_code,
+                'issued_on': today.isoformat(),
+                'mentor': {
+                    'profile_id': profile.id,
+                    'full_name': full_name,
+                    'mentor_type': profile.mentor_type,
+                    'mentor_type_display': profile.get_mentor_type_display(),
+                },
+                'institution': {
+                    'name': profile.institution_name or '',
+                    'type': profile.institution_type or '',
+                    'type_display': profile.get_institution_type_display() if profile.institution_type else '',
+                    'verified': bool(profile.institution_verified),
+                },
+                'consent': {
+                    'share_hours_with_institution': bool(profile.share_hours_with_institution),
+                    'allow_bonus_attestation': bool(profile.allow_bonus_attestation),
+                    'consent_updated_at': profile.consent_updated_at,
+                },
+                'engagement': {
+                    'validated_sessions_count': len(validated_sessions),
+                    'total_minutes': total_minutes,
+                    'total_hours': total_hours,
+                    'subjects': subjects,
+                    'levels_covered': levels_covered,
+                    'period_start': period_start,
+                    'period_end': period_end,
+                },
+                'privacy_notice': "Données strictement agrégées — aucune donnée nominative d'élève mineur incluse.",
+            },
+            status=status.HTTP_200_OK,
+        )

@@ -355,4 +355,103 @@ class EducationalPlatformTests(TestCase):
         user.refresh_from_db()
         self.assertEqual(user.phone, '+269 339 99 88')
 
+    def test_verified_user_identity_locked_while_admin_and_coordinator_can_update_with_audit(self):
+        from datetime import date
+        from apps.admin_dashboard.models import AdminAuditLog
+        from apps.matching.models import Pairing
+
+        # 1. Compte non validé sans binôme actif : identité modifiable
+        draft_vol = User.objects.create_user(
+            username='draft_vol_id',
+            email='draft_vol_id@test.km',
+            password='password123',
+            first_name='Amina',
+            last_name='Avant',
+            gender=User.Gender.FEMALE,
+            role=User.Role.VOLUNTEER,
+            is_verified=False,
+            email_verified=True,
+        )
+        self.client.force_authenticate(user=draft_vol)
+        res_draft = self.client.patch(
+            '/api/auth/me/',
+            {
+                'first_name': 'Aminata',
+                'last_name': 'Apres',
+                'gender': User.Gender.FEMALE,
+                'birth_date': '1998-04-12',
+            },
+            format='json',
+        )
+        self.assertEqual(res_draft.status_code, status.HTTP_200_OK)
+        self.assertFalse(res_draft.data['identity_locked'])
+
+        # 2. Une fois le compte validé (ou en binôme actif) : blocage des champs d'identité, mais bio & résidence restent libres
+        draft_vol.is_verified = True
+        draft_vol.save(update_fields=['is_verified'])
+        Pairing.objects.create(
+            student=self.student,
+            volunteer=draft_vol,
+            coordinator=self.coordinator,
+            subject=self.maths,
+            status=Pairing.Status.ACTIVE,
+        )
+
+        for payload in (
+            {'first_name': 'Autre'},
+            {'last_name': 'Nom'},
+            {'gender': User.Gender.MALE},
+            {'birth_date': '2000-01-01'},
+        ):
+            res_blocked = self.client.patch('/api/auth/me/', payload, format='json')
+            self.assertEqual(res_blocked.status_code, status.HTTP_400_BAD_REQUEST)
+
+        draft_vol.refresh_from_db()
+        self.assertEqual(draft_vol.first_name, 'Aminata')
+        self.assertEqual(draft_vol.last_name, 'Apres')
+        self.assertEqual(draft_vol.gender, User.Gender.FEMALE)
+        self.assertEqual(draft_vol.birth_date, date(1998, 4, 12))
+
+        # Les champs de confort (bio, résidence) restent modifiables
+        res_comfort = self.client.patch(
+            '/api/auth/me/',
+            {'bio': 'Bio mise à jour', 'island': User.Island.NDZUWANI, 'city': 'Mutsamudu'},
+            format='json',
+        )
+        self.assertEqual(res_comfort.status_code, status.HTTP_200_OK)
+        draft_vol.refresh_from_db()
+        self.assertEqual(draft_vol.bio, 'Bio mise à jour')
+        self.assertEqual(draft_vol.city, 'Mutsamudu')
+
+        # 3. Un administrateur peut modifier l'identité via /api/auth/users/manage/<id>/ avec trace d'audit
+        self.client.force_authenticate(user=self.admin)
+        res_admin_edit = self.client.patch(
+            f'/api/auth/users/manage/{draft_vol.id}/',
+            {'first_name': 'Salma', 'last_name': 'Rectifiee', 'gender': User.Gender.FEMALE, 'birth_date': '1997-05-20'},
+            format='json',
+        )
+        self.assertEqual(res_admin_edit.status_code, status.HTTP_200_OK)
+        draft_vol.refresh_from_db()
+        self.assertEqual(draft_vol.first_name, 'Salma')
+        self.assertEqual(draft_vol.last_name, 'Rectifiee')
+        self.assertEqual(draft_vol.birth_date, date(1997, 5, 20))
+        self.assertTrue(
+            AdminAuditLog.objects.filter(
+                action='user.identity_update',
+                target=draft_vol.email,
+            ).exists()
+        )
+
+        # 4. Un coordinateur peut modifier son propre profil identitaire même si is_verified=True
+        self.coordinator.is_verified = True
+        self.coordinator.save(update_fields=['is_verified'])
+        self.client.force_authenticate(user=self.coordinator)
+        res_coord = self.client.patch(
+            '/api/auth/me/',
+            {'first_name': 'Coord', 'last_name': 'Valide'},
+            format='json',
+        )
+        self.assertEqual(res_coord.status_code, status.HTTP_200_OK)
+        self.assertFalse(res_coord.data['identity_locked'])
+
 

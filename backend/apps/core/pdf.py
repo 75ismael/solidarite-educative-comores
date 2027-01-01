@@ -556,3 +556,123 @@ def generate_volunteer_certificate_pdf(
         box_width=content_w,
     )
     return canvas.build()
+
+
+def generate_institutional_engagement_statement_pdf(
+    *,
+    full_name: str,
+    mentor_type_label: str,
+    institution_name: str,
+    institution_type_label: str,
+    institution_verified: bool,
+    user_id: int,
+    total_minutes: int,
+    validated_sessions: int,
+    subjects: list[str],
+    levels_covered: list[str],
+    issued_on: date | None = None,
+) -> bytes:
+    """
+    Génère le relevé officiel d'engagement institutionnel (PDF A4),
+    strictement agrégé sans aucune donnée nominative d'élève mineur.
+    """
+    canvas = PdfCanvas()
+    today = issued_on or date.today()
+    hours = round(total_minutes / 60.0, 1)
+    hours_label = f'{int(hours)} h' if hours.is_integer() else f'{hours:.1f} h'
+    ref_code = f'JM-INST-{today.year}-{user_id:05d}'
+    subjects_label = ', '.join(subjects) if subjects else 'Accompagnement scolaire pluridisciplinaire'
+    levels_label = ', '.join(levels_covered) if levels_covered else 'Secondaire / Primaire'
+    inst_display = institution_name.strip() or 'Établissement non renseigné'
+    inst_status = 'Rattachement vérifié' if institution_verified else 'Rattachement déclaratif'
+
+    canvas.rect(24, 24, A4_WIDTH - 48, A4_HEIGHT - 48, fill=WHITE, stroke=NAVY, line_width=2.2)
+    canvas.rect(32, 32, A4_WIDTH - 64, A4_HEIGHT - 64, fill=None, stroke=GOLD, line_width=1.0)
+
+    margin = 56.0
+    content_w = A4_WIDTH - 2 * margin
+    canvas.rect(32, 32, A4_WIDTH - 64, 118, fill=NAVY)
+    canvas.rect(32, 150, A4_WIDTH - 64, 4, fill=GOLD)
+
+    canvas.text(margin, 62, 'JEMENTORE - RELEVE INSTITUTIONNEL VERIFIE', size=9.5, style='bold', color=GOLD)
+    canvas.text(margin, 94, "RELEVE D'ENGAGEMENT ETUDIANT / MENTOR", size=18, style='bold', color=WHITE)
+    canvas.text(margin, 116, 'VALIDE POUR PARTAGE ETABLISSEMENT / BONIFICATION', size=11.5, style='bold', color=WHITE)
+    canvas.text(
+        margin,
+        136,
+        f'Reference : {ref_code}   |   Emis le {today.strftime("%d/%m/%Y")}   |   Consentement opt-in actif',
+        size=8.5,
+        style='italic',
+        color=(226 / 255, 232 / 255, 240 / 255),
+    )
+
+    y = 192.0
+    canvas.rect(margin, y - 16, content_w, 68, fill=PAPER, stroke=SLATE_200, line_width=0.9)
+    canvas.text(margin + 14, y + 4, full_name, size=16, style='bold', color=NAVY)
+    canvas.text(margin + 14, y + 24, f'Profil : {mentor_type_label}', size=9.5, style='bold', color=EMERALD)
+    canvas.text(
+        margin + 14,
+        y + 40,
+        f'Etablissement : {inst_display} ({institution_type_label or "Autre"}) - {inst_status}',
+        size=9,
+        color=SLATE_700,
+    )
+    y += 78.0
+
+    y = canvas.wrapped_text(
+        margin,
+        y,
+        "La coordination JeMentore certifie le volume d'engagement bénévole ci-dessous, "
+        "calculé exclusivement à partir des séances réalisées ayant fait l'objet d'un "
+        "compte rendu pédagogique validé, avec l'accord exprès du mentor. Aucune donnée "
+        "nominative relative aux élèves mineurs accompagnés n'est communiquée.",
+        max_width=content_w,
+        size=10.5,
+        leading=15.5,
+        color=SLATE_900,
+    )
+    y += 16.0
+
+    box_gap = 12.0
+    box_w = (content_w - 2 * box_gap) / 3.0
+    box_h = 72.0
+    stats_boxes = [
+        (hours_label, 'Heures validées', 'Séances avec compte rendu', NAVY),
+        (str(validated_sessions), 'Séances validées', 'Statut réalisé confirmé', EMERALD),
+        (levels_label, 'Cycles couverts', 'Données élèves anonymisées', GOLD_DARK),
+    ]
+    for i, (val, title, sub, col) in enumerate(stats_boxes):
+        bx = margin + i * (box_w + box_gap)
+        canvas.rect(bx, y, box_w, box_h, fill=PAPER, stroke=SLATE_200, line_width=0.9)
+        canvas.rect(bx, y, box_w, 3.5, fill=col)
+        val_size = 15 if len(val) <= 10 else 10.5
+        canvas.text(bx + 10, y + 27, val, size=val_size, style='bold', color=col)
+        canvas.text(bx + 10, y + 46, title, size=9, style='bold', color=SLATE_900)
+        canvas.text(bx + 10, y + 60, sub, size=7.5, color=SLATE_500)
+
+    y += box_h + 22.0
+    canvas.rect(margin, y, content_w, 52, fill=GOLD_BG, stroke=GOLD, line_width=0.8)
+    canvas.text(margin + 14, y + 18, 'DISCIPLINES ACCOMPAGNEES (AGREGEES)', size=8.5, style='bold', color=GOLD_DARK)
+    canvas.wrapped_text(margin + 14, y + 36, subjects_label, max_width=content_w - 28, size=10, leading=13, style='bold', color=NAVY)
+
+    sig_y = 668.0
+    canvas.line(margin, sig_y - 14, A4_WIDTH - margin, sig_y - 14, color=SLATE_200, line_width=0.8)
+    canvas.text(margin, sig_y + 8, f'Émis le {today.strftime("%d/%m/%Y")}', size=9.5, color=SLATE_700)
+    canvas.text(margin, sig_y + 26, 'Coordination Nationale JeMentore', size=9.5, style='bold', color=NAVY)
+
+    stamp_x = A4_WIDTH - margin - 210
+    canvas.rect(stamp_x, sig_y - 2, 210, 74, fill=PAPER, stroke=NAVY_LIGHT, line_width=0.9)
+    canvas.text(stamp_x + 12, sig_y + 18, 'VISA COORDINATION', size=8, style='bold', color=SLATE_500)
+    canvas.text(stamp_x + 12, sig_y + 40, 'Plateforme JeMentore', size=12.5, style='bold', color=NAVY)
+    canvas.text(stamp_x + 12, sig_y + 58, ref_code, size=8, color=EMERALD)
+
+    canvas.text(
+        margin,
+        A4_HEIGHT - 44,
+        'Export institutionnel conforme (RGPD / Protection des mineurs) — Aucune donnée élève nominative',
+        size=8,
+        color=SLATE_500,
+        align='center',
+        box_width=content_w,
+    )
+    return canvas.build()

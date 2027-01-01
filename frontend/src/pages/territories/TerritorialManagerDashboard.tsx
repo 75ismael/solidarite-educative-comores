@@ -14,10 +14,10 @@ export const TerritorialManagerDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen jm-apple-canvas">
-      <div className="w-full px-3 sm:px-6 lg:px-8 pt-5 sm:pt-7 space-y-4">
-        <TerritorialBanner user={user} />
+      <div className="w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-7 space-y-3.5 sm:space-y-4">
+        <TerritorialBanner user={user} variant="compact-light" />
 
-        <div className="jm-apple-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="jm-apple-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
           <div className="space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-wider jm-apple-muted">
               {isIsland ? 'Gouvernance insulaire' : 'Gouvernance municipale'}
@@ -27,17 +27,21 @@ export const TerritorialManagerDashboard: React.FC = () => {
             </h1>
           </div>
 
-          <div className="jm-apple-segmented" role="tablist" aria-label="Sections du bureau territorial">
+          <div
+            className="jm-apple-segmented w-full lg:w-auto grid grid-cols-1 min-[420px]:grid-cols-2 lg:inline-flex"
+            role="tablist"
+            aria-label="Sections du bureau territorial"
+          >
             <button
               type="button"
               role="tab"
               aria-selected={section === 'territory'}
               onClick={() => setSection('territory')}
-              className={`jm-apple-segment inline-flex items-center gap-1.5 ${
+              className={`jm-apple-segment inline-flex items-center justify-center gap-1.5 ${
                 section === 'territory' ? 'jm-apple-segment-active' : ''
               }`}
             >
-              <BarChart3 className="w-3.5 h-3.5" style={{ color: 'var(--jm-accent)' }} />
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               <span>Statistiques &amp; Rapports</span>
             </button>
 
@@ -46,11 +50,11 @@ export const TerritorialManagerDashboard: React.FC = () => {
               role="tab"
               aria-selected={section === 'coordination'}
               onClick={() => setSection('coordination')}
-              className={`jm-apple-segment inline-flex items-center gap-1.5 ${
+              className={`jm-apple-segment inline-flex items-center justify-center gap-1.5 ${
                 section === 'coordination' ? 'jm-apple-segment-active' : ''
               }`}
             >
-              <HeartHandshake className="w-3.5 h-3.5" style={{ color: 'var(--jm-accent)' }} />
+              <HeartHandshake className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--jm-accent)' }} />
               <span>Élèves, Mentors &amp; Affectations</span>
             </button>
           </div>

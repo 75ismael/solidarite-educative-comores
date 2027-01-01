@@ -120,6 +120,8 @@ class UserSerializer(serializers.ModelSerializer):
     avatar_display = serializers.SerializerMethodField()
     remove_avatar = serializers.BooleanField(write_only=True, required=False, default=False)
     mentor_profile_completed = serializers.SerializerMethodField()
+    has_active_pairing = serializers.SerializerMethodField()
+    identity_locked = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -132,7 +134,7 @@ class UserSerializer(serializers.ModelSerializer):
             'territorial_scope',
             'email_verified', 'is_verified', 'is_association_member',
             'can_register_families', 'created_by',
-            'safeguarding_signed', 'mentor_profile_completed',
+            'safeguarding_signed', 'mentor_profile_completed', 'has_active_pairing', 'identity_locked',
             'avatar', 'avatar_url', 'avatar_display',
             'remove_avatar', 'bio', 'date_joined',
             'is_staff', 'is_superuser',
@@ -140,7 +142,8 @@ class UserSerializer(serializers.ModelSerializer):
         read_only_fields = [
             'id', 'role', 'origin_verified', 'email_verified', 'is_verified',
             'is_association_member', 'can_register_families', 'created_by',
-            'mentor_profile_completed', 'date_joined', 'is_staff', 'is_superuser',
+            'mentor_profile_completed', 'has_active_pairing', 'identity_locked',
+            'date_joined', 'is_staff', 'is_superuser',
         ]
 
     def get_origin_island_code(self, obj):
@@ -157,6 +160,29 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_avatar_display(self, obj):
         return obj.effective_avatar
+
+    def get_has_active_pairing(self, obj):
+        has_volunteer_active = (
+            getattr(obj, 'role', '') == User.Role.VOLUNTEER
+            and obj.volunteer_pairings.filter(status='ACTIVE').exists()
+        )
+        if has_volunteer_active:
+            return True
+        if getattr(obj, 'role', '') == User.Role.STUDENT:
+            try:
+                stu = obj.student_profile
+            except Exception:
+                stu = None
+            if stu and stu.pairings.filter(status='ACTIVE').exists():
+                return True
+        return False
+
+    def get_identity_locked(self, obj):
+        if obj.role in (User.Role.ADMIN, User.Role.TECH, User.Role.COORDINATOR) or obj.is_superuser:
+            return False
+        if bool(obj.is_verified):
+            return True
+        return self.get_has_active_pairing(obj)
 
     def get_mentor_profile_completed(self, obj):
         if obj.role != User.Role.VOLUNTEER:
@@ -179,16 +205,42 @@ class UserSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         attrs = super().validate(attrs)
         if self.instance is not None:
+            try:
+                vp = self.instance.volunteer_profile
+            except Exception:
+                vp = None
+
+            origin_is_validated = bool(self.instance.origin_verified or (vp and vp.origin_verified))
+            can_edit_validated_origin = bool(
+                self.instance.role in (User.Role.ADMIN, User.Role.TECH, User.Role.COORDINATOR)
+                or self.instance.is_superuser
+            )
             if (
                 'origin_city' in attrs
-                and self.instance.origin_verified
+                and origin_is_validated
                 and attrs.get('origin_city') != self.instance.origin_city
-                and self.instance.role not in (User.Role.ADMIN, User.Role.TECH)
-                and not self.instance.is_superuser
+                and not can_edit_validated_origin
             ):
                 raise serializers.ValidationError({
-                    'origin_city': "Votre ville d'origine est déjà vérifiée et ne peut être modifiée que par un responsable autorisé.",
+                    'origin_city': "Votre ville d'origine est déjà validée et ne peut être modifiée que par la coordination ou l'administration.",
                 })
+
+            if self.get_identity_locked(self.instance):
+                identity_errors = {}
+                lock_msg = (
+                    "Cette information d'identité est verrouillée après validation du compte. "
+                    "Signalez toute erreur à la coordination."
+                )
+                if 'first_name' in attrs and (attrs.get('first_name') or '').strip() != (self.instance.first_name or '').strip():
+                    identity_errors['first_name'] = lock_msg
+                if 'last_name' in attrs and (attrs.get('last_name') or '').strip() != (self.instance.last_name or '').strip():
+                    identity_errors['last_name'] = lock_msg
+                if 'gender' in attrs and attrs.get('gender') != self.instance.gender:
+                    identity_errors['gender'] = lock_msg
+                if 'birth_date' in attrs and attrs.get('birth_date') != self.instance.birth_date:
+                    identity_errors['birth_date'] = lock_msg
+                if identity_errors:
+                    raise serializers.ValidationError(identity_errors)
             if 'email' in attrs:
                 incoming_email = (attrs.get('email') or '').strip().lower()
                 current_email = (self.instance.email or '').strip().lower()
@@ -209,6 +261,18 @@ class UserSerializer(serializers.ModelSerializer):
         remove_avatar = validated_data.pop('remove_avatar', False)
         new_avatar = validated_data.get('avatar')
 
+        old_island = instance.island
+        old_city = (instance.city or '').strip()
+        old_current_city_id = instance.current_city_id
+        old_current_city_name = instance.current_city.name if old_current_city_id else ''
+        old_origin_city_id = instance.origin_city_id
+        old_identity = {
+            'first_name': instance.first_name,
+            'last_name': instance.last_name,
+            'gender': instance.gender,
+            'birth_date': str(instance.birth_date or ''),
+        }
+
         if remove_avatar:
             if instance.avatar:
                 instance.avatar.delete(save=False)
@@ -217,7 +281,67 @@ class UserSerializer(serializers.ModelSerializer):
         elif new_avatar and instance.avatar and instance.avatar.name != new_avatar.name:
             instance.avatar.delete(save=False)
 
-        return super().update(instance, validated_data)
+        user = super().update(instance, validated_data)
+
+        new_identity = {
+            'first_name': user.first_name,
+            'last_name': user.last_name,
+            'gender': user.gender,
+            'birth_date': str(user.birth_date or ''),
+        }
+        changed_identity = [
+            f"{k}: '{old_identity[k]}' -> '{new_identity[k]}'"
+            for k in old_identity
+            if old_identity[k] != new_identity[k]
+        ]
+        if changed_identity and self.context.get('request') is not None:
+            try:
+                from apps.admin_dashboard.services import record_admin_audit
+                record_admin_audit(
+                    self.context.get('request'),
+                    action='user.identity_update',
+                    target=f'user:#{user.id}',
+                    status='OK',
+                    details='; '.join(changed_identity),
+                )
+            except Exception:
+                pass
+
+        try:
+            vp = user.volunteer_profile
+        except Exception:
+            vp = None
+
+        origin_changed = 'origin_city' in validated_data and user.origin_city_id != old_origin_city_id
+        if origin_changed and not user.origin_verified and not (vp and vp.origin_verified):
+            if vp is not None:
+                vp.origin_city = user.origin_city
+                vp.origin_verified = False
+                vp.verification_status = 'PENDING'
+                vp.save(update_fields=['origin_city', 'origin_verified', 'verification_status'])
+
+        residence_changed = (
+            old_island != user.island
+            or old_city.lower() != (user.city or '').strip().lower()
+            or old_current_city_id != user.current_city_id
+        )
+        if residence_changed:
+            if vp is not None and 'current_city' in validated_data and vp.current_city_id != user.current_city_id:
+                vp.current_city = user.current_city
+                vp.save(update_fields=['current_city'])
+
+            old_desc = ', '.join(filter(None, [old_current_city_name or old_city, old_island]))
+            new_city_name = user.current_city.name if user.current_city_id else (user.city or '').strip()
+            new_desc = ', '.join(filter(None, [new_city_name, user.island]))
+            from apps.territories.scoping import record_mentor_residence_change_if_paired
+            record_mentor_residence_change_if_paired(
+                user,
+                request=self.context.get('request'),
+                old_summary=old_desc,
+                new_summary=new_desc,
+            )
+
+        return user
 
 
 class AdminUserSerializer(serializers.ModelSerializer):
@@ -263,6 +387,29 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     def get_avatar_display(self, obj):
         return obj.effective_avatar
+
+    def get_has_active_pairing(self, obj):
+        has_volunteer_active = (
+            getattr(obj, 'role', '') == User.Role.VOLUNTEER
+            and obj.volunteer_pairings.filter(status='ACTIVE').exists()
+        )
+        if has_volunteer_active:
+            return True
+        if getattr(obj, 'role', '') == User.Role.STUDENT:
+            try:
+                stu = obj.student_profile
+            except Exception:
+                stu = None
+            if stu and stu.pairings.filter(status='ACTIVE').exists():
+                return True
+        return False
+
+    def get_identity_locked(self, obj):
+        if obj.role in (User.Role.ADMIN, User.Role.TECH, User.Role.COORDINATOR) or obj.is_superuser:
+            return False
+        if bool(obj.is_verified):
+            return True
+        return self.get_has_active_pairing(obj)
 
 import uuid
 from rest_framework.validators import UniqueValidator

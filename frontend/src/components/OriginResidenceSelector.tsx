@@ -10,6 +10,9 @@ interface OriginSelectorProps {
   disabled?: boolean;
   label?: string;
   required?: boolean;
+  changeRequestAction?: React.ReactNode;
+  hideStatusBadge?: boolean;
+  helperText?: string;
 }
 
 const FALLBACK_ISLANDS: IslandEntity[] = [
@@ -25,6 +28,9 @@ export const OriginCitySelector: React.FC<OriginSelectorProps> = ({
   disabled = false,
   label = "Ville d'origine (Comores)",
   required = false,
+  changeRequestAction,
+  hideStatusBadge = false,
+  helperText = 'Rattachement territorial officiel, distinct de la résidence actuelle.',
 }) => {
   const [islands, setIslands] = useState<IslandEntity[]>(FALLBACK_ISLANDS);
   const [cities, setCities] = useState<CityEntity[]>([]);
@@ -75,21 +81,22 @@ export const OriginCitySelector: React.FC<OriginSelectorProps> = ({
             </span>
           </span>
           <p className="text-[11px] jm-apple-muted">
-            Rattachement territorial officiel, distinct de la résidence actuelle.
+            {helperText}
           </p>
         </div>
 
-        {originVerified ? (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full jm-apple-badge-verified">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Vérifiée
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full jm-apple-badge-pending">
-            <Clock className="w-3.5 h-3.5" />
-            À valider
-          </span>
-        )}
+        {!hideStatusBadge &&
+          (originVerified ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Validée
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]">
+              <Clock className="w-3.5 h-3.5" />
+              À valider
+            </span>
+          ))}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -151,6 +158,20 @@ export const OriginCitySelector: React.FC<OriginSelectorProps> = ({
           </div>
         </div>
       </div>
+
+      {originVerified && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[rgba(0,0,0,0.06)] text-xs text-[#4B5563]">
+          <span>Rattachement territorial verrouillé après validation.</span>
+          {changeRequestAction || (
+            <a
+              href="/contact?objet=rattachement"
+              className="font-semibold text-[#0A6B74] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6B74] rounded"
+            >
+              Demander un changement de rattachement
+            </a>
+          )}
+        </div>
+      )}
     </div>
   );
 };

@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 from .models import VolunteerProfile, PublicMission, MissionApplication
 from apps.pedagogy.serializers import SubjectSerializer
@@ -12,6 +13,8 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
     )
     verification_status_display = serializers.CharField(source='get_verification_status_display', read_only=True)
     levels_can_teach_display = serializers.CharField(source='get_levels_can_teach_display', read_only=True)
+    mentor_type_display = serializers.CharField(source='get_mentor_type_display', read_only=True)
+    institution_type_display = serializers.CharField(source='get_institution_type_display', read_only=True)
     origin_city_name = serializers.CharField(source='origin_city.name', read_only=True, default='')
     origin_island_code = serializers.SerializerMethodField()
     origin_island_name = serializers.SerializerMethodField()
@@ -25,6 +28,10 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
             'languages', 'profession_or_studies', 'experience', 'availabilities',
             'hours_per_week', 'verification_status', 'verification_status_display',
             'verification_notes', 'is_available_for_new_student',
+            'mentor_type', 'mentor_type_display',
+            'institution_name', 'institution_type', 'institution_type_display',
+            'institution_verified',
+            'share_hours_with_institution', 'allow_bonus_attestation', 'consent_updated_at',
             'origin_city', 'origin_city_name', 'origin_island_code', 'origin_island_name',
             'origin_verified', 'origin_verified_at',
             'current_city', 'current_city_name',
@@ -32,6 +39,7 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             'id', 'user', 'verification_status', 'verification_notes',
+            'institution_verified', 'consent_updated_at',
             'origin_verified', 'origin_verified_at', 'created_at'
         ]
 
@@ -47,28 +55,87 @@ class VolunteerProfileSerializer(serializers.ModelSerializer):
         attrs = super().validate(attrs)
         if self.instance is not None and 'origin_city' in attrs:
             request = self.context.get('request')
-            user = getattr(request, 'user', None)
-            is_nat_admin = bool(
-                user and (getattr(user, 'role', '') in ('ADMIN', 'TECH') or user.is_superuser)
+            user = getattr(request, 'user', None) or self.instance.user
+            is_coord_or_admin = bool(
+                user and (getattr(user, 'role', '') in ('ADMIN', 'TECH', 'COORDINATOR') or user.is_superuser)
             )
+            origin_locked = bool(self.instance.origin_verified or self.instance.user.origin_verified)
             if (
-                self.instance.origin_verified
+                origin_locked
                 and attrs.get('origin_city') != self.instance.origin_city
-                and not is_nat_admin
+                and not is_coord_or_admin
             ):
                 raise serializers.ValidationError({
-                    'origin_city': "Votre ville d'origine est déjà vérifiée et ne peut être modifiée que par l'administration nationale.",
+                    'origin_city': "Votre ville d'origine est déjà validée et ne peut être modifiée que par la coordination ou l'administration.",
                 })
         return attrs
 
     def update(self, instance, validated_data):
+        old_origin_city_id = instance.origin_city_id
+        old_current_city_id = instance.current_city_id
+        old_current_city_name = instance.current_city.name if old_current_city_id else ''
+        old_institution_name = (instance.institution_name or '').strip()
+        old_institution_type = instance.institution_type or ''
+        old_share_hours = bool(instance.share_hours_with_institution)
+        old_allow_bonus = bool(instance.allow_bonus_attestation)
+
         profile = super().update(instance, validated_data)
-        if 'origin_city' in validated_data and not profile.origin_verified:
+
+        inst_changed = (
+            (profile.institution_name or '').strip() != old_institution_name
+            or (profile.institution_type or '') != old_institution_type
+        )
+        if inst_changed and profile.institution_verified:
+            profile.institution_verified = False
+            profile.save(update_fields=['institution_verified'])
+
+        consent_changed = (
+            bool(profile.share_hours_with_institution) != old_share_hours
+            or bool(profile.allow_bonus_attestation) != old_allow_bonus
+        )
+        if consent_changed:
+            profile.consent_updated_at = timezone.now()
+            profile.save(update_fields=['consent_updated_at'])
+            request = self.context.get('request')
+            if request is not None:
+                try:
+                    from apps.admin_dashboard.services import record_admin_audit
+                    record_admin_audit(
+                        request,
+                        action='volunteering.institutional_consent.update',
+                        target=f'volunteer_profile:#{profile.id}',
+                        status='OK',
+                        details=(
+                            f'share_hours={profile.share_hours_with_institution}, '
+                            f'allow_bonus={profile.allow_bonus_attestation}'
+                        ),
+                    )
+                except Exception:
+                    pass
+
+        if 'origin_city' in validated_data and not profile.origin_verified and profile.origin_city_id != old_origin_city_id:
+            profile.verification_status = VolunteerProfile.VerificationStatus.PENDING
+            profile.origin_verified = False
+            profile.save(update_fields=['verification_status', 'origin_verified'])
+
             profile.user.origin_city = profile.origin_city
-            profile.user.save(update_fields=['origin_city'])
+            profile.user.origin_verified = False
+            profile.user.save(update_fields=['origin_city', 'origin_verified'])
+
         if 'current_city' in validated_data:
-            profile.user.current_city = profile.current_city
-            profile.user.save(update_fields=['current_city'])
+            if profile.user.current_city_id != profile.current_city_id:
+                profile.user.current_city = profile.current_city
+                profile.user.save(update_fields=['current_city'])
+            if profile.current_city_id != old_current_city_id:
+                from apps.territories.scoping import record_mentor_residence_change_if_paired
+                new_city_name = profile.current_city.name if profile.current_city_id else ''
+                record_mentor_residence_change_if_paired(
+                    profile.user,
+                    request=self.context.get('request'),
+                    old_summary=old_current_city_name,
+                    new_summary=new_city_name,
+                )
+
         return profile
 
 
@@ -76,7 +143,15 @@ class VolunteerProfileManageSerializer(VolunteerProfileSerializer):
     """Sérialiseur utilisé par les coordinateurs et admins pour valider/rejeter un bénévole."""
 
     class Meta(VolunteerProfileSerializer.Meta):
-        read_only_fields = ['id', 'user', 'origin_verified_at', 'created_at']
+        read_only_fields = [
+            'id',
+            'user',
+            'origin_verified_at',
+            'share_hours_with_institution',
+            'allow_bonus_attestation',
+            'consent_updated_at',
+            'created_at',
+        ]
 
 class PublicMissionSerializer(serializers.ModelSerializer):
     subject_name = serializers.CharField(source='subject.name', read_only=True)

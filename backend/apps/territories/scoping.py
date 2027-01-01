@@ -527,3 +527,56 @@ def evaluate_pairing_territory(
         'INTERISLAND',
         True,
     )
+
+
+def record_mentor_residence_change_if_paired(
+    user,
+    request=None,
+    old_summary: str = '',
+    new_summary: str = '',
+) -> bool:
+    """
+    Lorsque la résidence actuelle d'un mentor change alors qu'il possède au moins un binôme actif,
+    crée une alerte de suivi informative pour la coordination (sans bloquer la mise à jour)
+    et enregistre une trace d'audit.
+    """
+    if not user or getattr(user, 'role', '') != 'VOLUNTEER':
+        return False
+
+    from apps.admin_dashboard.services import record_admin_audit
+    from apps.matching.models import Pairing
+    from apps.safeguarding.models import Alert
+
+    active_pairings = list(
+        Pairing.objects.filter(volunteer=user, status=Pairing.Status.ACTIVE)
+        .select_related('student')
+    )
+    if not active_pairings:
+        return False
+
+    old_label = old_summary.strip() or 'Non précisée'
+    new_label = new_summary.strip() or 'Non précisée'
+    full_name = user.get_full_name() or user.username
+
+    for pairing in active_pairings:
+        Alert.objects.create(
+            alert_type=Alert.AlertType.OTHER,
+            severity=Alert.Severity.INFO,
+            pairing=pairing,
+            student=pairing.student,
+            title=f"Changement de résidence du mentor : {full_name}",
+            description=(
+                f"Le mentor a mis à jour sa résidence actuelle ({old_label} -> {new_label}). "
+                "Son rattachement territorial d'origine et les droits du dossier restent inchangés."
+            ),
+        )
+
+    if request is not None:
+        record_admin_audit(
+            request,
+            action='territory.mentor_residence_changed',
+            target=f'user:#{user.id}',
+            status='OK',
+            details=f'{old_label} -> {new_label} (active_pairings={len(active_pairings)})',
+        )
+    return True

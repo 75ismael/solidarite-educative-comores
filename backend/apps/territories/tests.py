@@ -813,3 +813,97 @@ class TerritorialManagementAndSecurityTests(TestCase):
         self.student_moroni.refresh_from_db()
         self.assertEqual(self.student_moroni.registration_status, Student.RegistrationStatus.VALIDATED)
 
+    def test_mentor_origin_lock_pending_reset_and_active_pairing_residence_alert(self):
+        from apps.safeguarding.models import Alert
+
+        # 1. Mentor déjà validé (origin_verified=True) : modification directe de origin_city refusée (400) sur /auth/me/ et /volunteering/profile/me/
+        self.client.force_authenticate(user=self.vol_moroni_user)
+        res_auth_blocked = self.client.patch(
+            '/api/auth/me/',
+            {'origin_city': self.mutsamudu.id},
+            format='json',
+        )
+        self.assertEqual(res_auth_blocked.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('origin_city', res_auth_blocked.data)
+
+        res_vol_blocked = self.client.patch(
+            '/api/volunteering/profile/me/',
+            {'origin_city': self.mutsamudu.id},
+            format='json',
+        )
+        self.assertEqual(res_vol_blocked.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('origin_city', res_vol_blocked.data)
+
+        self.vol_moroni_user.refresh_from_db()
+        self.assertEqual(self.vol_moroni_user.origin_city_id, self.moroni.id)
+
+        # 2. Mentor avec un binôme actif change sa résidence actuelle -> autorisé + alerte coordination + trace audit
+        Pairing.objects.create(
+            student=self.student_moroni,
+            volunteer=self.vol_moroni_user,
+            coordinator=self.moroni_mgr,
+            subject=self.maths,
+            status=Pairing.Status.ACTIVE,
+            assignment_scope=Pairing.AssignmentScope.SAME_CITY,
+        )
+        res_res_move = self.client.patch(
+            '/api/auth/me/',
+            {'island': User.Island.FRANCE, 'city': 'Marseille', 'current_city': None},
+            format='json',
+        )
+        self.assertEqual(res_res_move.status_code, status.HTTP_200_OK)
+        self.assertTrue(res_res_move.data['has_active_pairing'])
+        self.vol_moroni_user.refresh_from_db()
+        self.assertEqual(self.vol_moroni_user.island, User.Island.FRANCE)
+        self.assertEqual(self.vol_moroni_user.city, 'Marseille')
+        self.assertEqual(self.vol_moroni_user.origin_city_id, self.moroni.id)
+
+        self.assertTrue(
+            Alert.objects.filter(
+                student=self.student_moroni,
+                title__icontains='Changement de résidence du mentor',
+            ).exists()
+        )
+        self.assertTrue(
+            AdminAuditLog.objects.filter(
+                action='territory.mentor_residence_changed',
+                target=f'user:#{self.vol_moroni_user.id}',
+            ).exists()
+        )
+
+        # 3. Mentor non encore validé (origin_verified=False) : modification de origin_city autorisée et statut forcé à PENDING
+        pending_vol_user = User.objects.create_user(
+            username='vol_pending_orig',
+            email='vol_pending_orig@test.km',
+            password='Password123!',
+            first_name='Halima',
+            last_name='Origin',
+            role=User.Role.VOLUNTEER,
+            island=User.Island.NGAZIDJA,
+            city='Moroni',
+            origin_city=self.moroni,
+            origin_verified=False,
+            email_verified=True,
+        )
+        pending_vol_profile = VolunteerProfile.objects.create(
+            user=pending_vol_user,
+            origin_city=self.moroni,
+            origin_verified=False,
+            verification_status=VolunteerProfile.VerificationStatus.REJECTED,
+            availabilities='Dimanche',
+        )
+        self.client.force_authenticate(user=pending_vol_user)
+        res_pending_update = self.client.patch(
+            '/api/auth/me/',
+            {'origin_city': self.mitsamiouli.id, 'origin_verified': True},
+            format='json',
+        )
+        self.assertEqual(res_pending_update.status_code, status.HTTP_200_OK)
+        pending_vol_user.refresh_from_db()
+        pending_vol_profile.refresh_from_db()
+        self.assertEqual(pending_vol_user.origin_city_id, self.mitsamiouli.id)
+        self.assertFalse(pending_vol_user.origin_verified)
+        self.assertEqual(pending_vol_profile.origin_city_id, self.mitsamiouli.id)
+        self.assertFalse(pending_vol_profile.origin_verified)
+        self.assertEqual(pending_vol_profile.verification_status, VolunteerProfile.VerificationStatus.PENDING)
+

@@ -1,3 +1,10 @@
+import re
+import uuid
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import generics, permissions, status
@@ -20,6 +27,11 @@ from .intake import (
     parse_bool,
     parse_intake_csv,
     process_family_student_intake,
+)
+from .normalization import (
+    build_student_dedup_key,
+    default_school_year,
+    normalize_phone,
 )
 from .models import Subject, Student, SupportRequest, LearningObjective
 from .serializers import (
@@ -489,4 +501,224 @@ class FamilyStudentBulkImportView(APIView):
                 'errors': errors,
             },
             status=status.HTTP_200_OK,
+        )
+
+
+class PublicSupportRequestView(APIView):
+    """
+    Soumission publique du stepper "Demande de soutien scolaire" sans mot de passe à l'étape 1.
+    Crée le compte parent en attente d'activation (`email_verified=False`, mot de passe non défini),
+    crée l'élève rattaché + la demande de soutien, puis envoie le lien d'activation signé (48h).
+    """
+
+    permission_classes = [permissions.AllowAny]
+    throttle_scope = 'public_submit'
+
+    def post(self, request):
+        data = request.data if isinstance(request.data, dict) else {}
+        User = get_user_model()
+
+        parent_email = (data.get('parent_email') or data.get('email') or '').strip().lower()
+        try:
+            validate_email(parent_email)
+        except DjangoValidationError:
+            return Response(
+                {'detail': 'Veuillez saisir une adresse e-mail valide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if User.objects.filter(email__iexact=parent_email).exists():
+            return Response(
+                {
+                    'code': 'EMAIL_EXISTS',
+                    'detail': (
+                        'Cette adresse e-mail possède déjà un compte JeMentore. '
+                        'Veuillez vous connecter pour déposer votre demande.'
+                    ),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        parent_full_name = (data.get('parent_full_name') or '').strip()
+        if not parent_full_name:
+            first_p = (data.get('parent_first_name') or '').strip()
+            last_p = (data.get('parent_last_name') or '').strip()
+            parent_full_name = f'{first_p} {last_p}'.strip()
+        if not parent_full_name:
+            return Response(
+                {'detail': 'Veuillez indiquer le nom et prénom du parent ou responsable.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        name_parts = parent_full_name.split()
+        parent_first_name = name_parts[0][:150]
+        parent_last_name = (' '.join(name_parts[1:]) or name_parts[0])[:150]
+
+        raw_phone = (data.get('parent_phone') or data.get('phone') or '').strip()
+        norm_phone = normalize_phone(raw_phone)
+        if len(re.sub(r'\D', '', norm_phone)) < 6:
+            return Response(
+                {'detail': 'Veuillez indiquer un numéro de téléphone ou WhatsApp valide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        student_first_name = (data.get('student_first_name') or '').strip()
+        student_last_name = (data.get('student_last_name') or '').strip()
+        if not student_first_name or not student_last_name:
+            return Response(
+                {'detail': "Le prénom et le nom de l'élève sont obligatoires."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        grade = (data.get('grade') or '').strip()
+        if not grade:
+            return Response(
+                {'detail': 'Veuillez préciser la classe de l’élève.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        city = (data.get('city') or '').strip()
+        if not city:
+            return Response(
+                {'detail': 'Veuillez indiquer la localité (ville ou village actuel).'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not parse_bool(data.get('parental_consent_granted'), default=False):
+            return Response(
+                {'detail': "L'accord parental est obligatoire pour inscrire un élève mineur."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        raw_subject_ids = data.get('subjects_ids') or data.get('subjects') or []
+        if not isinstance(raw_subject_ids, list) or not raw_subject_ids:
+            return Response(
+                {'detail': 'Veuillez sélectionner au moins une matière.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        subject_ids = [int(x) for x in raw_subject_ids if str(x).isdigit()]
+        subjects = list(Subject.objects.filter(id__in=subject_ids, is_active=True))
+        if not subjects:
+            return Response(
+                {'detail': 'Veuillez sélectionner au moins une matière valide.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        difficulties = (data.get('difficulties_description') or '').strip()
+        if len(difficulties) < 20:
+            return Response(
+                {'detail': 'Veuillez décrire brièvement le besoin (au moins 20 caractères).'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        school_level = (data.get('school_level') or Student.SchoolLevel.COLLEGE).strip().upper()
+        if school_level not in Student.SchoolLevel.values:
+            school_level = Student.SchoolLevel.COLLEGE
+
+        island = (data.get('island') or Student.Island.NGAZIDJA).strip().upper()
+        if island not in Student.Island.values:
+            island = Student.Island.NGAZIDJA
+
+        format_preference = (data.get('format_preference') or SupportRequest.Format.EITHER).strip().upper()
+        if format_preference not in SupportRequest.Format.values:
+            format_preference = SupportRequest.Format.EITHER
+
+        urgency = (data.get('urgency') or SupportRequest.Urgency.MEDIUM).strip().upper()
+        if urgency not in SupportRequest.Urgency.values:
+            urgency = SupportRequest.Urgency.MEDIUM
+
+        origin_city_obj = None
+        origin_city_id = data.get('origin_city')
+        if origin_city_id not in (None, '') and str(origin_city_id).isdigit():
+            from apps.territories.models import City
+            origin_city_obj = City.objects.filter(pk=int(origin_city_id), is_active=True).first()
+
+        birth_year = None
+        if data.get('birth_year') not in (None, ''):
+            try:
+                parsed_by = int(str(data.get('birth_year')).strip())
+                if 1995 <= parsed_by <= timezone.localdate().year:
+                    birth_year = parsed_by
+            except (TypeError, ValueError):
+                pass
+
+        school_year = default_school_year()
+        dedup_key = build_student_dedup_key(
+            norm_phone,
+            student_first_name,
+            student_last_name,
+            school_year,
+        )
+
+        username_base = re.sub(r'[^a-z0-9_]', '', parent_email.split('@')[0].lower()) or 'parent'
+        username = f'{username_base[:20]}_{uuid.uuid4().hex[:6]}'
+
+        with transaction.atomic():
+            parent = User(
+                username=username,
+                email=parent_email,
+                first_name=parent_first_name,
+                last_name=parent_last_name,
+                role=User.Role.PARENT,
+                phone=raw_phone[:30],
+                island=island,
+                city=city[:100],
+                email_verified=False,
+                is_active=True,
+            )
+            parent.set_unusable_password()
+            parent.save()
+
+            student = Student.objects.create(
+                first_name=student_first_name[:100],
+                last_name=student_last_name[:100],
+                birth_year=birth_year,
+                school_level=school_level,
+                grade=grade[:50],
+                island=island,
+                city=city[:100],
+                origin_city=origin_city_obj,
+                school_name=(data.get('school_name') or '').strip()[:150],
+                school_year=school_year,
+                contact_phone_normalized=norm_phone,
+                dedup_key=dedup_key,
+                parent=parent,
+                created_by=parent,
+                parental_consent_granted=True,
+            )
+
+            support_request = SupportRequest.objects.create(
+                student=student,
+                requested_by=parent,
+                created_by=parent,
+                intake_channel=SupportRequest.IntakeChannel.ONLINE,
+                difficulties_description=difficulties,
+                pedagogical_goals=(data.get('pedagogical_goals') or '').strip(),
+                format_preference=format_preference,
+                availabilities=(data.get('availabilities') or '').strip()[:255],
+                urgency=urgency,
+            )
+            support_request.subjects.set(subjects)
+
+        from apps.accounts.views import ACTIVATION_EXPIRY_HOURS, issue_signed_activation_token
+        device_id = (data.get('device_id') or '').strip()[:120]
+        issue_signed_activation_token(
+            parent,
+            device_id=device_id,
+            expiry_hours=ACTIVATION_EXPIRY_HOURS,
+            notify_admin=True,
+            require_password_setup=True,
+        )
+        send_support_request_confirmation(support_request)
+
+        return Response(
+            {
+                'student': StudentSerializer(student, context={'request': request}).data,
+                'support_request': SupportRequestSerializer(
+                    support_request, context={'request': request}
+                ).data,
+                'parent_email': parent.email,
+                'requires_activation': True,
+                'activation_expiry_hours': ACTIVATION_EXPIRY_HOURS,
+            },
+            status=status.HTTP_201_CREATED,
         )
