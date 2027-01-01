@@ -116,4 +116,57 @@ describe('FamilyStudentIntakeModal', () => {
     expect(await screen.findByText(/1 créé\(s\)/)).toBeInTheDocument();
     expect(screen.getByText(/1 doublon\(s\) ignoré\(s\)/)).toBeInTheDocument();
   });
+
+  it('allows coordinator to enter optional parent & student emails and enable activation notifications', async () => {
+    const user = userEvent.setup();
+    const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValueOnce({
+      data: {
+        student: {
+          id: 44,
+          anonymous_code: 'ELV-44TEST',
+          first_name: 'Youssouf',
+          last_name: 'Soilihi',
+          school_year: '2026-2027',
+        },
+        parent_created: true,
+        parent_email_placeholder: false,
+        student_account_created: true,
+        notifications_sent: true,
+        created_by: 'coord@test.km',
+      },
+    } as never);
+
+    render(<FamilyStudentIntakeModal isOpen={true} onClose={vi.fn()} />);
+
+    await user.type(screen.getByPlaceholderText('Ex: Zainaba Ali'), 'Halima Soilihi');
+    await user.type(screen.getByPlaceholderText('Ex: +269 332 14 55 ou 332 14 55'), '+269 335 44 55');
+    await user.type(
+      screen.getByPlaceholderText("Laisser vide si la famille n'a pas d'e-mail"),
+      'halima.parent@test.km'
+    );
+    await user.type(screen.getByPlaceholderText('Ex: Moroni'), 'Moroni');
+    await user.type(screen.getByPlaceholderText('Ex: Amina'), 'Youssouf');
+    await user.type(screen.getByPlaceholderText('Ex: Ali'), 'Soilihi');
+    await user.type(
+      screen.getByPlaceholderText("Laisser vide si l'élève n'a pas d'e-mail (sinon un lien d'activation lui est envoyé)"),
+      'youssouf.eleve@test.km'
+    );
+    await user.type(screen.getByPlaceholderText('Ex: CM2, 3ème, Tle'), '1ère');
+
+    await user.click(screen.getByText(/Envoyer les e-mails de confirmation et d'activation/i));
+    await user.click(screen.getByRole('button', { name: 'Créer le dossier Famille & Élève' }));
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith(
+        '/pedagogy/intake/',
+        expect.objectContaining({
+          parent_email: 'halima.parent@test.km',
+          student_email: 'youssouf.eleve@test.km',
+          send_welcome_notifications: true,
+        })
+      );
+    });
+
+    expect(await screen.findByText(/Notifications envoyées/i)).toBeInTheDocument();
+  });
 });

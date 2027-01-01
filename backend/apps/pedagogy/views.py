@@ -384,6 +384,7 @@ class FamilyStudentIntakeView(APIView):
                 ).data,
                 'parent_created': result.parent_created,
                 'parent_email_placeholder': is_placeholder_email(result.student.parent.email),
+                'student_account_created': result.student_account_created,
                 'notifications_sent': result.notifications_sent,
                 'created_by': request.user.email,
             },

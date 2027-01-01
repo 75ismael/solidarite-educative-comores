@@ -32,6 +32,7 @@ interface IntakeSuccessData {
   };
   parent_created: boolean;
   parent_email_placeholder: boolean;
+  student_account_created?: boolean;
   notifications_sent: boolean;
   created_by: string;
 }
@@ -92,6 +93,7 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
     origin_city_id: null as number | null,
     student_first_name: '',
     student_last_name: '',
+    student_email: '',
     school_year: getDefaultSchoolYear(),
     school_level: 'COLLEGE',
     grade: '',
@@ -166,6 +168,7 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
       origin_city_id: null,
       student_first_name: '',
       student_last_name: '',
+      student_email: '',
       school_year: getDefaultSchoolYear(),
       school_level: 'COLLEGE',
       grade: '',
@@ -550,6 +553,18 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
                       className={inputCls}
                     />
                   </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-xs font-bold text-[#12355B] mb-1">
+                      Adresse e-mail de l&apos;élève (optionnelle)
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="Laisser vide si l'élève n'a pas d'e-mail (sinon un lien d'activation lui est envoyé)"
+                      value={form.student_email}
+                      onChange={(e) => setForm({ ...form, student_email: e.target.value })}
+                      className={inputCls}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -651,8 +666,8 @@ export const FamilyStudentIntakeModal: React.FC<FamilyStudentIntakeModalProps> =
                       className="mt-0.5 accent-[#0E7C86]"
                     />
                     <span>
-                      <strong>Envoyer les notifications d&apos;accueil</strong> (e-mail parent si
-                      renseigné + alerte coordination)
+                      <strong>Envoyer les e-mails de confirmation et d&apos;activation</strong> (parent
+                      et élève si leurs e-mails sont renseignés + alerte coordination)
                     </span>
                   </label>
                 </div>

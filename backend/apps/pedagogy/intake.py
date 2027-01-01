@@ -11,18 +11,16 @@ import csv
 from dataclasses import dataclass
 import io
 import re
-import secrets
 import uuid
-from datetime import timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.utils import timezone
 
-from apps.accounts.models import EmailConfirmationToken
 from apps.core.emails import (
-    send_registration_confirmation,
     send_support_request_confirmation,
 )
 from .models import Student, Subject, SupportRequest
@@ -220,12 +218,10 @@ def _find_or_create_parent(
 
     username_base = re.sub(r'[^a-z0-9_]', '', clean_email.split('@')[0].lower()) or 'famille'
     username = f'{username_base[:20]}_{uuid.uuid4().hex[:6]}'
-    random_password = secrets.token_urlsafe(18)
 
-    parent = User.objects.create_user(
+    parent = User(
         username=username,
         email=clean_email,
-        password=random_password,
         first_name=parent_first_name,
         last_name=parent_last_name,
         role=User.Role.PARENT,
@@ -233,9 +229,55 @@ def _find_or_create_parent(
         island=island,
         city=city[:100],
         email_verified=False,
+        is_active=True,
         created_by=operator,
     )
+    parent.set_unusable_password()
+    parent.save()
     return parent, True
+
+
+def _create_optional_student_user(
+    *,
+    operator,
+    student_email: str,
+    parent_email: str,
+    student_first_name: str,
+    student_last_name: str,
+    island: str,
+    city: str,
+):
+    clean_email = (student_email or '').strip().lower()
+    if not clean_email:
+        return None
+    try:
+        validate_email(clean_email)
+    except DjangoValidationError as exc:
+        raise ValueError("L'adresse e-mail de l'élève est invalide.") from exc
+
+    if clean_email == (parent_email or '').strip().lower():
+        raise ValueError("L'adresse e-mail de l'élève doit être différente de celle du parent.")
+
+    if User.objects.filter(email__iexact=clean_email).exists():
+        raise ValueError("Cette adresse e-mail élève est déjà associée à un compte existant.")
+
+    username_base = re.sub(r'[^a-z0-9_]', '', clean_email.split('@')[0].lower()) or 'eleve'
+    username = f'{username_base[:20]}_{uuid.uuid4().hex[:6]}'
+    student_user = User(
+        username=username,
+        email=clean_email,
+        first_name=student_first_name[:150],
+        last_name=student_last_name[:150],
+        role=User.Role.STUDENT,
+        island=island,
+        city=city[:100],
+        email_verified=False,
+        is_active=True,
+        created_by=operator,
+    )
+    student_user.set_unusable_password()
+    student_user.save()
+    return student_user
 
 
 @dataclass
@@ -246,6 +288,7 @@ class IntakeResult:
     support_request: SupportRequest | None
     parent_created: bool
     notifications_sent: bool
+    student_account_created: bool = False
 
 
 def process_family_student_intake(
@@ -328,6 +371,16 @@ def process_family_student_intake(
             city=city,
         )
 
+        student_user = _create_optional_student_user(
+            operator=operator,
+            student_email=str(payload.get('student_email') or ''),
+            parent_email=parent.email,
+            student_first_name=student_first_name,
+            student_last_name=student_last_name,
+            island=island,
+            city=city,
+        )
+
         birth_year_raw = payload.get('birth_year')
         birth_year = None
         if birth_year_raw not in (None, ''):
@@ -398,6 +451,7 @@ def process_family_student_intake(
             registration_status=reg_status,
             validated_by=validated_by,
             validated_at=validated_at,
+            student_user=student_user,
             school_name=str(payload.get('school_name') or '').strip()[:150],
             school_year=school_year,
             contact_phone_normalized=norm_phone,
@@ -423,17 +477,22 @@ def process_family_student_intake(
 
     notifications_sent = False
     if send_welcome:
+        from apps.accounts.views import ACTIVATION_EXPIRY_HOURS, issue_signed_activation_token
+
         notifications_sent = True
-        if parent_created and not is_placeholder_email(parent.email):
-            token_obj = EmailConfirmationToken.objects.create(
-                user=parent,
-                expires_at=timezone.now() + timedelta(hours=72),
-            )
-            send_registration_confirmation(
+        if not parent.email_verified and not is_placeholder_email(parent.email):
+            issue_signed_activation_token(
                 parent,
-                token=str(token_obj.token),
-                expiry_hours=72,
+                expiry_hours=ACTIVATION_EXPIRY_HOURS,
                 notify_admin=False,
+                require_password_setup=not parent.has_usable_password(),
+            )
+        if student_user is not None:
+            issue_signed_activation_token(
+                student_user,
+                expiry_hours=ACTIVATION_EXPIRY_HOURS,
+                notify_admin=False,
+                require_password_setup=True,
             )
         send_support_request_confirmation(support_request)
 
@@ -444,6 +503,7 @@ def process_family_student_intake(
         support_request=support_request,
         parent_created=parent_created,
         notifications_sent=notifications_sent,
+        student_account_created=student_user is not None,
     )
 
 
@@ -468,6 +528,9 @@ CSV_COLUMN_ALIASES = {
     'student_last_name': 'student_last_name',
     'nom_eleve': 'student_last_name',
     'eleve_nom': 'student_last_name',
+    'student_email': 'student_email',
+    'email_eleve': 'student_email',
+    'eleve_email': 'student_email',
     'birth_year': 'birth_year',
     'annee_naissance': 'birth_year',
     'school_year': 'school_year',

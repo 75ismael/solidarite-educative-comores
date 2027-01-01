@@ -231,6 +231,175 @@ class FamilyStudentIntakeTests(TestCase):
         self.assertTrue(res_notif.data['send_welcome_notifications'])
         self.assertGreater(len(mail.outbox), 0)
 
+    def test_coordinator_intake_sends_activation_emails_to_parent_and_optional_student_for_platform_access(self):
+        import re
+        from urllib.parse import unquote
+
+        mail.outbox.clear()
+        self.client.force_authenticate(user=self.coordinator)
+
+        # 1. Inscription via coordination avec e-mail parent + e-mail enfant optionnel + notifications activées
+        res = self.client.post(
+            '/api/pedagogy/intake/',
+            {
+                'intake_channel': 'OFFICE',
+                'parent_full_name': 'Halima Soilihi',
+                'parent_phone': '+269 335 44 55',
+                'parent_email': 'halima.parent@test.km',
+                'student_first_name': 'Youssouf',
+                'student_last_name': 'Soilihi',
+                'student_email': 'youssouf.eleve@test.km',
+                'school_year': '2026-2027',
+                'school_level': 'LYCEE',
+                'grade': '1ère',
+                'island': 'NGAZIDJA',
+                'city': 'Moroni',
+                'subjects_ids': [self.math.id, self.french.id],
+                'difficulties_description': 'Préparation au baccalauréat scientifique.',
+                'send_welcome_notifications': True,
+            },
+            format='json',
+        )
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(res.data['parent_created'])
+        self.assertTrue(res.data['student_account_created'])
+        self.assertTrue(res.data['notifications_sent'])
+
+        anon_code = res.data['student']['anonymous_code']
+        parent = User.objects.get(email='halima.parent@test.km')
+        student_user = User.objects.get(email='youssouf.eleve@test.km')
+        student = Student.objects.get(anonymous_code=anon_code)
+
+        self.assertEqual(parent.role, User.Role.PARENT)
+        self.assertEqual(student_user.role, User.Role.STUDENT)
+        self.assertFalse(parent.email_verified)
+        self.assertFalse(student_user.email_verified)
+        self.assertFalse(parent.has_usable_password())
+        self.assertFalse(student_user.has_usable_password())
+        self.assertEqual(student.parent_id, parent.id)
+        self.assertEqual(student.student_user_id, student_user.id)
+
+        # Vérifier que le parent ET l'enfant ont reçu leur lien d'activation signé
+        parent_activation_mail = next(
+            (m for m in mail.outbox if 'halima.parent@test.km' in m.to and '/confirmer-inscription?token=' in m.body),
+            None,
+        )
+        student_activation_mail = next(
+            (m for m in mail.outbox if 'youssouf.eleve@test.km' in m.to and '/confirmer-inscription?token=' in m.body),
+            None,
+        )
+        self.assertIsNotNone(parent_activation_mail)
+        self.assertIsNotNone(student_activation_mail)
+
+        parent_token = unquote(re.search(r'/confirmer-inscription\?token=([^\s"<]+)', parent_activation_mail.body).group(1))
+        student_token = unquote(re.search(r'/confirmer-inscription\?token=([^\s"<]+)', student_activation_mail.body).group(1))
+        self.assertIn(':', parent_token)
+        self.assertIn(':', student_token)
+
+        # 2. Le parent confirme son e-mail, définit son mot de passe et accède à la plateforme
+        self.client.force_authenticate(user=None)
+        self.client.credentials()
+        p_check = self.client.post('/api/auth/confirm-email/', {'token': parent_token}, format='json')
+        self.assertEqual(p_check.status_code, status.HTTP_200_OK)
+        self.assertTrue(p_check.data['requires_password_setup'])
+
+        p_confirm = self.client.post(
+            '/api/auth/confirm-email/',
+            {
+                'token': parent_token,
+                'password': 'ParentPassword2027',
+                'confirm_password': 'ParentPassword2027',
+                'device_id': 'dev-parent-coord',
+            },
+            format='json',
+        )
+        self.assertEqual(p_confirm.status_code, status.HTTP_200_OK)
+        self.assertTrue(p_confirm.data['user']['email_verified'])
+        self.assertIn('access', p_confirm.data)
+
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {p_confirm.data['access']}")
+        p_students = self.client.get('/api/pedagogy/students/')
+        self.assertEqual(p_students.status_code, status.HTTP_200_OK)
+        p_items = p_students.data.get('results', p_students.data)
+        self.assertTrue(any(s['anonymous_code'] == anon_code for s in p_items))
+
+        # 3. L'enfant confirme son e-mail, définit son mot de passe et accède à son espace élève
+        self.client.force_authenticate(user=None)
+        self.client.credentials()
+        s_check = self.client.post('/api/auth/confirm-email/', {'token': student_token}, format='json')
+        self.assertEqual(s_check.status_code, status.HTTP_200_OK)
+        self.assertTrue(s_check.data['requires_password_setup'])
+
+        s_confirm = self.client.post(
+            '/api/auth/confirm-email/',
+            {
+                'token': student_token,
+                'password': 'ElevePassword2027',
+                'confirm_password': 'ElevePassword2027',
+                'device_id': 'dev-eleve-coord',
+            },
+            format='json',
+        )
+        self.assertEqual(s_confirm.status_code, status.HTTP_200_OK)
+        self.assertTrue(s_confirm.data['user']['email_verified'])
+        self.assertEqual(s_confirm.data['user']['role'], User.Role.STUDENT)
+        self.assertIn('access', s_confirm.data)
+
+        # L'enfant ne voit que son propre dossier et sa demande (scoping préservé)
+        other_student = Student.objects.create(
+            first_name='Autre',
+            last_name='Eleve',
+            school_level='COLLEGE',
+            grade='4ème',
+            island='NGAZIDJA',
+            city='Moroni',
+            parent=self.parent_user,
+            parental_consent_granted=True,
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {s_confirm.data['access']}")
+        s_students = self.client.get('/api/pedagogy/students/')
+        self.assertEqual(s_students.status_code, status.HTTP_200_OK)
+        s_items = s_students.data.get('results', s_students.data)
+        self.assertTrue(any(s['anonymous_code'] == anon_code for s in s_items))
+        self.assertFalse(any(s['anonymous_code'] == other_student.anonymous_code for s in s_items))
+
+        s_requests = self.client.get('/api/pedagogy/requests/')
+        self.assertEqual(s_requests.status_code, status.HTTP_200_OK)
+        req_items = s_requests.data.get('results', s_requests.data)
+        self.assertTrue(any(r['student'] == student.id for r in req_items))
+
+        # 4. Sans e-mail enfant, seul le compte parent est créé et activable
+        mail.outbox.clear()
+        self.client.credentials()
+        self.client.force_authenticate(user=self.coordinator)
+        res_parent_only = self.client.post(
+            '/api/pedagogy/intake/',
+            {
+                'intake_channel': 'OFFICE',
+                'parent_full_name': 'Nadia Bacar',
+                'parent_phone': '+269 336 77 88',
+                'parent_email': 'nadia.parent@test.km',
+                'student_first_name': 'Salma',
+                'student_last_name': 'Bacar',
+                'student_email': '',
+                'school_year': '2026-2027',
+                'school_level': 'COLLEGE',
+                'grade': '3ème',
+                'island': 'NGAZIDJA',
+                'city': 'Moroni',
+                'subjects_ids': [self.math.id],
+                'send_welcome_notifications': True,
+            },
+            format='json',
+        )
+        self.assertEqual(res_parent_only.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(res_parent_only.data['parent_created'])
+        self.assertFalse(res_parent_only.data['student_account_created'])
+        self.assertIsNone(Student.objects.get(id=res_parent_only.data['student']['id']).student_user_id)
+        self.assertTrue(
+            any('nadia.parent@test.km' in m.to and '/confirmer-inscription?token=' in m.body for m in mail.outbox)
+        )
+
 
 class PublicSupportRequestActivationTests(TestCase):
     def setUp(self):
@@ -470,3 +639,37 @@ class PublicSupportRequestActivationTests(TestCase):
         )
         self.assertEqual(reuse_res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(reuse_res.data['code'], 'TOKEN_ALREADY_USED')
+
+    def test_authenticated_parent_can_create_student_and_request_without_passing_parent(self):
+        self.client.force_authenticate(user=self.existing_parent)
+
+        stu_res = self.client.post(
+            '/api/pedagogy/students/',
+            {
+                'first_name': 'Karim',
+                'last_name': 'Said',
+                'school_level': 'COLLEGE',
+                'grade': '5ème',
+                'island': 'NGAZIDJA',
+                'city': 'Moroni',
+                'origin_city': None,
+                'parental_consent_granted': True,
+            },
+            format='json',
+        )
+        self.assertEqual(stu_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(stu_res.data['parent'], self.existing_parent.id)
+
+        req_res = self.client.post(
+            '/api/pedagogy/requests/',
+            {
+                'student': stu_res.data['id'],
+                'subjects_ids': [self.math.id],
+                'difficulties_description': 'Besoin de méthodologie et d’exercices guidés en mathématiques.',
+                'format_preference': 'EITHER',
+                'urgency': 'MEDIUM',
+            },
+            format='json',
+        )
+        self.assertEqual(req_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(req_res.data['requested_by'], self.existing_parent.id)

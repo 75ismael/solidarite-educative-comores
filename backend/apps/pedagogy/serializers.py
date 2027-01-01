@@ -35,7 +35,7 @@ class StudentSerializer(serializers.ModelSerializer):
             'id', 'anonymous_code', 'full_name',
             'origin_verified', 'origin_verified_at',
             'registration_status', 'validated_at',
-            'created_by', 'created_by_name', 'consent_date', 'created_at',
+            'parent', 'created_by', 'created_by_name', 'consent_date', 'created_at',
         ]
 
     def get_origin_island_code(self, obj):

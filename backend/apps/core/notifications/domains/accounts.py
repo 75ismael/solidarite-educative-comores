@@ -72,21 +72,33 @@ def send_registration_confirmation(
                 reply_to=[user.email],
             )
     elif require_password_setup:
-        subject = "[JeMentore] Activez votre espace famille et définissez votre mot de passe"
-        spec = dict(
-            greeting=f"Bonjour {full_name},",
-            intro=[
+        is_student_account = role == 'STUDENT'
+        if is_student_account:
+            subject = "[JeMentore] Activez votre espace élève et définissez votre mot de passe"
+            intro = [
+                "Votre inscription au soutien scolaire gratuit JeMentore a bien été enregistrée !",
+                f"Un espace élève en attente d'activation a été créé pour l'adresse : {user.email}",
+                f"Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail, définir votre mot de passe et accéder à votre espace élève (lien valable {duration_label}).",
+            ]
+            preheader = "Activez votre espace élève et choisissez votre mot de passe."
+        else:
+            subject = "[JeMentore] Activez votre espace famille et définissez votre mot de passe"
+            intro = [
                 "Votre demande de soutien scolaire a bien été enregistrée sur JeMentore !",
                 f"Un espace famille en attente d'activation a été créé pour l'adresse : {user.email}",
                 f"Cliquez sur le bouton ci-dessous pour confirmer votre adresse e-mail, définir votre mot de passe et accéder au suivi de votre dossier (lien valable {duration_label}).",
-            ],
+            ]
+            preheader = "Activez votre espace famille et choisissez votre mot de passe."
+        spec = dict(
+            greeting=f"Bonjour {full_name},",
+            intro=intro,
             cta=("Activer mon espace et définir mon mot de passe", confirm_url),
             outro=[
                 "Si vous ne trouvez pas ce message plus tard, pensez à vérifier votre dossier Courrier indésirable / Spams.",
                 "Bien cordialement,",
             ],
             signature="L'équipe JeMentore (jementore.fr)",
-            preheader="Activez votre espace famille et choisissez votre mot de passe.",
+            preheader=preheader,
         )
         if notify_admin:
             admin_spec = dict(
